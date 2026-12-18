@@ -75,9 +75,10 @@ fn badge(c: Confidence) -> String {
 }
 
 fn impact(l: &Leak) -> String {
-    match l.outstanding {
-        Some(o) => format!("{} owed", money_round(o)),
-        None => format!("{}/yr", money_round(l.annual)),
+    match (l.outstanding, l.credit) {
+        (Some(o), _) => format!("{} owed", money_round(o)),
+        (None, Some(c)) if l.annual > 0.0 => format!("{} + {}/yr", money_round(c), money_round(l.annual)),
+        _ => format!("{}/yr", money_round(l.annual)),
     }
 }
 
@@ -91,12 +92,11 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     let max = live.map(|l| l.weight()).fold(1.0, f64::max);
     let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id).is_none()).collect();
     let mut t = Table::new();
-    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
+    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic).set_width(96);
     t.set_header(["#", "Leak", "Impact", "", "Confidence", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
     for (i, l) in leaks.iter().enumerate() {
         if s.status(&l.id) == Some(&Status::Dismissed) {
-            let why: String = s.actions[&l.id].note.chars().take(30).collect();
-            let status = if why.is_empty() { "dismissed".to_string() } else { format!("dismissed: {why}") };
+            let status = "dismissed".to_string();
             let dim = |c: Cell| c.fg(Color::DarkGrey).add_attribute(Attribute::Dim);
             t.add_row(vec![
                 dim(Cell::new(i + 1)),
@@ -131,6 +131,13 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     for line in t.to_string().lines() {
         println!("  {line}");
         pause(35);
+    }
+    for (i, l) in leaks.iter().enumerate() {
+        if s.status(&l.id) == Some(&Status::Dismissed) {
+            let why = &s.actions[&l.id].note;
+            let txt = if why.is_empty() { format!("#{} dismissed", i + 1) } else { format!("#{} dismissed: {why}", i + 1) };
+            println!("  {}", txt.dimmed());
+        }
     }
     println!();
     println!("  {} {}", "Σ".green().bold(), totals(open.iter().copied()).line().bold());
@@ -177,13 +184,13 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         line(String::new(), 0);
         pause(160);
     }
-    let r = s.recovered();
+    let rec = s.recovered();
     let mut recovered = Vec::new();
-    if r.collect > 0.0 {
-        recovered.push(format!("Recovered so far: {}", money_round(r.collect)));
+    if rec.collect > 0.0 {
+        recovered.push(format!("Recovered so far: {}", money_round(rec.collect)));
     }
-    if r.per_year > 0.0 {
-        recovered.push(format!("{} a year stopped", money_round(r.per_year)));
+    if rec.per_year > 0.0 {
+        recovered.push(format!("{} a year stopped", money_round(rec.per_year)));
     }
     if recovered.is_empty() {
         recovered.push("Nothing approved yet".into());
@@ -318,4 +325,21 @@ pub fn ok(msg: &str) {
 
 pub fn note(msg: &str) {
     println!("  {}", msg.dimmed());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::Records;
+    use crate::detect::{scan, Connected};
+
+    #[test]
+    fn impact_shows_credit_and_yearly_together() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir).unwrap(), &Connected::default());
+        let get = |id: &str| leaks.iter().find(|l| l.id == id).unwrap();
+        assert_eq!(impact(get("supplier-creep")), "$4,090 + $6,470/yr");
+        assert_eq!(impact(get("overdue")), "$14,100 owed");
+        assert_eq!(impact(get("duplicate-scheduling")), "$950/yr");
+    }
 }

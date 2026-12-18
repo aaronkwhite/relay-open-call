@@ -38,7 +38,7 @@ pub enum EventKind {
     Connected,
 }
 
-/// One line of the audit trail. Never edited, only appended.
+/// One line of the audit trail. Appended to as things happen, cleared only by reset.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Event {
     pub at: DateTime<Local>,
