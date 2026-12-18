@@ -56,7 +56,7 @@ Read from your account: transactions, bills, invoices, quotes.
 Nothing is sent until you approve it.
 ```
 
-In week two, the subject and the footer change to show the recovered total (see beat 9).
+In week two, the subject changes and the recovered total leads the card, right under the greeting (see beat 9).
 
 ## Alert
 
