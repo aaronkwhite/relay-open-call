@@ -102,6 +102,11 @@ enum Cmd {
 }
 
 fn main() {
+    // Let `leaks ... | head` end quietly instead of panicking in println!.
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     if let Err(e) = run() {
         eprintln!("  error: {e:#}");
         std::process::exit(1);

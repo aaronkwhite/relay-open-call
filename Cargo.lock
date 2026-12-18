@@ -1153,6 +1153,7 @@ dependencies = [
  "clap",
  "comfy-table",
  "csv",
+ "libc",
  "owo-colors",
  "ratatui",
  "reqwest",
