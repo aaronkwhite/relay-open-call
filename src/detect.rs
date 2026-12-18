@@ -42,6 +42,34 @@ fn months_between(a: NaiveDate, b: NaiveDate) -> f64 {
 
 // ---------------------------------------------------------------- supplier
 
+/// A vendor other than `flagged` that raised a price after sending a new quote, as one
+/// sentence of the logic: it is the proof that re-quoting isn't flagged.
+fn requoted_vendor(r: &Records, flagged: &str) -> Option<String> {
+    let mut best: Option<(&crate::data::QuoteLine, f64, &str)> = None;
+    for new in r.quotes.iter().filter(|q| q.vendor != flagged) {
+        let old = r
+            .quotes
+            .iter()
+            .filter(|o| o.vendor == new.vendor && o.sku == new.sku && o.quote_date < new.quote_date)
+            .max_by_key(|o| o.quote_date);
+        let Some(old) = old else { continue };
+        let rise = new.unit_price / old.unit_price - 1.0;
+        // Only a raise that was actually billed at the new price counts.
+        let billed = r.bills.iter().any(|b| b.vendor == new.vendor && b.sku == new.sku && b.unit_price > old.unit_price * 1.01);
+        if billed && best.is_none_or(|(_, r0, _)| rise > r0) {
+            best = Some((new, rise, new.description.split(',').next().unwrap_or(&new.description)));
+        }
+    }
+    let (q, rise, item) = best?;
+    Some(format!(
+        "{} raised {item} {:.0}% but sent quote {} on {} first, so it isn't flagged.",
+        q.vendor,
+        rise * 100.0,
+        q.quote_id,
+        spoken_date(q.quote_date, r.business.as_of)
+    ))
+}
+
 /// Billed unit price vs the quoted unit price the job was priced from,
 /// after the quote expired. Fixed-price jobs absorb the difference.
 pub fn supplier_creep(r: &Records) -> Option<Leak> {
@@ -133,7 +161,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
     let mut recent: Vec<&Hit> = hits.iter().collect();
     recent.sort_by_key(|h| std::cmp::Reverse(h.date));
     let shown = 6.min(recent.len());
-    let line_rows = recent[..shown]
+    let line_rows = recent
         .iter()
         .map(|h| {
             vec![
@@ -171,7 +199,10 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             format!("Kept lines billed after the quote expired on {}.", spoken_date(q.valid_until, r.business.as_of)),
             "Flagged lines where the billed unit price is more than 1% above the quoted price.".into(),
             "Ignored vendors that sent a new quote before raising prices.".into(),
-        ],
+        ]
+        .into_iter()
+        .chain(requoted_vendor(r, vendor))
+        .collect(),
         evidence: vec![
             Evidence {
                 title: "Quoted vs billed, by item".into(),
@@ -179,13 +210,13 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
                     .map(String::from)
                     .to_vec(),
                 rows: sku_rows,
-                more: 0,
+                preview: None,
             },
             Evidence {
                 title: "Most recent bill lines".into(),
                 headers: ["Date", "Job", "SKU", "Billed", "Basis", "Overcharge"].map(String::from).to_vec(),
                 rows: line_rows,
-                more: hits.len() - shown,
+                preview: Some(shown),
             },
         ],
         math: vec![
@@ -318,7 +349,7 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
             title: if confirmed { "Effective rate by month (processor statements)".into() } else { "Effective rate by month (estimated from deposits)".into() },
             headers: ["Month", "Card sales", "Fees", "Rate"].map(String::from).to_vec(),
             rows,
-            more: 0,
+            preview: None,
         }],
         math: vec![
             ("Rate before".into(), pct(base)),
@@ -399,7 +430,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
             title: "Unpaid more than 30 days".into(),
             headers: ["Invoice", "Customer", "Sent", "Due", "Late", "Amount"].map(String::from).to_vec(),
             rows,
-            more: 0,
+            preview: None,
         }],
         math: vec![
             ("Invoices".into(), late.len().to_string()),
@@ -482,7 +513,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
                     money(after),
                 ],
             ],
-            more: 0,
+            preview: None,
         }],
         math: vec![
             ("Current fee".into(), money(last.amount)),
@@ -550,7 +581,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
                 title: format!("{name} charges"),
                 headers: ["Date", "Amount"].map(String::from).to_vec(),
                 rows: txns.iter().map(|t| vec![t.date.to_string(), money(-t.amount)]).collect(),
-                more: 0,
+                preview: None,
             }],
             math: vec![
                 ("Was".into(), money(first)),
@@ -605,7 +636,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
                 title: format!("Active {label} subscriptions"),
                 headers: ["Tool", "Per month"].map(String::from).to_vec(),
                 rows: tools.iter().map(|t| vec![t.0.to_string(), money(t.1)]).collect(),
-                more: 0,
+                preview: None,
             }],
             math: vec![("If you cancel".into(), cheapest.0.to_string()), ("Saved per year".into(), money(cheapest.1 * 12.0))],
             next_steps: vec![format!("Confirm which tool the team uses, then cancel {}.", cheapest.0)],
@@ -680,6 +711,24 @@ mod tests {
     }
 
     #[test]
+    fn summit_is_named_in_the_logic_with_its_quote() {
+        let l = supplier_creep(&records()).unwrap();
+        assert!(
+            l.logic.iter().any(|s| s == "Summit Pipe & Valve raised 3/4in PEX 6% but sent quote Q-2026-077 on July 25 first, so it isn't flagged."),
+            "{:?}",
+            l.logic
+        );
+    }
+
+    #[test]
+    fn supplier_evidence_keeps_every_bill_line() {
+        let l = supplier_creep(&records()).unwrap();
+        assert_eq!(l.evidence[1].rows.len(), 736);
+        assert_eq!(l.evidence[1].visible(false).0.len(), 6);
+        assert_eq!(l.evidence[1].visible(true).0.len(), 736);
+    }
+
+    #[test]
     fn overdue_is_the_three_planted_invoices() {
         let l = overdue(&records()).unwrap();
         assert_eq!(l.outstanding, Some(14_100.0));
@@ -687,7 +736,7 @@ mod tests {
         for who in ["Greenleaf Apartments", "Sterling Gym", "Delmont Dental"] {
             assert!(names.iter().any(|n| n.contains(who)), "{who} missing");
         }
-        assert_eq!(l.evidence[0].rows.len() + l.evidence[0].more, 3, "recent unpaid invoices must not count");
+        assert_eq!(l.evidence[0].rows.len(), 3, "recent unpaid invoices must not count");
     }
 
     #[test]

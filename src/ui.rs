@@ -335,13 +335,13 @@ fn section(name: &str) {
     println!("  {}", name.to_uppercase().dimmed().bold());
 }
 
-pub fn show(n: usize, l: &Leak, s: &State) {
-    show_with(n, l, s, false);
+pub fn show(n: usize, l: &Leak, s: &State, all: bool) {
+    show_with(n, l, s, false, all);
 }
 
 /// `demo` shows only the first evidence table and holds after each part,
 /// so it can be read before it scrolls off a 30-row screen.
-pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
+pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool, all: bool) {
     let beat = |ms| if demo { hold(ms) };
     println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
     println!("  {}  {}", badge(l.confidence), impact(l).bold());
@@ -368,7 +368,11 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
 
     section("How it was found");
     for (i, step) in l.logic.iter().enumerate() {
-        println!("  {} {step}", format!("{}.", i + 1).dimmed());
+        let lead = format!("{}. ", i + 1);
+        for (j, chunk) in wrap(step, 98 - lead.len()).iter().enumerate() {
+            let head = if j == 0 { lead.dimmed() } else { " ".repeat(lead.len()) };
+            println!("  {head}{chunk}");
+        }
         pause(60);
     }
     beat(3500);
@@ -378,7 +382,8 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
         let mut t = table();
         t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
         t.set_header(e.headers.iter().map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
-        for row in &e.rows {
+        let (rows, hidden) = e.visible(all);
+        for row in rows {
             t.add_row(row.iter().map(|c| {
                 let cell = Cell::new(c);
                 if c.starts_with('$') || c.ends_with('%') { cell.set_alignment(CellAlignment::Right) } else { cell }
@@ -387,8 +392,8 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
         for line in t.to_string().lines() {
             println!("  {line}");
         }
-        if e.more > 0 {
-            println!("  {}", format!("+ {} more lines, all counted in the math below", e.more).dimmed());
+        if hidden > 0 {
+            println!("  {}", format!("+ {hidden} more lines, all counted in the math below").dimmed());
         }
         pause(120);
     }
@@ -531,64 +536,105 @@ fn wrapped_note(prefix: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Plain lines printed under the table (all of them when the log is empty).
-/// Pure so the wording can be tested.
-fn log_lines(st: &State) -> Vec<String> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Tone {
+    Plain,
+    Dim,
+    Green,
+    Bold,
+}
+
+/// One printed line of the log: an optional rail mark (`●` on an event's first line, `│`
+/// below it) and text in tones. No rail means the line starts at the indent.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct TLine {
+    pub rail: Option<char>,
+    pub tone: Tone,
+    pub segs: Vec<(String, Tone)>,
+}
+
+#[cfg(test)]
+impl TLine {
+    fn plain(&self) -> String {
+        let text: String = self.segs.iter().map(|(t, _)| t.as_str()).collect();
+        match self.rail {
+            Some(c) if text.is_empty() => c.to_string(),
+            Some(c) => format!("{c}  {text}"),
+            None => text,
+        }
+    }
+}
+
+fn amount_text(e: &crate::state::Event) -> String {
+    match (e.collect > 0.0, e.per_year > 0.0) {
+        (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
+        (true, false) => money_round(e.collect),
+        (false, true) => format!("{}/yr", money_round(e.per_year)),
+        (false, false) => String::new(),
+    }
+}
+
+/// The log as a vertical timeline, oldest first. Pure so the wording and layout can be
+/// tested. Every printed line (2-space indent, rail and gap included) fits in 100 columns.
+pub(crate) fn log_lines(st: &State) -> Vec<TLine> {
+    let seg = |t: &str, tone| (t.to_string(), tone);
+    let line = |rail, tone, segs| TLine { rail, tone, segs };
     if st.log.is_empty() {
-        return vec!["Nothing on record yet.".into()];
+        return vec![line(None, Tone::Dim, vec![seg("Nothing on record yet.", Tone::Dim)])];
     }
-    let mut out: Vec<String> = Vec::new();
-    for e in st.log.iter().filter(|e| !e.reason.is_empty()) {
-        let verb = match e.kind {
-            EventKind::Approved => "approved",
-            EventKind::Dismissed => "dismissed",
-            EventKind::Connected => "connected",
+    // 2 indent + rail + 2 gap leaves 95 columns of text.
+    const TEXT: usize = 95;
+    let mut out: Vec<TLine> = Vec::new();
+    for (i, e) in st.log.iter().enumerate() {
+        if i > 0 {
+            out.push(line(Some('│'), Tone::Dim, vec![]));
+        }
+        let (what, tone) = match e.kind {
+            EventKind::Approved => ("Approved", Tone::Green),
+            EventKind::Dismissed => ("Dismissed", Tone::Dim),
+            EventKind::Connected => ("Connected", Tone::Green),
         };
-        out.extend(wrapped_note(&format!("{}  {verb}: ", e.at.format("%b %-d %H:%M")), &e.reason));
+        out.push(line(Some('●'), tone, vec![seg(&e.at.format("%b %-d %H:%M").to_string(), Tone::Dim), seg("  ", Tone::Plain), seg(what, tone)]));
+        // The log stores the source id ("processor"); show its name.
+        let title = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
+        let amount = amount_text(e);
+        let mut head = vec![seg(title, Tone::Bold)];
+        if !amount.is_empty() {
+            head.push(seg("  ", Tone::Plain));
+            head.push(seg(&amount, Tone::Dim));
+        }
+        out.push(line(Some('│'), Tone::Dim, head));
+        if !e.reason.is_empty() {
+            for chunk in wrap(&format!("\"{}\"", e.reason), TEXT) {
+                out.push(line(Some('│'), Tone::Dim, vec![seg(&chunk, Tone::Dim)]));
+            }
+        }
     }
-    if !out.is_empty() {
-        out.push(String::new());
-    }
-    out.push(log_summary(st));
+    out.push(line(None, Tone::Dim, vec![]));
+    out.push(line(None, Tone::Dim, vec![seg(&log_summary(st), Tone::Dim)]));
     out
 }
 
 pub fn log(st: &State) {
-    if !st.log.is_empty() {
-        let mut t = table();
-        t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
-        t.set_header(["When", "What", "Leak", "Amount"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
-        for e in &st.log {
-            let (what, tone) = match e.kind {
-                EventKind::Approved => ("Approved", Color::Green),
-                EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
-                EventKind::Connected => ("Connected", Color::Cyan),
-            };
-            // The log stores the source id ("processor"); show its name.
-            let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
-            let amount = match (e.collect > 0.0, e.per_year > 0.0) {
-                (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
-                (true, false) => money_round(e.collect),
-                (false, true) => format!("{}/yr", money_round(e.per_year)),
-                (false, false) => String::new(),
-            };
-            t.add_row(vec![
-                Cell::new(e.at.format("%b %-d %H:%M")).add_attribute(Attribute::Dim),
-                Cell::new(what).fg(tone),
-                Cell::new(leak),
-                Cell::new(amount).set_alignment(CellAlignment::Right),
-            ]);
-        }
-        for line in t.to_string().lines() {
-            println!("  {}", line.trim_end());
-        }
-        println!();
-    }
-    for line in log_lines(st) {
-        if line.is_empty() {
-            println!();
-        } else {
-            println!("  {}", line.dimmed());
+    for l in log_lines(st) {
+        let body: String = l
+            .segs
+            .iter()
+            .map(|(t, tone)| match tone {
+                Tone::Plain => t.clone(),
+                Tone::Dim => t.dimmed(),
+                Tone::Green => t.green(),
+                Tone::Bold => t.bold(),
+            })
+            .collect();
+        match l.rail {
+            Some(c) => {
+                let mark = c.to_string();
+                let mark = if l.tone == Tone::Green { mark.green() } else { mark.dimmed() };
+                if l.segs.is_empty() { println!("  {mark}") } else { println!("  {mark}  {body}") }
+            }
+            None if l.segs.is_empty() => println!(),
+            None => println!("  {body}"),
         }
     }
     println!();
@@ -659,21 +705,59 @@ mod tests {
         assert_eq!(log_summary(&st), "2 fixes approved, 1 dismissed, 1 source connected.");
     }
 
+    fn plain(st: &State) -> Vec<String> {
+        log_lines(st).iter().map(TLine::plain).collect()
+    }
+
     #[test]
     fn long_reason_wraps_within_100_columns_and_survives() {
         let reason = "We use both scheduling tools on purpose because the field crew lives in one and the office lives in the other, and the owner wants the old calendar kept until the spring season is over for good.";
         assert!(reason.len() > 190);
         let mut e = ev(EventKind::Dismissed, "dup");
         e.reason = reason.into();
-        let lines = log_lines(&State { log: vec![e], ..Default::default() });
+        let lines = plain(&State { log: vec![e], ..Default::default() });
         assert!(lines.iter().all(|l| l.chars().count() + 2 <= 100), "{lines:?}");
-        let joined = lines.iter().take_while(|l| !l.is_empty()).map(|l| l.trim()).collect::<Vec<_>>().join(" ");
-        assert!(joined.contains(reason.split_whitespace().last().unwrap()));
-        let words: Vec<&str> = reason.split_whitespace().collect();
-        assert!(joined.ends_with(&words[words.len() - 6..].join(" ")));
-        for w in words {
-            assert!(joined.contains(w));
-        }
+        let joined = lines[2..].iter().take_while(|l| !l.is_empty() && l.starts_with('│')).map(|l| l.trim_start_matches('│').trim()).collect::<Vec<_>>().join(" ");
+        assert_eq!(joined, format!("\"{reason}\""));
+    }
+
+    #[test]
+    fn timeline_has_one_dot_per_event_linked_by_rails() {
+        let at = chrono::Local::now();
+        let stamp = at.format("%b %-d %H:%M");
+        let mut a = ev(EventKind::Approved, "Metro Supply is billing above its quote");
+        a.collect = 4_089.08;
+        a.per_year = 6_470.0;
+        let mut c = ev(EventKind::Connected, "processor");
+        c.reason = String::new();
+        let mut d = ev(EventKind::Dismissed, "Two scheduling tools");
+        d.per_year = 950.0;
+        d.reason = "We use both on purpose.".into();
+        let mut o = ev(EventKind::Approved, "3 invoices are more than 30 days late");
+        o.collect = 14_100.0;
+        let st = State { log: vec![o, a, c, d], ..Default::default() };
+        let lines = plain(&st);
+        assert_eq!(
+            lines,
+            vec![
+                format!("●  {stamp}  Approved"),
+                "│  3 invoices are more than 30 days late  $14,100".to_string(),
+                "│".to_string(),
+                format!("●  {stamp}  Approved"),
+                "│  Metro Supply is billing above its quote  $4,090 + $6,470/yr".to_string(),
+                "│".to_string(),
+                format!("●  {stamp}  Connected"),
+                "│  Card processor".to_string(),
+                "│".to_string(),
+                format!("●  {stamp}  Dismissed"),
+                "│  Two scheduling tools  $950/yr".to_string(),
+                "│  \"We use both on purpose.\"".to_string(),
+                String::new(),
+                "2 fixes approved, 1 dismissed, 1 source connected.".to_string(),
+            ]
+        );
+        let tones: Vec<Tone> = log_lines(&st).iter().filter(|l| l.rail == Some('●')).map(|l| l.tone).collect();
+        assert_eq!(tones, [Tone::Green, Tone::Green, Tone::Green, Tone::Dim]);
     }
 
     #[test]
@@ -784,16 +868,6 @@ mod tests {
 
     #[test]
     fn empty_log_says_so() {
-        assert_eq!(log_lines(&State::default()), vec!["Nothing on record yet."]);
-    }
-
-    #[test]
-    fn reasons_listed_under_the_table() {
-        let mut e = ev(EventKind::Dismissed, "dup");
-        e.reason = "On purpose.".into();
-        let st = State { log: vec![ev(EventKind::Approved, "a"), e.clone()], ..Default::default() };
-        let lines = log_lines(&st);
-        assert_eq!(lines[0], format!("{}  dismissed: On purpose.", e.at.format("%b %-d %H:%M")));
-        assert_eq!(lines.last().unwrap(), "1 fix approved, 1 dismissed, 0 sources connected.");
+        assert_eq!(plain(&State::default()), vec!["Nothing on record yet."]);
     }
 }

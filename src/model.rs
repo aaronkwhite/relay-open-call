@@ -36,8 +36,21 @@ pub struct Evidence {
     pub title: String,
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
-    /// Rows left out of the table for length, still counted in the math.
-    pub more: usize,
+    /// How many rows the detail view shows before "+ N more". `None` shows them all.
+    /// Every row stays on the leak; this only limits what is drawn.
+    #[serde(skip)]
+    pub preview: Option<usize>,
+}
+
+impl Evidence {
+    /// The rows to draw, and how many are left out. `all` shows every row.
+    pub fn visible(&self, all: bool) -> (&[Vec<String>], usize) {
+        let n = match self.preview {
+            Some(p) if !all => p.min(self.rows.len()),
+            _ => self.rows.len(),
+        };
+        (&self.rows[..n], self.rows.len() - n)
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -197,6 +210,20 @@ mod tests {
         assert_eq!(spoken_date(d(2024, 12, 1), as_of), "December 1, 2024");
         assert_eq!(spoken_month("2026-06", as_of), "June");
         assert_eq!(spoken_month("2025-12", as_of), "December 2025");
+    }
+
+    #[test]
+    fn evidence_shows_a_preview_or_every_row() {
+        let e = Evidence {
+            title: String::new(),
+            headers: vec![],
+            rows: (0..10).map(|i| vec![i.to_string()]).collect(),
+            preview: Some(6),
+        };
+        assert_eq!((e.visible(false).0.len(), e.visible(false).1), (6, 4));
+        assert_eq!((e.visible(true).0.len(), e.visible(true).1), (10, 0));
+        let all = Evidence { preview: None, ..e };
+        assert_eq!(all.visible(false).1, 0);
     }
 
     fn leak(annual: f64, outstanding: Option<f64>) -> Leak {

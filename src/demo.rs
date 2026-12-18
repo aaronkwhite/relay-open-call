@@ -45,7 +45,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
 
     ui::caption("Open one. Every finding shows its work.");
     let (n, l) = crate::find(&leaks, "supplier-creep")?;
-    ui::show_with(n, l, &st, true);
+    ui::show_with(n, l, &st, true, false);
     ui::hold(6000);
 
     ui::caption("Draft the fix. Nothing is sent without approval.");
