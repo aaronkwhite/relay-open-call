@@ -3,8 +3,9 @@
 //! so the tool always works offline.
 
 use crate::data::Records;
-use crate::model::{Fix, Leak};
+use crate::model::{spoken_date, spoken_month, Fix, Leak};
 use anyhow::{bail, Result};
+use chrono::NaiveDate;
 use serde_json::json;
 
 #[derive(Clone)]
@@ -66,12 +67,22 @@ fn fact<'a>(leak: &'a Leak, key: &str) -> &'a str {
     leak.draft_facts.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str()).unwrap_or("")
 }
 
-fn owner(r: &Records) -> String {
-    format!("{} team", r.business.name)
+/// A date or month fact ("2026-04-14", "2026-06") the way the owner says it.
+fn spoken(r: &Records, fact: &str) -> String {
+    let as_of = r.business.as_of;
+    match NaiveDate::parse_from_str(fact, "%Y-%m-%d") {
+        Ok(d) => spoken_date(d, as_of),
+        Err(_) => spoken_month(fact, as_of),
+    }
+}
+
+/// The sign-off: the owner's first name, then the business.
+fn signature(r: &Records) -> String {
+    format!("{}\n{}", r.business.first_name(), r.business.name)
 }
 
 pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
-    let sign = format!("Thanks,\n{}", owner(r));
+    let sign = format!("Thanks,\n{}", signature(r));
     let (to, subject, body) = match leak.fix {
         Fix::SupplierNote => (
             fact(leak, "vendor").to_string(),
@@ -79,7 +90,7 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
             format!(
                 "Hi,\n\nWe've been pricing jobs from quote {q}, and since {first} our bills have come in about {inc} higher on the same items. That's {total} across {jobs} jobs so far.\n\nCan you honor the quoted pricing on those lines and credit the difference? If the quote needs to change going forward, please send an updated one so we can price new jobs correctly.\n\n{sign}",
                 q = fact(leak, "quote_id"),
-                first = fact(leak, "first_overcharge"),
+                first = spoken(r, fact(leak, "first_overcharge")),
                 inc = fact(leak, "average_increase"),
                 total = fact(leak, "overcharge_total"),
                 jobs = fact(leak, "jobs_affected"),
@@ -92,12 +103,20 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
                 "Hi,\n\nOur effective rate has gone from {} to {} since {}. That's about {} a year more in fees. Can you walk us through what changed and return us to our previous pricing?\n\n{sign}",
                 fact(leak, "rate_before"),
                 fact(leak, "rate_now"),
-                fact(leak, "since"),
+                spoken(r, fact(leak, "since")),
                 fact(leak, "extra_per_year"),
             ),
         ),
         Fix::PaymentReminders => {
-            let list: Vec<String> = leak.draft_facts.iter().map(|(c, d)| format!("  {c}: {d}")).collect();
+            // Each fact reads "INV-1420 $6,200 due 2026-09-17"; the date is said the owner's way.
+            let list: Vec<String> = leak
+                .draft_facts
+                .iter()
+                .map(|(c, d)| match d.split_once(" due ") {
+                    Some((inv, due)) => format!("  {c}: {inv} due {}", spoken(r, due)),
+                    None => format!("  {c}: {d}"),
+                })
+                .collect();
             (
                 format!("{} customers", leak.draft_facts.len()),
                 "Friendly reminder: invoice past due".into(),
@@ -127,24 +146,35 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
                     "Hi,\n\nOur price went from {} to {} a month in {}. We'd like to stay, but we need to get back to our previous rate. Is that something you can do?\n\n{sign}",
                     fact(leak, "old_price"),
                     fact(leak, "new_price"),
-                    fact(leak, "since"),
+                    spoken(r, fact(leak, "since").get(..7).unwrap_or_default()),
                 )
             },
         ),
     };
-    Draft { to, subject, body, source: "template (set ANTHROPIC_API_KEY to draft with Claude)".into(), note: None }
+    Draft { to, subject, body, source: "template".into(), note: None }
 }
 
-fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<String> {
+/// Who wrote the draft, in the owner's words. The CLI and `leaks ui` both show this.
+pub fn byline(d: &Draft) -> String {
+    if let Some(model) = d.source.strip_prefix("Claude ") {
+        format!("Drafted by Claude {model}")
+    } else if let Some(why) = d.source.strip_prefix("template ") {
+        format!("Drafted from a template {why}")
+    } else {
+        "Drafted from a template".into()
+    }
+}
+
+fn prompt(r: &Records, leak: &Leak, base: &Draft) -> String {
     let facts: Vec<String> = leak.draft_facts.iter().map(|(k, v)| format!("- {k}: {v}")).collect();
-    let prompt = format!(
-        "You write short business messages for the owner of {name}, a {employees}-person {trade} company.\n\
+    format!(
+        "You write short business messages for {owner}, owner of {name}, a {employees}-person {trade} company.\n\
          Write the body of a message to: {to}. Subject: {subject}.\n\
          Purpose: {fix:?}. Finding: {headline}\n\
          Facts you may use (use only these, never invent numbers):\n{facts}\n\n\
          Rules: sound like a busy small business owner, plain and friendly, under 120 words, \
          short sentences, no em dashes, no AI-sounding phrases, no placeholders. \
-         End with: Thanks, then {sign}. Return only the message body.",
+         End with: Thanks, then {first}, then {name}, each on its own line. Return only the message body.",
         name = r.business.name,
         employees = r.business.employees,
         trade = r.business.trade,
@@ -153,8 +183,13 @@ fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<Stri
         fix = leak.fix,
         headline = leak.headline,
         facts = facts.join("\n"),
-        sign = owner(r),
-    );
+        owner = r.business.owner,
+        first = r.business.first_name(),
+    )
+}
+
+fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<String> {
+    let prompt = prompt(r, leak, base);
     let resp = reqwest::blocking::Client::new()
         .post("https://api.anthropic.com/v1/messages")
         .header("x-api-key", key)
@@ -205,7 +240,7 @@ mod tests {
     fn good_claude_text_is_used() {
         let r = records();
         let leak = supplier(&r);
-        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nRidgeline team";
+        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nDana\nRidgeline Plumbing";
         let d = finish(template(&r, &leak), Ok(text.into()), &leak);
         assert_eq!(d.body, text);
         assert!(d.source.starts_with("Claude ("), "{}", d.source);
@@ -243,5 +278,60 @@ mod tests {
         assert_eq!(d.body, base.body);
         assert_eq!(d.source, "template (Claude unavailable)");
         assert!(!format!("{} {:?}", d.source, d.note).contains("sk-ant"));
+    }
+
+    fn all_leaks(r: &Records) -> Vec<Leak> {
+        let mut out = scan(r, &Connected { processor: false });
+        out.extend(scan(r, &Connected { processor: true }));
+        out
+    }
+
+    #[test]
+    fn drafts_sign_with_owner() {
+        let r = records();
+        for leak in all_leaks(&r) {
+            let d = template(&r, &leak);
+            if d.body.starts_with("Hi,") {
+                assert!(d.body.contains("Thanks,\nDana\nRidgeline Plumbing"), "{}: {}", leak.id, d.body);
+                assert!(!d.body.contains("team"), "{}: {}", leak.id, d.body);
+            }
+        }
+    }
+
+    #[test]
+    fn templates_say_dates_like_a_person() {
+        let r = records();
+        for leak in all_leaks(&r) {
+            let body = template(&r, &leak).body.replace("Q-2026-", "Q-");
+            let b = body.as_bytes();
+            let iso = b.windows(7).any(|w| w[..4].iter().all(u8::is_ascii_digit) && w[4] == b'-' && w[5..].iter().all(u8::is_ascii_digit));
+            assert!(!iso, "{}: {body}", leak.id);
+        }
+        let leaks = scan(&r, &Connected { processor: false });
+        let get = |id: &str| template(&r, leaks.iter().find(|l| l.id == id).unwrap()).body;
+        assert!(get("supplier-creep").contains("since April 14 our bills"), "{}", get("supplier-creep"));
+        assert!(get("card-rate").contains("since June."), "{}", get("card-rate"));
+        assert!(get("price-trackfleet-gps").contains("a month in July."), "{}", get("price-trackfleet-gps"));
+        assert!(get("overdue").contains("INV-1420 $6,200 due September 17"), "{}", get("overdue"));
+    }
+
+    #[test]
+    fn byline_matches_the_tui() {
+        let r = records();
+        let leak = supplier(&r);
+        let base = template(&r, &leak);
+        assert_eq!(byline(&base), "Drafted from a template");
+        let ok = finish(base.clone(), Ok("Hi, since April 14 we're up 11%.".into()), &leak);
+        assert_eq!(byline(&ok), format!("Drafted by Claude ({})", model()));
+        let down = finish(base, Err(HttpStatus(529).into()), &leak);
+        assert_eq!(byline(&down), "Drafted from a template (Claude unavailable: HTTP 529)");
+    }
+
+    #[test]
+    fn prompt_signs_as_the_owner() {
+        let r = records();
+        let leak = supplier(&r);
+        let p = prompt(&r, &leak, &template(&r, &leak));
+        assert!(p.contains("End with: Thanks, then Dana, then Ridgeline Plumbing, each on its own line."), "{p}");
     }
 }

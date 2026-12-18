@@ -76,7 +76,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     ui::hold(3500);
 
     ui::caption("The brief again, with what's been recovered.");
-    ui::brief(r, &leaks, &st);
+    ui::brief_box(r, &leaks, &st);
     ui::hold(5000);
     Ok(())
 }
@@ -85,18 +85,46 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
 mod tests {
     use super::*;
 
-    #[test]
-    fn demo_runs_and_leaves_state_clean() {
+    /// A private copy of the sample data, so tests never touch the real state file.
+    fn copy_data(name: &str) -> std::path::PathBuf {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let tmp = std::env::temp_dir().join(format!("leaks-demo-test-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("leaks-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
         for f in std::fs::read_dir(&src).unwrap() {
             let p = f.unwrap().path();
-            if p.is_file() {
+            if p.is_file() && p.extension().is_some_and(|e| e == "csv") {
                 std::fs::copy(&p, tmp.join(p.file_name().unwrap())).unwrap();
             }
         }
+        tmp
+    }
+
+    #[test]
+    fn demo_resets_state_when_a_step_fails() {
+        let tmp = copy_data("demo-fail");
+        let mut records = Records::load(&tmp).unwrap();
+        // Without DispatchPro there is no duplicate-scheduling leak, so the dismiss step
+        // fails after the approve and connect steps have already saved state.
+        records.transactions.retain(|t| t.counterparty != "DispatchPro");
+        let mut dirty = State::default();
+        crate::actions::connect(&mut dirty, "processor");
+        dirty.save(&tmp).unwrap();
+
+        let result = run_with(&records, &tmp, 0.0, crate::draft::template);
+
+        let st = State::load(&tmp).unwrap();
+        std::fs::remove_dir_all(&tmp).unwrap();
+        let err = result.expect_err("the dismiss step should fail");
+        assert!(err.to_string().contains("duplicate-scheduling"), "{err}");
+        assert!(st.actions.is_empty(), "{:?}", st.actions);
+        assert!(st.connected.is_empty());
+        assert!(st.log.is_empty());
+    }
+
+    #[test]
+    fn demo_runs_and_leaves_state_clean() {
+        let tmp = copy_data("demo-test");
         let records = Records::load(&tmp).unwrap();
         // Leave something behind first, so a demo that never resets fails.
         let mut dirty = State::default();

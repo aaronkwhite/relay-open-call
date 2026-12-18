@@ -6,10 +6,55 @@ use crate::draft::Draft;
 use crate::model::*;
 use crate::state::{EventKind, State, Status};
 use comfy_table::{LineStyle, TableStyle, Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
-use owo_colors::OwoColorize;
+use paint::Paint;
 use std::io::{IsTerminal, Write};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
+
+/// Whether output gets color. Off with NO_COLOR or when stdout is not a terminal.
+static COLOR: AtomicBool = AtomicBool::new(true);
+
+/// Call once at startup, before anything is printed.
+pub fn init_color() {
+    let no_color = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
+    COLOR.store(std::io::stdout().is_terminal() && !no_color, Ordering::Relaxed);
+}
+
+fn color() -> bool {
+    COLOR.load(Ordering::Relaxed)
+}
+
+/// owo-colors styles, applied only when color is on. Plain text otherwise.
+mod paint {
+    use owo_colors::{OwoColorize, Style};
+    use std::fmt::Display;
+
+    fn paint<T: Display + ?Sized>(v: &T, s: Style) -> String {
+        if super::color() { v.style(s).to_string() } else { v.to_string() }
+    }
+
+    pub trait Paint: Display {
+        fn bold(&self) -> String { paint(self, Style::new().bold()) }
+        fn dimmed(&self) -> String { paint(self, Style::new().dimmed()) }
+        fn green(&self) -> String { paint(self, Style::new().green()) }
+        fn cyan(&self) -> String { paint(self, Style::new().cyan()) }
+        fn black(&self) -> String { paint(self, Style::new().black()) }
+        fn on_green(&self) -> String { paint(self, Style::new().on_green()) }
+        fn on_yellow(&self) -> String { paint(self, Style::new().on_yellow()) }
+        fn on_bright_black(&self) -> String { paint(self, Style::new().on_bright_black()) }
+    }
+
+    impl<T: Display + ?Sized> Paint for T {}
+}
+
+/// A table that drops its cell colors when color is off.
+fn table() -> Table {
+    let mut t = Table::new();
+    if !color() {
+        t.force_no_tty();
+    }
+    t
+}
 
 /// Header rule and a closing rule, no lines between rows.
 const STYLE: TableStyle = TableStyle::new()
@@ -69,6 +114,24 @@ pub fn header(r: &Records) {
     println!();
 }
 
+/// `leaks` with no command: what it does and what to try.
+pub fn welcome() {
+    println!("  Finds where the business is losing money, shows the proof, and drafts the fix.");
+    println!();
+    let try_these = [
+        ("leaks demo", "Watch the whole loop, with captions"),
+        ("leaks ui", "Work through the leaks yourself"),
+        ("leaks scan", "Every leak found, ranked by dollars"),
+        ("leaks brief", "This week's top three"),
+    ];
+    for (cmd, what) in try_these {
+        println!("  {}  {}", format!("{cmd:<12}").cyan(), what);
+    }
+    println!();
+    println!("  {}", "Every command: leaks --help".dimmed());
+    println!();
+}
+
 pub fn scanning(r: &Records, s: &State) {
     let steps = [
         (r.transactions.len(), "bank transactions"),
@@ -100,8 +163,8 @@ fn fmt_n(n: usize) -> String {
 
 fn badge(c: Confidence) -> String {
     match c {
-        Confidence::Confirmed => format!("{}", " CONFIRMED ".black().on_green()),
-        Confidence::WorthALook => format!("{}", " WORTH A LOOK ".black().on_yellow()),
+        Confidence::Confirmed => " CONFIRMED ".black().on_green(),
+        Confidence::WorthALook => " WORTH A LOOK ".black().on_yellow(),
     }
 }
 
@@ -123,7 +186,7 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     let max = live.map(|l| l.weight()).fold(1.0, f64::max);
     let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id).is_none()).collect();
     // One line per leak at 100 columns: no wrapping, so the widths are fixed by content.
-    let mut t = Table::new();
+    let mut t = table();
     t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
     t.set_header(["#", "Leak", "Impact", "", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
     for (i, l) in leaks.iter().enumerate() {
@@ -179,7 +242,15 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     println!();
 }
 
+/// The weekly brief: a greeting, then the box.
 pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
+    println!("  Morning, {}.", r.business.first_name());
+    println!();
+    brief_box(r, leaks, s);
+}
+
+/// The brief without the greeting, for the second look in `leaks demo`.
+pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
     let open: Vec<&Leak> = leaks
         .iter()
         .filter(|l| s.status(&l.id).is_none())
@@ -194,9 +265,9 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
     };
     let noun = if open.len() == 1 { "leak" } else { "leaks" };
     let title = format!("{} {noun} this week: {}", open.len(), totals(open.iter().copied()).line());
-    line(format!("{}", title.bold()), title.chars().count());
+    line(title.bold(), title.chars().count());
     let sub = format!("{} · week of {}", r.business.name, r.business.as_of.format("%b %-d"));
-    line(format!("{}", sub.dimmed()), sub.chars().count());
+    line(sub.dimmed(), sub.chars().count());
     line(String::new(), 0);
     for (i, l) in open.iter().enumerate() {
         let n = leaks.iter().position(|x| x.id == l.id).unwrap() + 1;
@@ -208,13 +279,13 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
             Confidence::Confirmed => "confirmed",
             Confidence::WorthALook => "worth a look",
         });
-        line(format!("{}", meta.dimmed()), meta.chars().count());
+        line(meta.dimmed(), meta.chars().count());
         let actions = if l.connect_to_confirm.is_some() {
             format!("   [ leaks connect processor ]  [ leaks show {n} ]")
         } else {
             format!("   [ leaks draft {n} ]  [ leaks show {n} ]")
         };
-        line(format!("{}", actions.cyan()), actions.chars().count());
+        line(actions.cyan(), actions.chars().count());
         line(String::new(), 0);
         pause(160);
     }
@@ -230,7 +301,7 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         recovered.push("Nothing approved yet".into());
     }
     for txt in recovered {
-        line(format!("{}", txt.green()), txt.chars().count());
+        line(txt.green(), txt.chars().count());
     }
     println!("  {}", format!("╰{rule}╯").dimmed());
     println!();
@@ -289,7 +360,7 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
 
     for e in l.evidence.iter().take(if demo { 1 } else { usize::MAX }) {
         section(&e.title);
-        let mut t = Table::new();
+        let mut t = table();
         t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
         t.set_header(e.headers.iter().map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
         for row in &e.rows {
@@ -312,8 +383,8 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     let wlabel = l.math.iter().map(|(k, _)| k.len()).max().unwrap_or(0);
     for (i, (k, v)) in l.math.iter().enumerate() {
         let last = i == l.math.len() - 1;
-        let val = if last { format!("{}", v.bold().green()) } else { v.clone() };
-        println!("  {:<wlabel$}  {val}", k.dimmed());
+        let val = if last { v.bold().green() } else { v.clone() };
+        println!("  {}  {val}", format!("{k:<wlabel$}").dimmed());
     }
 
     section("Confidence");
@@ -336,7 +407,7 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
 
 pub fn draft(n: usize, l: &Leak, d: &Draft) {
     println!("  {} {}", format!("#{n}").dimmed(), format!("Draft: {}", l.title).bold());
-    println!("  {}", format!("Written by {}", d.source).dimmed());
+    println!("  {}", crate::draft::byline(d).dimmed());
     if let Some(n) = &d.note {
         println!("  {}", n.dimmed());
     }
@@ -417,7 +488,7 @@ fn log_lines(st: &State) -> Vec<String> {
 
 pub fn log(st: &State) {
     if !st.log.is_empty() {
-        let mut t = Table::new();
+        let mut t = table();
         t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
         t.set_header(["When", "What", "Leak", "Amount"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
         for e in &st.log {
@@ -472,11 +543,17 @@ pub fn dismissed(n: usize, l: &Leak) {
 pub fn connected(source: &str, statements: usize, after: &[Leak]) {
     ok(&format!("Connected {source} (read-only). {statements} monthly statements imported."));
     if let Some((n, l)) = after.iter().enumerate().find(|(_, l)| l.id == "card-rate") {
-        let text = format!("#{} {} is now {:?}: {}", n + 1, l.title, l.confidence, l.confidence_reason);
-        for chunk in wrap(&text, 94) {
+        for chunk in wrap(&connected_note(n + 1, l), 94) {
             note(&format!("  {chunk}"));
         }
     }
+}
+
+/// "#3 Your card processing rate went up. Now confirmed from processor statements. ..."
+fn connected_note(n: usize, l: &Leak) -> String {
+    let mut reason = l.confidence_reason.chars();
+    let first = reason.next().map(|c| c.to_lowercase().to_string()).unwrap_or_default();
+    format!("#{n} {}. Now {first}{}", l.title, reason.as_str())
 }
 
 pub fn ok(msg: &str) {
@@ -530,6 +607,17 @@ mod tests {
         for w in words {
             assert!(joined.contains(w));
         }
+    }
+
+    #[test]
+    fn connected_note_reads_plainly() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir).unwrap(), &Connected { processor: true });
+        let (n, l) = leaks.iter().enumerate().find(|(_, l)| l.id == "card-rate").unwrap();
+        assert_eq!(
+            connected_note(n + 1, l),
+            "#3 Your card processing rate went up. Now confirmed from processor statements. New fee lines since June: network access fee 0.35%; platform fee; PCI fee."
+        );
     }
 
     #[test]

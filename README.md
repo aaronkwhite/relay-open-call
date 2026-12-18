@@ -20,6 +20,7 @@ Or install it once and use `leaks` directly:
 
 ```sh
 cargo install --path .
+leaks            # what it does and the commands to try
 leaks scan
 ```
 
@@ -54,11 +55,15 @@ export ANTHROPIC_API_KEY=...
 leaks draft 2
 ```
 
-Without a key it falls back to a template. Set `LEAKS_MODEL` to change the model.
+With the key set, each draft is one paid API call. Without it, drafts come from a template. Either way nothing is sent. Claude's draft is kept only if every dollar amount, percentage, date and id in it matches the records. If one does not, the template is shown with a note saying why. Set `LEAKS_MODEL` to change the model.
+
+## Output
+
+Color is on in a terminal. With `NO_COLOR` set, or when the output is piped, it is plain text with no escape codes.
 
 ## The sample business
 
-`data/ridgeline` is Ridgeline Plumbing, a fictional six-person shop. It has 12 months of records, about $990K in revenue, 1,424 jobs and 1,578 bank transactions. `scripts/generate_data.py` builds it from a fixed seed.
+`data/ridgeline` is Ridgeline Plumbing, a fictional six-person shop owned by Dana Ortiz (also fictional). The brief greets Dana and drafts sign as Dana. The name comes from `business.csv`. It has 12 months of records, about $990K in revenue, 1,424 jobs and 1,578 bank transactions. `scripts/generate_data.py` builds it from a fixed seed.
 
 Planted leaks:
 
@@ -81,7 +86,7 @@ Planted noise that should not be flagged: Summit Pipe raised PEX 6% but sent a n
 cargo test
 ```
 
-The tests check that every planted leak is found, nothing else is, and the dollar figures match the hand math above.
+The tests check that every planted leak is found, nothing else is, and the dollar figures match the hand math above. `tests/no_color.rs` runs the built binary and checks that piped and `NO_COLOR` output has no escape codes. No test calls the API.
 
 ## Layout
 
@@ -90,9 +95,12 @@ src/data.rs     load the CSVs
 src/detect.rs   the rules, plus tests
 src/model.rs    what a leak is
 src/draft.rs    template or Claude drafts
+src/verify.rs   checks every figure in a Claude draft against the records
 src/actions.rs  approve, dismiss, connect, reset (shared by every surface)
 src/state.rs    approvals, dismissals and an event log, kept in data/<biz>/.leaks/
 src/ui.rs       terminal output
 src/demo.rs     leaks demo, the captioned walkthrough
-src/main.rs     commands
+src/tui/        leaks ui, the full-screen view
+src/main.rs     commands and help text
+tests/          runs the built binary
 ```

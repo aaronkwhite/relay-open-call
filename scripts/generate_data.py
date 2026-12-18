@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate 12 months of sample records for a fictional plumbing business.
 
-Ridgeline Plumbing is invented, and so are its suppliers and customers.
+Ridgeline Plumbing is invented, and so are its owner, suppliers and customers.
 The data has five leaks planted in it, surrounded by ordinary noise that a
 good detector should leave alone. Output is deterministic (fixed seed).
 
@@ -317,7 +317,7 @@ def main():
     write("transactions.csv", ["date", "description", "amount", "category", "counterparty"], txns)
     write("processor_statements.csv", ["month", "gross_card_sales", "fees", "effective_rate", "new_fee_lines"], proc_rows)
     write("fee_history.csv", ["effective_date", "fee_name", "amount"], [["2022-03-01", "service_call", 79.00], ["2024-12-01", "service_call", SERVICE_FEE]])
-    write("business.csv", ["name", "trade", "employees", "as_of"], [["Ridgeline Plumbing", "plumbing", 6, AS_OF.isoformat()]])
+    write("business.csv", ["name", "owner", "trade", "employees", "as_of"], [["Ridgeline Plumbing", "Dana Ortiz", "plumbing", 6, AS_OF.isoformat()]])
 
     rev = sum(j[4] for j in jobs)
     print(f"Wrote {OUT}")

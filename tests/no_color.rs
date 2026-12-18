@@ -1,0 +1,82 @@
+//! Output with NO_COLOR, or piped to another program, must be plain text:
+//! no escape bytes anywhere, including table cell colors.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// A private copy of the sample data, so the real state file is never touched.
+fn data_copy(name: &str) -> PathBuf {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+    let tmp = std::env::temp_dir().join(format!("leaks-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).unwrap();
+    for f in std::fs::read_dir(&src).unwrap() {
+        let p = f.unwrap().path();
+        if p.is_file() && p.extension().is_some_and(|e| e == "csv") {
+            std::fs::copy(&p, tmp.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+    tmp
+}
+
+fn leaks(data: &Path, args: &[&str], no_color: bool) -> String {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_leaks"));
+    cmd.args(args)
+        .env("LEAKS_DATA", data)
+        .env("LEAKS_FAST", "1")
+        .env_remove("ANTHROPIC_API_KEY")
+        .env_remove("NO_COLOR");
+    if no_color {
+        cmd.env("NO_COLOR", "1");
+    }
+    let out = cmd.output().expect("leaks runs");
+    assert!(out.status.success(), "leaks {args:?} failed: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).expect("utf-8 output")
+}
+
+#[test]
+fn no_color_output_has_no_escapes() {
+    let data = data_copy("no-color");
+    // An approval first, so the log has a colored table row to strip.
+    leaks(&data, &["approve", "supplier-creep"], true);
+    let runs: &[&[&str]] = &[&[], &["scan"], &["brief"], &["show", "supplier-creep"], &["log"], &["draft", "supplier-creep"]];
+    let mut outputs = Vec::new();
+    for args in runs {
+        outputs.push((args.to_vec(), leaks(&data, args, true)));
+    }
+    let piped = leaks(&data, &["scan"], false);
+    std::fs::remove_dir_all(&data).unwrap();
+    for (args, out) in outputs {
+        assert!(!out.is_empty(), "leaks {args:?} printed nothing");
+        assert!(!out.contains('\x1b'), "leaks {args:?} with NO_COLOR:\n{out}");
+    }
+    assert!(piped.contains("Metro Supply"), "{piped}");
+    assert!(!piped.contains('\x1b'), "leaks scan piped:\n{piped}");
+}
+
+#[test]
+fn welcome_and_brief_read_right() {
+    let data = data_copy("welcome");
+    let welcome = leaks(&data, &[], true);
+    let brief = leaks(&data, &["brief"], true);
+    let draft = leaks(&data, &["draft", "supplier-creep"], true);
+    std::fs::remove_dir_all(&data).unwrap();
+    for cmd in ["leaks demo", "leaks ui", "leaks scan", "leaks brief"] {
+        assert!(welcome.contains(cmd), "{welcome}");
+    }
+    let greeting = brief.find("Morning, Dana.").expect("greeting");
+    assert!(greeting < brief.find('╭').unwrap(), "greeting sits above the box:\n{brief}");
+    assert!(draft.contains("Drafted from a template\n"), "{draft}");
+    assert!(!draft.contains("ANTHROPIC_API_KEY"), "{draft}");
+}
+
+#[test]
+fn help_says_when_claude_is_used() {
+    for cmd in ["draft", "demo", "ui"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_leaks")).args([cmd, "--help"]).env_remove("ANTHROPIC_API_KEY").output().unwrap();
+        let help = String::from_utf8(out.stdout).unwrap();
+        assert!(help.contains("ANTHROPIC_API_KEY"), "{cmd}: {help}");
+        assert!(help.contains("paid API call"), "{cmd}: {help}");
+        assert!(!help.contains('—') && !help.contains('–'), "{cmd}: {help}");
+    }
+}
