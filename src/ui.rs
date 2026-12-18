@@ -239,7 +239,7 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
 
 /// The weekly brief: a greeting, then the box.
 pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
-    println!("  Morning, {}.", r.business.first_name());
+    println!("  {}", r.business.greeting());
     println!();
     brief_box(r, leaks, s);
 }
@@ -437,6 +437,14 @@ pub fn draft(n: usize, l: &Leak, d: &Draft) {
         }
     }
     println!("  {}", format!("└{}┘", "─".repeat(w)).dimmed());
+    if !d.goes_to.is_empty() {
+        section("Goes to");
+        println!("  {}", "Each customer gets their own email, with only their invoice.".dimmed());
+        let wname = d.goes_to.iter().map(|(who, _)| who.chars().count()).max().unwrap_or(0);
+        for (who, what) in &d.goes_to {
+            println!("  {who:<wname$}  {what}");
+        }
+    }
     println!();
     println!("  {}", "Nothing is sent until you approve it.".dimmed());
     println!("  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan());

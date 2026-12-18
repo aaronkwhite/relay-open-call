@@ -500,7 +500,19 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
             }
         }
     }
-    let mut foot = vec![rule(), Line::styled(crate::draft::byline(d), dim())];
+    let mut foot = vec![rule()];
+    if !d.goes_to.is_empty() {
+        foot.push(Line::from(vec![
+            Span::styled("Goes to: ", dim().bold()),
+            Span::styled("each customer gets their own email, with only their invoice", dim()),
+        ]));
+        let wname = d.goes_to.iter().map(|(who, _)| who.chars().count()).max().unwrap_or(0);
+        for (who, what) in &d.goes_to {
+            foot.push(Line::raw(format!("  {who:<wname$}  {what}")));
+        }
+        foot.push(rule());
+    }
+    foot.push(Line::styled(crate::draft::byline(d), dim()));
     if let Some(n) = &d.note {
         plain(&mut foot, n, w, dim());
     }
@@ -546,7 +558,7 @@ fn brief(f: &mut Frame, app: &App) {
     let width: u16 = 76;
     let w = (width - 6) as usize;
     let open: Vec<&Leak> = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none()).take(3).collect();
-    let mut lines = vec![Line::raw(format!("Morning, {}.", app.business.first_name())), Line::default()];
+    let mut lines = vec![Line::raw(app.business.greeting()), Line::default()];
     plain(&mut lines, &brief_title(&open), w, Style::new().bold());
     lines.push(Line::styled(
         format!("{} · week of {}", app.business.name, app.business.as_of.format("%b %-d")),
@@ -664,6 +676,7 @@ mod tests {
         crate::draft::Draft {
             to: "Metro Supply".into(),
             subject: "Pricing on quote Q-2026-031".into(),
+            goes_to: vec![],
             body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nDana\nRidgeline Plumbing", para.repeat(4), para.repeat(3)),
             source: source.into(),
             note: Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.".into()),

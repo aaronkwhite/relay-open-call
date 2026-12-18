@@ -13,6 +13,9 @@ pub struct Draft {
     pub to: String,
     pub subject: String,
     pub body: String,
+    /// When one message goes to many people: who gets it and the line that is theirs.
+    /// Shown outside the message, never inside it.
+    pub goes_to: Vec<(String, String)>,
     pub source: String,
     /// Why the template is showing instead of Claude's draft, when it is.
     pub note: Option<String>,
@@ -76,13 +79,18 @@ fn spoken(r: &Records, fact: &str) -> String {
     }
 }
 
-/// The sign-off: the owner's first name, then the business.
+/// The sign-off: the owner's first name, then the business. Just the business
+/// when there is no owner on record.
 fn signature(r: &Records) -> String {
-    format!("{}\n{}", r.business.first_name(), r.business.name)
+    match r.business.first_name() {
+        "" => r.business.name.clone(),
+        first => format!("{first}\n{}", r.business.name),
+    }
 }
 
 pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
     let sign = format!("Thanks,\n{}", signature(r));
+    let mut goes_to = Vec::new();
     let (to, subject, body) = match leak.fix {
         Fix::SupplierNote => (
             fact(leak, "vendor").to_string(),
@@ -108,21 +116,24 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
             ),
         ),
         Fix::PaymentReminders => {
+            // Each customer gets the same short message and only their own invoice.
             // Each fact reads "INV-1420 $6,200 due 2026-09-17"; the date is said the owner's way.
-            let list: Vec<String> = leak
+            goes_to = leak
                 .draft_facts
                 .iter()
-                .map(|(c, d)| match d.split_once(" due ") {
-                    Some((inv, due)) => format!("  {c}: {inv} due {}", spoken(r, due)),
-                    None => format!("  {c}: {d}"),
+                .map(|(c, d)| {
+                    let line = match d.split_once(" due ").and_then(|(head, due)| Some((head.split_once(' ')?, due))) {
+                        Some(((inv, amount), due)) => format!("{inv}  {amount}  due {}", spoken(r, due)),
+                        None => d.clone(),
+                    };
+                    (c.clone(), line)
                 })
                 .collect();
             (
-                format!("{} customers", leak.draft_facts.len()),
+                format!("{} customers, one email each", leak.draft_facts.len()),
                 "Friendly reminder: invoice past due".into(),
                 format!(
-                    "Hi,\n\nJust a friendly reminder that your invoice from us is past due. We've attached it again with a link to pay online. If you've already sent payment, thank you, and please ignore this.\n\nReach out with any questions.\n\n{sign}\n\nSending to:\n{}",
-                    list.join("\n")
+                    "Hi,\n\nJust a friendly reminder that your invoice from us is past due. We've attached it again with a link to pay online. If you've already sent payment, thank you, and please ignore this.\n\nReach out with any questions.\n\n{sign}"
                 ),
             )
         }
@@ -136,22 +147,32 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
                 fact(leak, "new_fee"),
             ),
         ),
+        // Two tools doing one job: a note to the team, not a vendor.
+        Fix::CancelOrRenegotiate if fact(leak, "merchant").is_empty() => {
+            let label = fact(leak, "category");
+            let tools = fact(leak, "tools").replace(", ", " and ");
+            let thanks = match r.business.first_name() {
+                "" => "Thanks.".to_string(),
+                first => format!("Thanks,\n{first}"),
+            };
+            (
+                "Your team".into(),
+                format!("Which {label} tool do we keep?"),
+                format!("Hi team,\n\nWe're paying for both {tools} for {label}. Which one do you use? Let me know, and I'll cancel the other.\n\n{thanks}"),
+            )
+        }
         Fix::CancelOrRenegotiate => (
             fact(leak, "merchant").to_string(),
             "Our subscription pricing".into(),
-            if fact(leak, "merchant").is_empty() {
-                format!("Reminder to confirm with the team which tool you use, then cancel {}.", fact(leak, "cancel"))
-            } else {
-                format!(
-                    "Hi,\n\nOur price went from {} to {} a month in {}. We'd like to stay, but we need to get back to our previous rate. Is that something you can do?\n\n{sign}",
-                    fact(leak, "old_price"),
-                    fact(leak, "new_price"),
-                    spoken(r, fact(leak, "since").get(..7).unwrap_or_default()),
-                )
-            },
+            format!(
+                "Hi,\n\nOur price went from {} to {} a month in {}. We'd like to stay, but we need to get back to our previous rate. Is that something you can do?\n\n{sign}",
+                fact(leak, "old_price"),
+                fact(leak, "new_price"),
+                spoken(r, fact(leak, "since").get(..7).unwrap_or_default()),
+            ),
         ),
     };
-    Draft { to, subject, body, source: "template".into(), note: None }
+    Draft { to, subject, body, goes_to, source: "template".into(), note: None }
 }
 
 /// Who wrote the draft, in the owner's words. The CLI and `leaks ui` both show this.
@@ -168,14 +189,13 @@ pub fn byline(d: &Draft) -> String {
 fn prompt(r: &Records, leak: &Leak, base: &Draft) -> String {
     let facts: Vec<String> = leak.draft_facts.iter().map(|(k, v)| format!("- {k}: {v}")).collect();
     format!(
-        "You write short business messages for {owner}, owner of {name}, a {employees}-person {trade} company.\n\
-         Write the body of a message to: {to}. Subject: {subject}.\n\
+        "You write short business messages for {owner}, a {employees}-person {trade} company.\n\
+         Write the body of a message to: {to}. Subject: {subject}.{each}\n\
          Purpose: {fix:?}. Finding: {headline}\n\
          Facts you may use (use only these, never invent numbers):\n{facts}\n\n\
          Rules: sound like a busy small business owner, plain and friendly, under 120 words, \
          short sentences, no em dashes, no AI-sounding phrases, no placeholders. \
-         End with: Thanks, then {first}, then {name}, each on its own line. Return only the message body.",
-        name = r.business.name,
+         End with: Thanks, then {sign_off}, each on its own line. Return only the message body.",
         employees = r.business.employees,
         trade = r.business.trade,
         to = base.to,
@@ -183,8 +203,16 @@ fn prompt(r: &Records, leak: &Leak, base: &Draft) -> String {
         fix = leak.fix,
         headline = leak.headline,
         facts = facts.join("\n"),
-        owner = r.business.owner,
-        first = r.business.first_name(),
+        owner = match r.business.owner.trim() {
+            "" => format!("the owner of {}", r.business.name),
+            owner => format!("{owner}, owner of {}", r.business.name),
+        },
+        sign_off = signature(r).replace('\n', ", then "),
+        each = if base.goes_to.is_empty() {
+            ""
+        } else {
+            " Each person gets their own copy, so never name a customer or list invoices in the body."
+        },
     )
 }
 
@@ -274,10 +302,13 @@ mod tests {
         let r = records();
         let leak = supplier(&r);
         let base = template(&r, &leak);
-        let d = finish(base.clone(), Err(anyhow::anyhow!("boom sk-ant-secret-123")), &leak);
+        // Built at run time so no key-shaped string sits in the source.
+        let secret = ["sk", "-ant-", "secret-123"].concat();
+        let d = finish(base.clone(), Err(anyhow::anyhow!("boom {secret}")), &leak);
         assert_eq!(d.body, base.body);
         assert_eq!(d.source, "template (Claude unavailable)");
-        assert!(!format!("{} {:?}", d.source, d.note).contains("sk-ant"));
+        assert!(!format!("{} {:?} {}", d.source, d.note, d.body).contains(&secret));
+        assert!(!format!("{} {:?}", d.source, d.note).contains("secret-123"));
     }
 
     fn all_leaks(r: &Records) -> Vec<Leak> {
@@ -312,7 +343,50 @@ mod tests {
         assert!(get("supplier-creep").contains("since April 14 our bills"), "{}", get("supplier-creep"));
         assert!(get("card-rate").contains("since June."), "{}", get("card-rate"));
         assert!(get("price-trackfleet-gps").contains("a month in July."), "{}", get("price-trackfleet-gps"));
-        assert!(get("overdue").contains("INV-1420 $6,200 due September 17"), "{}", get("overdue"));
+        let overdue = template(&r, leaks.iter().find(|l| l.id == "overdue").unwrap());
+        assert!(overdue.goes_to.iter().any(|(_, d)| d == "INV-1420  $6,200  due September 17"), "{:?}", overdue.goes_to);
+        for (_, d) in &overdue.goes_to {
+            assert!(!d.contains("2026-"), "{d}");
+        }
+    }
+
+    #[test]
+    fn each_customer_sees_only_their_own_reminder() {
+        let r = records();
+        let leak = scan(&r, &Connected::default()).into_iter().find(|l| l.id == "overdue").unwrap();
+        let d = template(&r, &leak);
+        assert_eq!(d.goes_to.len(), leak.draft_facts.len());
+        for (customer, line) in &d.goes_to {
+            assert!(!d.body.contains(customer.as_str()), "{customer} is in the shared body:\n{}", d.body);
+            assert!(!d.body.contains(line.split_whitespace().next().unwrap()), "{line} is in the shared body");
+        }
+        assert!(d.body.ends_with("Thanks,\nDana\nRidgeline Plumbing"), "{}", d.body);
+        assert!(!d.body.contains('$'), "{}", d.body);
+    }
+
+    #[test]
+    fn duplicate_tool_draft_is_a_note_to_the_team() {
+        let r = records();
+        let leak = scan(&r, &Connected::default()).into_iter().find(|l| l.id == "duplicate-scheduling").unwrap();
+        let d = template(&r, &leak);
+        assert_eq!(d.to, "Your team");
+        assert_eq!(d.subject, "Which scheduling tool do we keep?");
+        assert!(d.body.starts_with("Hi team,"), "{}", d.body);
+        assert!(d.body.contains("cancel the other"), "{}", d.body);
+        assert!(d.goes_to.is_empty());
+    }
+
+    #[test]
+    fn no_owner_name_signs_with_the_business() {
+        let mut r = records();
+        r.business.owner = String::new();
+        let leak = supplier(&r);
+        let body = template(&r, &leak).body;
+        assert!(body.ends_with("Thanks,\nRidgeline Plumbing"), "{body}");
+        assert!(!body.contains("\n\nRidgeline"), "{body}");
+        let p = prompt(&r, &leak, &template(&r, &leak));
+        assert!(p.contains("End with: Thanks, then Ridgeline Plumbing, each on its own line."), "{p}");
+        assert!(p.contains("for the owner of Ridgeline Plumbing"), "{p}");
     }
 
     #[test]

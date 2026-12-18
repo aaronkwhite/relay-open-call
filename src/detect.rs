@@ -119,7 +119,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
                 money(*quoted),
                 money(*billed),
                 pct(billed / quoted - 1.0),
-                format!("{qty:.0}"),
+                count(qty.round() as usize),
                 money(*over),
             ]
         })
@@ -161,7 +161,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             q.quote_id
         ),
         logic: vec![
-            format!("Matched {} bill lines to the quote each job was priced from.", r.bills.len()),
+            format!("Matched {} bill lines to the quote each job was priced from.", count(r.bills.len())),
             format!("Kept lines billed after the quote expired on {}.", spoken_date(q.valid_until, r.business.as_of)),
             "Flagged lines where the billed unit price is more than 1% above the quoted price.".into(),
             "Ignored vendors that sent a new quote before raising prices.".into(),
@@ -473,7 +473,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
         math: vec![
             ("Current fee".into(), money(last.amount)),
             ("Suggested fee".into(), money(suggested)),
-            ("Jobs with the fee per year".into(), format!("{fee_jobs:.0}")),
+            ("Jobs with the fee per year".into(), count(fee_jobs as usize)),
             ("Added per year".into(), money(annual)),
         ],
         next_steps: vec![
@@ -595,7 +595,11 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
             next_steps: vec![format!("Confirm which tool the team uses, then cancel {}.", cheapest.0)],
             fix: Fix::CancelOrRenegotiate,
             connect_to_confirm: None,
-            draft_facts: vec![("tools".into(), names.join(", ")), ("cancel".into(), cheapest.0.to_string())],
+            draft_facts: vec![
+                ("tools".into(), names.join(", ")),
+                ("cancel".into(), cheapest.0.to_string()),
+                ("category".into(), label.clone()),
+            ],
         });
     }
     out
