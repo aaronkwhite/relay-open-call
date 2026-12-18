@@ -54,3 +54,30 @@ $ leaks brief
 
 $ leaks draft supplier-creep
 
+  ▍ PROFIT LEAKS 
+  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
+
+  #2 Draft: Metro Supply is billing above its quote
+  Written by template (set ANTHROPIC_API_KEY to draft with Claude)
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ To:      Metro Supply                                                │
+  │ Subject: Pricing on quote Q-2026-031                                 │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │ Hi,                                                                  │
+  │                                                                      │
+  │ We've been pricing jobs from quote Q-2026-031, and since             │
+  │ 2026-04-14 our bills have come in about 11.0% higher on the same     │
+  │ items. That's $4,089 across 184 jobs so far.                         │
+  │                                                                      │
+  │ Can you honor the quoted pricing on those lines and credit the       │
+  │ difference? If the quote needs to change going forward, please       │
+  │ send an updated one so we can price new jobs correctly.              │
+  │                                                                      │
+  │ Thanks,                                                              │
+  │ Ridgeline Plumbing team                                              │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  Nothing is sent until you approve it.
+  Approve:  leaks approve 2      Not right:  leaks dismiss 2 --reason "..."
+
