@@ -83,10 +83,16 @@ pub fn draw(f: &mut Frame, app: &App) {
     footer(f, app, foot);
     match &app.mode {
         Mode::Normal => {}
-        Mode::ConfirmApprove => confirm(f, app),
-        Mode::DismissReason(reason) => dismiss(f, app, reason),
-        Mode::Draft(d) => draft(f, app, d),
         Mode::Brief => brief(f, app),
+        Mode::Drafting => popup(f, "Draft", 40, vec![Line::styled("Drafting...", dim())]),
+        _ => {}
+    }
+    let Some(l) = app.leak() else { return };
+    match &app.mode {
+        Mode::ConfirmApprove => confirm(f, l),
+        Mode::DismissReason(reason) => dismiss(f, l, reason),
+        Mode::Draft(d) => draft(f, app, l, d),
+        _ => {}
     }
 }
 
@@ -124,6 +130,11 @@ fn bar(v: f64, max: f64, width: usize) -> String {
 
 fn leak_list(f: &mut Frame, app: &App, area: Rect) {
     let focused = app.focus == Focus::List && matches!(app.mode, Mode::Normal);
+    if app.leaks.is_empty() {
+        let block = pane("Leaks", focused).padding(Padding::horizontal(1));
+        f.render_widget(Paragraph::new("No leaks found in these records.").block(block), area);
+        return;
+    }
     let live = app.leaks.iter().filter(|l| app.st.status(&l.id) != Some(&Status::Dismissed));
     let max = live.map(|l| l.weight()).fold(1.0, f64::max);
     let rows = app.leaks.iter().enumerate().map(|(i, l)| {
@@ -220,7 +231,7 @@ fn numeric(c: &str) -> bool {
     c.starts_with('$') || c.ends_with('%') || (!c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit() || ch == ','))
 }
 
-fn evidence_table(e: &Evidence, width: u16) -> Part {
+fn evidence_table(e: &Evidence, width: u16, bar_color: Color) -> Part {
     let n = e.headers.len();
     let mut widths: Vec<u16> = (0..n)
         .map(|i| {
@@ -236,6 +247,10 @@ fn evidence_table(e: &Evidence, width: u16) -> Part {
     }
     let right: Vec<bool> = (0..n).map(|i| e.rows.first().and_then(|r| r.get(i)).is_some_and(|c| numeric(c))).collect();
     let cell = |txt: &str, i: usize| {
+        // A bar of full blocks reads as a solid slab; draw it as a thin rule instead.
+        if !txt.is_empty() && txt.chars().all(|c| c == '█') {
+            return Cell::from(Span::styled("━".repeat(txt.chars().count()), Style::new().fg(bar_color)));
+        }
         let line = Line::from(txt.to_string());
         Cell::from(if right[i] { line.right_aligned() } else { line })
     };
@@ -248,7 +263,7 @@ fn evidence_table(e: &Evidence, width: u16) -> Part {
 
 fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     let w = width as usize;
-    let l = app.leak();
+    let Some(l) = app.leak() else { return Vec::new() };
     let mut parts = Vec::new();
     let mut out = vec![
         Line::from(vec![Span::styled(format!("#{} ", app.selected + 1), dim()), Span::raw(l.title.clone()).bold()]),
@@ -272,7 +287,7 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     for e in &l.evidence {
         section(&mut out, &e.title);
         parts.push(Part::Lines(std::mem::take(&mut out)));
-        parts.push(evidence_table(e, width));
+        parts.push(evidence_table(e, width, tone(l.confidence)));
         if e.more > 0 {
             out.push(Line::styled(format!("+ {} more lines, all counted in the math below", e.more), dim()));
         }
@@ -400,33 +415,45 @@ fn footer(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(Paragraph::new(bottom), second);
 }
 
-/// A centered box with whatever was under it cleared away. Returns the area inside.
-fn popup(f: &mut Frame, title: &str, width: u16, lines: Vec<Line<'static>>) {
+/// Rows a popup spends on its border and padding.
+const POPUP_CHROME: u16 = 4;
+
+/// Clears a centered box, draws its border, and returns the box and the area inside.
+fn popup_frame(f: &mut Frame, title: &str, width: u16, content_h: u16) -> (Rect, Rect) {
     let area = f.area();
-    let height = (lines.len() as u16 + 4).min(area.height - 2);
-    let x = area.x + (area.width.saturating_sub(width)) / 2;
+    let height = (content_h + POPUP_CHROME).min(area.height.saturating_sub(2));
+    let width = width.min(area.width);
+    let x = area.x + (area.width - width) / 2;
     let y = area.y + (area.height.saturating_sub(height)) / 2;
-    let rect = Rect::new(x, y, width.min(area.width), height);
+    let rect = Rect::new(x, y, width, height);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(Style::new().fg(Color::Gray))
         .title(Span::styled(format!(" {title} "), Style::new().fg(Color::White).bold()))
         .padding(Padding::new(2, 2, 1, 1));
+    let inner = block.inner(rect);
     f.render_widget(Clear, rect);
-    f.render_widget(Paragraph::new(lines).block(block), rect);
+    f.render_widget(block, rect);
+    (rect, inner)
 }
 
-fn confirm(f: &mut Frame, app: &App) {
+/// A centered box of short text with whatever was under it cleared away.
+fn popup(f: &mut Frame, title: &str, width: u16, lines: Vec<Line<'static>>) {
+    let (_, inner) = popup_frame(f, title, width, lines.len() as u16);
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
+fn confirm(f: &mut Frame, l: &Leak) {
     let width = 76;
     let mut lines = Vec::new();
-    plain(&mut lines, &format!("Approve the fix for {}?", app.leak().title), width - 6, Style::new().bold());
+    plain(&mut lines, &format!("Approve the fix for {}?", l.title), width - 6, Style::new().bold());
     lines.push(Line::styled("Nothing is sent.", dim()));
     lines.push(Line::default());
     lines.push(hints(&[("y", "yes"), ("esc", "no")]));
     popup(f, "Approve", width as u16, lines);
 }
 
-fn dismiss(f: &mut Frame, app: &App, reason: &str) {
+fn dismiss(f: &mut Frame, l: &Leak, reason: &str) {
     let width: u16 = 64;
     let field = (width - 8) as usize;
     let shown: String = {
@@ -434,7 +461,7 @@ fn dismiss(f: &mut Frame, app: &App, reason: &str) {
         reason.chars().skip(n.saturating_sub(field - 3)).collect()
     };
     let mut lines = Vec::new();
-    plain(&mut lines, &app.leak().title, (width - 6) as usize, dim());
+    plain(&mut lines, &l.title, (width - 6) as usize, dim());
     lines.push(Line::default());
     lines.push(Line::styled("Why is this wrong?", Style::new().bold()));
     lines.push(Line::styled(format!("╭{}╮", "─".repeat(field)), Style::new().fg(DIM)));
@@ -452,33 +479,73 @@ fn dismiss(f: &mut Frame, app: &App, reason: &str) {
     popup(f, "Dismiss", width, lines);
 }
 
-fn draft(f: &mut Frame, app: &App, d: &Draft) {
+/// Who wrote the draft, in the owner's words.
+fn drafted_by(d: &Draft) -> &'static str {
+    if d.source.starts_with("Claude") { "Drafted by Claude" } else { "Drafted from a template" }
+}
+
+/// To and Subject stay on top, the approve line stays at the bottom, and the body
+/// between them scrolls when it is longer than the room left.
+fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     let width: u16 = 84;
     let w = (width - 6) as usize;
-    let mut lines = vec![
+    let rule = || Line::styled("─".repeat(w), Style::new().fg(DIM));
+    let head = vec![
         Line::from(vec![Span::styled("To:       ", dim()), Span::raw(d.to.clone())]),
         Line::from(vec![Span::styled("Subject:  ", dim()), Span::raw(d.subject.clone()).bold()]),
-        Line::styled("─".repeat(w), Style::new().fg(DIM)),
+        rule(),
     ];
+    let mut body = Vec::new();
     for para in d.body.lines() {
         if para.trim().is_empty() {
-            lines.push(Line::default());
+            body.push(Line::default());
         } else {
             let indent = para.len() - para.trim_start().len();
             for chunk in wrap(para, w - indent) {
-                lines.push(Line::raw(format!("{}{chunk}", " ".repeat(indent))));
+                body.push(Line::raw(format!("{}{chunk}", " ".repeat(indent))));
             }
         }
     }
-    lines.push(Line::styled("─".repeat(w), Style::new().fg(DIM)));
-    lines.push(Line::styled(format!("Written by {}", d.source), dim()));
+    let mut foot = vec![rule(), Line::styled(drafted_by(d), dim())];
     if let Some(n) = &d.note {
-        plain(&mut lines, n, w, dim());
+        plain(&mut foot, n, w, dim());
     }
-    lines.push(Line::styled("Nothing is sent until you approve it.", dim()));
-    lines.push(Line::default());
-    lines.push(hints(&[("a", "approve"), ("esc", "close")]));
-    popup(f, &format!("Draft: {}", app.leak().title), width, lines);
+    foot.push(Line::styled("Nothing is sent until you approve it.", dim()));
+    foot.push(Line::default());
+
+    let room = f.area().height.saturating_sub(2 + POPUP_CHROME) as usize;
+    let body_h = body.len().min(room.saturating_sub(head.len() + foot.len() + 1));
+    let max = body.len() - body_h;
+    app.draft_scroll_max.set(max as u16);
+    let top = app.draft_scroll.min(max as u16);
+    let keys: &[(&str, &str)] = if max > 0 {
+        &[("a", "approve"), ("↑↓", "scroll"), ("esc", "close")]
+    } else {
+        &[("a", "approve"), ("esc", "close")]
+    };
+    foot.push(hints(keys));
+
+    let content_h = (head.len() + body_h + foot.len()) as u16;
+    let (rect, inner) = popup_frame(f, &format!("Draft: {}", l.title), width, content_h);
+    let [h, b, ft] = Layout::vertical([
+        Constraint::Length(head.len() as u16),
+        Constraint::Length(body_h as u16),
+        Constraint::Length(foot.len() as u16),
+    ])
+    .areas(inner);
+    f.render_widget(Paragraph::new(head), h);
+    f.render_widget(Paragraph::new(body).scroll((top, 0)), b);
+    f.render_widget(Paragraph::new(foot), ft);
+    if max > 0 {
+        let mut state = ScrollbarState::new(max).position(top as usize);
+        let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+            .begin_symbol(None)
+            .end_symbol(None)
+            .track_symbol(None)
+            .thumb_symbol("┃")
+            .thumb_style(Style::new().fg(Color::Gray));
+        f.render_stateful_widget(bar, Rect { y: b.y, height: b.height, ..rect }, &mut state);
+    }
 }
 
 fn brief(f: &mut Frame, app: &App) {
@@ -557,7 +624,7 @@ mod tests {
         let mut app = App::new(&r, State::default());
         for i in 0..app.leaks.len() {
             app.selected = i;
-            let d = crate::draft::template(&r, app.leak());
+            let d = crate::draft::template(&r, app.leak().unwrap());
             for mode in [Mode::Normal, Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Draft(d), Mode::Brief] {
                 app.mode = mode;
                 let out = render(&app, 100, 30);
@@ -567,9 +634,10 @@ mod tests {
                     Mode::DismissReason(_) => "enter save",
                     Mode::Draft(_) => "a approve",
                     Mode::Brief => "esc close",
+                    Mode::Drafting => "Drafting...",
                 };
                 if want != "IF YOU APPROVE" {
-                    assert!(out.contains(want), "{} {want}:\n{out}", app.leak().id);
+                    assert!(out.contains(want), "{} {want}:\n{out}", app.leak().unwrap().id);
                 }
             }
         }
@@ -584,12 +652,85 @@ mod tests {
         println!("{}", render(&app, 100, 30));
         for i in 0..app.leaks.len() {
             app.selected = i;
-            app.mode = Mode::Draft(crate::draft::template(&r, app.leak()));
+            app.mode = Mode::Draft(crate::draft::template(&r, app.leak().unwrap()));
             println!("{}", render(&app, 100, 30));
         }
-        for mode in [Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Brief] {
+        for mode in [Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Brief, Mode::Drafting] {
             app.mode = mode;
             println!("{}", render(&app, 100, 30));
         }
+        app.show_draft(long_draft("template"));
+        println!("{}", render(&app, 100, 30));
+        app.leaks.clear();
+        app.mode = Mode::Normal;
+        println!("{}", render(&app, 100, 30));
+    }
+
+    fn long_draft(source: &str) -> crate::draft::Draft {
+        let para = "We have been pricing jobs from the quote and our bills keep coming in higher on the same items every week. ";
+        crate::draft::Draft {
+            to: "Metro Supply".into(),
+            subject: "Pricing on quote Q-2026-031".into(),
+            body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nRidgeline Plumbing team", para.repeat(4), para.repeat(3)),
+            source: source.into(),
+            note: Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.".into()),
+        }
+    }
+
+    #[test]
+    fn long_draft_keeps_its_footer() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        let d = long_draft("template");
+        assert!(d.body.split_whitespace().count() >= 140);
+        app.show_draft(d);
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Nothing is sent until you approve it."), "{out}");
+        assert!(out.contains("a approve"), "{out}");
+        assert!(out.contains("Drafted from a template"), "{out}");
+        assert!(out.contains("isn't in the records"), "{out}");
+        assert!(!out.contains("ANTHROPIC_API_KEY"), "{out}");
+        assert!(app.draft_scroll_max.get() > 0, "a long body scrolls");
+        app.draft_scroll = app.draft_scroll_max.get();
+        assert!(render(&app, 100, 30).contains("Ridgeline Plumbing team"));
+    }
+
+    #[test]
+    fn draft_says_who_wrote_it() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        app.show_draft(crate::draft::template(&r, app.leak().unwrap()));
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Drafted from a template") && !out.contains("ANTHROPIC_API_KEY"), "{out}");
+        app.show_draft(long_draft("Claude (claude-sonnet-5-5)"));
+        assert!(render(&app, 100, 30).contains("Drafted by Claude"));
+    }
+
+    #[test]
+    fn drafting_shows_a_wait_box() {
+        let mut app = App::new(&records(), State::default());
+        app.mode = Mode::Drafting;
+        assert!(render(&app, 100, 30).contains("Drafting..."));
+    }
+
+    #[test]
+    fn no_leaks_renders() {
+        let mut app = App::new(&records(), State::default());
+        app.leaks.clear();
+        for mode in [Mode::Normal, Mode::Brief] {
+            app.mode = mode;
+            let out = render(&app, 100, 30);
+            assert!(out.contains("No leaks found in these records."), "{out}");
+        }
+    }
+
+    #[test]
+    fn rate_bars_are_drawn_thin() {
+        let mut app = App::new(&records(), State::default());
+        app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
+        app.scroll = 9;
+        let out = render(&app, 100, 30);
+        assert!(out.contains("2025-12") && !out.contains('█'), "{out}");
+        assert!(out.contains("━━━━━━"), "{out}");
     }
 }

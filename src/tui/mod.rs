@@ -23,6 +23,17 @@ fn event_loop(terminal: &mut ratatui::DefaultTerminal, records: &Records, mut ap
     while !app.quit {
         app.tick(Instant::now());
         terminal.draw(|f| view::draw(f, &app))?;
+        if matches!(app.mode, app::Mode::Drafting) {
+            // The "Drafting..." box is on screen now. With a key set this call can take a while.
+            match app.leak() {
+                Some(l) => {
+                    let d = crate::draft::draft(records, l);
+                    app.show_draft(d);
+                }
+                None => app.mode = app::Mode::Normal,
+            }
+            continue;
+        }
         if !event::poll(Duration::from_millis(250))? {
             continue;
         }
