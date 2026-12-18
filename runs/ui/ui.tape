@@ -22,6 +22,12 @@ Enter
 Sleep 1s
 Screenshot runs/ui/01-main.png
 
+Type "d"
+Sleep 600ms
+Screenshot runs/ui/12-overdue-draft.png
+Escape
+Sleep 300ms
+
 Down
 Sleep 400ms
 Screenshot runs/ui/02-metro-supply.png

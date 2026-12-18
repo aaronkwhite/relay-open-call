@@ -100,8 +100,18 @@ pub fn money(v: f64) -> String {
     if neg { format!("-{out}") } else { out }
 }
 
+/// Rounded to the nearest $10, the way figures are shown on screen.
+pub fn round10(v: f64) -> f64 {
+    (v / 10.0).round() * 10.0
+}
+
 pub fn money_round(v: f64) -> String {
-    money((v / 10.0).round() * 10.0).trim_end_matches(".00").to_string()
+    money(round10(v)).trim_end_matches(".00").to_string()
+}
+
+/// A count with thousands commas: 1730 reads "1,730".
+pub fn count(n: usize) -> String {
+    money(n as f64).trim_start_matches('$').trim_end_matches(".00").to_string()
 }
 
 /// Money owed to the business, kept apart from money lost each year.
@@ -111,10 +121,21 @@ pub struct Totals {
     pub per_year: f64,
 }
 
+/// Exact totals, to the cent. The tests check the dollar math against these.
+#[cfg(test)]
 pub fn totals<'a>(leaks: impl IntoIterator<Item = &'a Leak>) -> Totals {
     leaks.into_iter().fold(Totals { collect: 0.0, per_year: 0.0 }, |t, l| Totals {
         collect: t.collect + l.recoverable(),
         per_year: t.per_year + l.annual,
+    })
+}
+
+/// Totals for the screen: each leak's figures rounded the way its own line shows them,
+/// then added. A headline always equals the sum of the lines under it.
+pub fn shown_totals<'a>(leaks: impl IntoIterator<Item = &'a Leak>) -> Totals {
+    leaks.into_iter().fold(Totals { collect: 0.0, per_year: 0.0 }, |t, l| Totals {
+        collect: t.collect + round10(l.recoverable()),
+        per_year: t.per_year + round10(l.annual),
     })
 }
 
@@ -161,6 +182,8 @@ mod tests {
         assert_eq!(money(89.0), "$89.00");
         assert_eq!(money(-610.5), "-$610.50");
         assert_eq!(money_round(6143.0), "$6,140");
+        assert_eq!(count(1730), "1,730");
+        assert_eq!(count(12), "12");
     }
 
     #[test]
@@ -201,6 +224,14 @@ mod tests {
         assert_eq!(t.collect, 14_100.0);
         assert_eq!(t.per_year, 6_470.0);
         assert_eq!(t.line(), "$14,100 to collect · $6,470 a year to stop");
+    }
+
+    #[test]
+    fn shown_totals_add_the_rounded_parts() {
+        let (a, b) = (leak(3_323.1, None), leak(432.0, None));
+        // Exact: $3,755.10, which rounds to $3,760. Shown: $3,320 + $430 = $3,750.
+        assert_eq!(totals([&a, &b]).line(), "$3,760 a year to stop");
+        assert_eq!(shown_totals([&a, &b]).line(), "$3,750 a year to stop");
     }
 
     #[test]

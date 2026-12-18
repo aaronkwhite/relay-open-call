@@ -2,9 +2,9 @@
 
 use super::app::{App, Focus, Mode};
 use crate::draft::Draft;
-use crate::model::{money_round, totals, Confidence, Evidence, Leak};
+use crate::model::{money_round, Confidence, Evidence, Leak};
 use crate::state::Status;
-use crate::ui::{impact, wrap};
+use crate::ui::{brief_title, impact, open_total, wrap};
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style, Stylize};
@@ -371,7 +371,7 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn recovered_line(app: &App) -> Line<'static> {
-    let r = app.st.recovered();
+    let r = app.st.recovered_shown();
     let mut parts = Vec::new();
     if r.collect > 0.0 {
         parts.push(money_round(r.collect));
@@ -389,10 +389,9 @@ fn recovered_line(app: &App) -> Line<'static> {
 fn footer(f: &mut Frame, app: &App, area: Rect) {
     let inner = area.inner(ratatui::layout::Margin::new(1, 0));
     let [first, second] = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(inner);
-    let open = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none());
     let left = Line::from(vec![
         Span::styled("Σ ", Style::new().fg(Color::Green).bold()),
-        Span::raw(totals(open).line()).bold(),
+        Span::raw(open_total(&app.leaks, &app.st)).bold(),
     ]);
     f.render_widget(Paragraph::new(left), first);
     f.render_widget(Paragraph::new(recovered_line(app).right_aligned()), first);
@@ -501,7 +500,19 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
             }
         }
     }
-    let mut foot = vec![rule(), Line::styled(crate::draft::byline(d), dim())];
+    let mut foot = vec![rule()];
+    if !d.goes_to.is_empty() {
+        foot.push(Line::from(vec![
+            Span::styled("Goes to: ", dim().bold()),
+            Span::styled("each customer gets their own email, with only their invoice", dim()),
+        ]));
+        let wname = d.goes_to.iter().map(|(who, _)| who.chars().count()).max().unwrap_or(0);
+        for (who, what) in &d.goes_to {
+            foot.push(Line::raw(format!("  {who:<wname$}  {what}")));
+        }
+        foot.push(rule());
+    }
+    foot.push(Line::styled(crate::draft::byline(d), dim()));
     if let Some(n) = &d.note {
         plain(&mut foot, n, w, dim());
     }
@@ -547,9 +558,8 @@ fn brief(f: &mut Frame, app: &App) {
     let width: u16 = 76;
     let w = (width - 6) as usize;
     let open: Vec<&Leak> = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none()).take(3).collect();
-    let noun = if open.len() == 1 { "leak" } else { "leaks" };
-    let mut lines = vec![Line::raw(format!("Morning, {}.", app.business.first_name())), Line::default()];
-    plain(&mut lines, &format!("{} {noun} this week: {}", open.len(), totals(open.iter().copied()).line()), w, Style::new().bold());
+    let mut lines = vec![Line::raw(app.business.greeting()), Line::default()];
+    plain(&mut lines, &brief_title(&open), w, Style::new().bold());
     lines.push(Line::styled(
         format!("{} · week of {}", app.business.name, app.business.as_of.format("%b %-d")),
         dim(),
@@ -666,6 +676,7 @@ mod tests {
         crate::draft::Draft {
             to: "Metro Supply".into(),
             subject: "Pricing on quote Q-2026-031".into(),
+            goes_to: vec![],
             body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nDana\nRidgeline Plumbing", para.repeat(4), para.repeat(3)),
             source: source.into(),
             note: Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.".into()),

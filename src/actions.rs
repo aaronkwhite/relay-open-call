@@ -48,8 +48,3 @@ pub fn connect(st: &mut State, source: &str) -> bool {
     });
     true
 }
-
-/// Back to a clean slate, including the log.
-pub fn reset(st: &mut State) {
-    *st = State::default();
-}

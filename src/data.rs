@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Deserialize)]
 pub struct Business {
     pub name: String,
+    /// Optional. Without it, greetings and sign-offs use the business name.
+    #[serde(default)]
     pub owner: String,
     pub trade: String,
     pub employees: u32,
@@ -19,6 +21,14 @@ impl Business {
     /// What the owner goes by: the first word of `owner`.
     pub fn first_name(&self) -> &str {
         self.owner.split_whitespace().next().unwrap_or("")
+    }
+
+    /// The brief's first line: "Morning, Dana." or, with no owner on record, "Morning."
+    pub fn greeting(&self) -> String {
+        match self.first_name() {
+            "" => "Morning.".into(),
+            first => format!("Morning, {first}."),
+        }
     }
 }
 
@@ -168,5 +178,14 @@ mod tests {
     #[test]
     fn business_has_owner() {
         assert_eq!(records().business.owner, "Dana Ortiz");
+        assert_eq!(records().business.greeting(), "Morning, Dana.");
+    }
+
+    #[test]
+    fn owner_is_optional() {
+        let csv = "name,trade,employees,as_of\nRidgeline Plumbing,plumbing,6,2026-12-01\n";
+        let b: Business = csv::Reader::from_reader(csv.as_bytes()).deserialize().next().unwrap().unwrap();
+        assert_eq!(b.owner, "");
+        assert_eq!(b.greeting(), "Morning.");
     }
 }

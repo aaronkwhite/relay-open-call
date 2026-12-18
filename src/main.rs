@@ -18,7 +18,7 @@ use data::Records;
 use detect::Connected;
 use model::Leak;
 use state::State;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Shown under `--help` for every command that can draft a message.
 const DRAFTING: &str = "Drafts use Claude when ANTHROPIC_API_KEY is set. That is a paid API call. \
@@ -27,8 +27,14 @@ Without the key, drafts come from a template. Nothing is sent either way.";
 #[derive(Parser)]
 #[command(name = "leaks", version, about = "Find where a small business is losing money, show the proof, and draft the fix.")]
 struct Cli {
-    /// Folder of the business's records
-    #[arg(long, global = true, default_value = "data/ridgeline", env = "LEAKS_DATA")]
+    /// Folder of the business's records. Defaults to the sample business
+    #[arg(
+        long,
+        global = true,
+        default_value = concat!(env!("CARGO_MANIFEST_DIR"), "/data/ridgeline"),
+        hide_default_value = true,
+        env = "LEAKS_DATA"
+    )]
     data: PathBuf,
 
     #[command(subcommand)]
@@ -66,7 +72,7 @@ enum Cmd {
         /// A number from leaks scan, or a leak id
         leak: String,
         /// Why it's wrong. Kept on record
-        #[arg(long, default_value = "")]
+        #[arg(long)]
         reason: String,
     },
     /// Connect a read-only source to confirm a finding
@@ -101,7 +107,17 @@ fn main() {
 fn run() -> Result<()> {
     let cli = Cli::parse();
     ui::init_color();
-    let records = Records::load(&cli.data)?;
+    let records = load_records(&cli.data)?;
+    // Both start from a clean slate, so a broken state file never blocks them.
+    match cli.cmd {
+        Some(Cmd::Reset) => {
+            State::default().save(&cli.data)?;
+            ui::ok("Cleared connections and actions.");
+            return Ok(());
+        }
+        Some(Cmd::Demo { pace }) => return demo::run(&records, &cli.data, pace),
+        _ => {}
+    }
     let mut st = State::load(&cli.data)?;
     let connected = Connected { processor: st.is_connected("processor") };
     let leaks = detect::scan(&records, &connected);
@@ -149,8 +165,11 @@ fn run() -> Result<()> {
             println!();
         }
         Cmd::Dismiss { leak, reason } => {
+            if reason.trim().is_empty() {
+                bail!("Say why, so it's on record: --reason \"...\"");
+            }
             let (n, l) = find(&leaks, &leak)?;
-            actions::dismiss(&mut st, l, &reason);
+            actions::dismiss(&mut st, l, reason.trim());
             st.save(&cli.data)?;
             println!();
             ui::dismissed(n, l);
@@ -173,18 +192,21 @@ fn run() -> Result<()> {
             }
             tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
         }
-        Cmd::Demo { pace } => demo::run(&records, &cli.data, pace)?,
         Cmd::Log => {
             ui::header(&records);
             ui::log(&st);
         }
-        Cmd::Reset => {
-            actions::reset(&mut st);
-            st.save(&cli.data)?;
-            ui::ok("Cleared connections and actions.");
-        }
+        Cmd::Reset | Cmd::Demo { .. } => unreachable!("handled before the state is loaded"),
     }
     Ok(())
+}
+
+/// The records, or a plain line saying where it looked and how to point it elsewhere.
+fn load_records(dir: &Path) -> Result<Records> {
+    if !dir.join("business.csv").is_file() {
+        bail!("Couldn't read records in {}. Pass --data <folder> or set LEAKS_DATA.", dir.display());
+    }
+    Records::load(dir)
 }
 
 /// Accept a rank number from the last scan or a leak id.

@@ -146,7 +146,7 @@ pub fn scanning(r: &Records, s: &State) {
             pause(110);
             print!("\r");
         }
-        println!("  {} {:>6} {}", "✓".green(), fmt_n(n), label.dimmed());
+        println!("  {} {:>6} {}", "✓".green(), count(n), label.dimmed());
     }
     if s.is_connected("processor") {
         println!("  {} {:>6} {}", "✓".green(), r.processor.len(), "processor statements (connected)".dimmed());
@@ -155,10 +155,6 @@ pub fn scanning(r: &Records, s: &State) {
     }
     pause(250);
     println!();
-}
-
-fn fmt_n(n: usize) -> String {
-    money(n as f64).trim_start_matches('$').trim_end_matches(".00").to_string()
 }
 
 fn badge(c: Confidence) -> String {
@@ -184,7 +180,6 @@ fn bar(v: f64, max: f64, width: usize) -> String {
 pub fn scan_table(leaks: &[Leak], s: &State) {
     let live = leaks.iter().filter(|l| s.status(&l.id) != Some(&Status::Dismissed));
     let max = live.map(|l| l.weight()).fold(1.0, f64::max);
-    let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id).is_none()).collect();
     // One line per leak at 100 columns: no wrapping, so the widths are fixed by content.
     let mut t = table();
     t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
@@ -237,14 +232,14 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
         }
     }
     println!();
-    println!("  {} {}", "Σ".green().bold(), totals(open.iter().copied()).line().bold());
+    println!("  {} {}", "Σ".green().bold(), open_total(leaks, s).bold());
     println!("  {}", "Inspect one:  leaks show 1      Weekly view:  leaks brief".dimmed());
     println!();
 }
 
 /// The weekly brief: a greeting, then the box.
 pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
-    println!("  Morning, {}.", r.business.first_name());
+    println!("  {}", r.business.greeting());
     println!();
     brief_box(r, leaks, s);
 }
@@ -263,8 +258,7 @@ pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
         let pad = w.saturating_sub(raw_len + 2);
         println!("  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed());
     };
-    let noun = if open.len() == 1 { "leak" } else { "leaks" };
-    let title = format!("{} {noun} this week: {}", open.len(), totals(open.iter().copied()).line());
+    let title = brief_title(&open);
     line(title.bold(), title.chars().count());
     let sub = format!("{} · week of {}", r.business.name, r.business.as_of.format("%b %-d"));
     line(sub.dimmed(), sub.chars().count());
@@ -289,7 +283,7 @@ pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
         line(String::new(), 0);
         pause(160);
     }
-    let rec = s.recovered();
+    let rec = s.recovered_shown();
     let mut recovered = Vec::new();
     if rec.collect > 0.0 {
         recovered.push(format!("Recovered so far: {}", money_round(rec.collect)));
@@ -305,6 +299,18 @@ pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
     }
     println!("  {}", format!("╰{rule}╯").dimmed());
     println!();
+}
+
+/// Every open leak, added the way each one's own line shows it. `leaks ui` uses this too.
+pub(crate) fn open_total(leaks: &[Leak], s: &State) -> String {
+    shown_totals(leaks.iter().filter(|l| s.status(&l.id).is_none())).line()
+}
+
+/// "3 leaks this week: $14,100 to collect · $3,750 a year to stop". The figures are
+/// the sum of what each leak's own line shows. `leaks ui` uses this too.
+pub(crate) fn brief_title(open: &[&Leak]) -> String {
+    let noun = if open.len() == 1 { "leak" } else { "leaks" };
+    format!("{} {noun} this week: {}", open.len(), shown_totals(open.iter().copied()).line())
 }
 
 pub(crate) fn wrap(s: &str, width: usize) -> Vec<String> {
@@ -431,6 +437,14 @@ pub fn draft(n: usize, l: &Leak, d: &Draft) {
         }
     }
     println!("  {}", format!("└{}┘", "─".repeat(w)).dimmed());
+    if !d.goes_to.is_empty() {
+        section("Goes to");
+        println!("  {}", "Each customer gets their own email, with only their invoice.".dimmed());
+        let wname = d.goes_to.iter().map(|(who, _)| who.chars().count()).max().unwrap_or(0);
+        for (who, what) in &d.goes_to {
+            println!("  {who:<wname$}  {what}");
+        }
+    }
     println!();
     println!("  {}", "Nothing is sent until you approve it.".dimmed());
     println!("  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan());
@@ -618,6 +632,70 @@ mod tests {
             connected_note(n + 1, l),
             "#3 Your card processing rate went up. Now confirmed from processor statements. New fee lines since June: network access fee 0.35%; platform fee; PCI fee."
         );
+    }
+
+    /// Reads the figures back off a leak's own line: "$4,090 + $6,470/yr" is $4,090 to
+    /// collect and $6,470 a year. Returns (collect, per year).
+    fn shown_parts(l: &Leak) -> (f64, f64) {
+        let dollars = |s: &str| s.trim_start_matches('$').replace(',', "").parse::<f64>().unwrap();
+        let (mut collect, mut yearly) = (0.0, 0.0);
+        for part in impact(l).split(" + ") {
+            if let Some(v) = part.strip_suffix("/yr") {
+                yearly += dollars(v);
+            } else {
+                collect += dollars(part.trim_end_matches(" owed"));
+            }
+        }
+        (collect, yearly)
+    }
+
+    fn sum_line(open: &[&Leak]) -> String {
+        let (c, y) = open.iter().map(|l| shown_parts(l)).fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
+        Totals { collect: c, per_year: y }.line()
+    }
+
+    #[test]
+    fn brief_headline_adds_up_after_the_demo() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir).unwrap();
+        let mut st = State::default();
+        let before = scan(&r, &Connected::default());
+        crate::actions::approve(&mut st, before.iter().find(|l| l.id == "supplier-creep").unwrap());
+        crate::actions::connect(&mut st, "processor");
+        let leaks = scan(&r, &Connected { processor: true });
+        crate::actions::dismiss(&mut st, leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap(), "On purpose.");
+        let open: Vec<&Leak> = leaks.iter().filter(|l| st.status(&l.id).is_none()).take(3).collect();
+        let title = brief_title(&open);
+        assert_eq!(title, format!("3 leaks this week: {}", sum_line(&open)));
+        // The case the review caught: $3,320/yr and $430/yr under a $3,760 headline.
+        assert!(title.ends_with("$3,750 a year to stop"), "{title}");
+    }
+
+    #[test]
+    fn scan_footer_adds_up() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir).unwrap();
+        let st = State::default();
+        for processor in [false, true] {
+            let leaks = scan(&r, &Connected { processor });
+            let open: Vec<&Leak> = leaks.iter().collect();
+            assert_eq!(open_total(&leaks, &st), sum_line(&open), "processor {processor}");
+        }
+    }
+
+    #[test]
+    fn recovered_adds_up_the_logged_amounts() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir).unwrap(), &Connected { processor: true });
+        let mut st = State::default();
+        for l in &leaks {
+            crate::actions::approve(&mut st, l);
+        }
+        let r = st.recovered_shown();
+        let logged_c: f64 = st.log.iter().map(|e| round10(e.collect)).sum();
+        let logged_y: f64 = st.log.iter().map(|e| round10(e.per_year)).sum();
+        assert_eq!((r.collect, r.per_year), (logged_c, logged_y));
+        assert_eq!(money_round(r.per_year), money_round(leaks.iter().map(|l| round10(l.annual)).sum()));
     }
 
     #[test]

@@ -18,7 +18,7 @@
 - Never commit secrets. API keys come from the environment only. Never print a key, including in error messages. Tests make no network calls.
 - Green = confirmed, amber/yellow = worth a look, dim = dismissed.
 - Nothing is sent. Copy says "approved", never "sent".
-- One branch per P item (`p0-totals`, `p0-recovered`, `p0-verify-drafts`, `p1-ui`, `p1-demo`, `p1-log`, `p2-polish`), small commits, merge to `main` when tests pass, then push `main` to origin after a secret scan (`git log -p origin/main..main | grep -Ei 'sk-ant-|api[_-]?key *[:=] *["\x27][^"\x27]{8,}|PRIVATE KEY|ghp_|AKIA'` must print nothing).
+- One branch per P item (`p0-totals`, `p0-recovered`, `p0-verify-drafts`, `p1-ui`, `p1-demo`, `p1-log`, `p2-polish`), small commits, merge to `main` when tests pass, then push `main` to origin after a secret scan (`git log -p origin/main..main | grep -Ei 'sk-ant-api|api[_-]?key *[:=] *["\x27][^"\x27]{8,}|PRIVATE KEY|ghp_|AKIA'` must print nothing).
 - No paid API calls while building or testing. Never set `ANTHROPIC_API_KEY`. Claude drafts in tests are canned strings written in the test file.
 - After each merge, write `scan`, `brief` and the relevant command's output to `runs/latest.txt` (run with `NO_COLOR=1 LEAKS_FAST=1`, after `leaks reset`) and commit it.
 - Commits end with the attribution lines from the session.
@@ -245,7 +245,7 @@ In `src/tui/view.rs` with `ratatui::backend::TestBackend`:
 Table: time (`Dec 18 14:02`), what (`Approved` / `Dismissed` / `Connected`), leak title or source, amount (`$4,089 + $6,470/yr` style using `collect`/`per_year`), reason. Last line from `log_summary`, factual, no suggestion to auto-approve: `"2 fixes approved, 1 dismissed, 1 source connected."` (pluralized correctly). Empty log: `"Nothing on record yet."`
 
 - [ ] **Step 1: Failing tests:** `log_summary_counts_and_pluralizes` (1 approve, 1 connect → `"1 fix approved, 0 dismissed, 1 source connected."`), `empty_log_says_so`.
-- [ ] **Step 2–4:** run → fail, implement, `cargo test && cargo clippy`, read `leaks log` after the demo script (before reset).
+- [ ] **Steps 2 to 4:** run → fail, implement, `cargo test && cargo clippy`, read `leaks log` after the demo script (before reset).
 - [ ] **Step 5: Commit**, merge, `runs/latest.txt`, commit.
 
 ---
@@ -261,7 +261,7 @@ Table: time (`Dec 18 14:02`), what (`Approved` / `Dismissed` / `Connected`), lea
 - **clippy** clean.
 
 - [ ] **Step 1: Failing tests:** `no_color_output_has_no_escapes` (run the built binary via `std::process::Command` with `NO_COLOR=1 LEAKS_FAST=1` for `scan`, `brief`, `show supplier-creep`, `log`; assert no `\x1b` in stdout), `business_has_owner` (`records().business.owner == "Dana Ortiz"`), `drafts_sign_with_owner`.
-- [ ] **Step 2–4:** run → fail, implement, `cargo test && cargo clippy --release -- -D warnings`, re-record `assets/demo.gif`, read every command's output on screen for typos, alignment and wrapping.
+- [ ] **Steps 2 to 4:** run → fail, implement, `cargo test && cargo clippy --release -- -D warnings`, re-record `assets/demo.gif`, read every command's output on screen for typos, alignment and wrapping.
 - [ ] **Step 5: Commit**, merge, final `runs/latest.txt`, commit.
 
 ---
