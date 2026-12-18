@@ -57,7 +57,7 @@ These are listed in priority order. If work is already underway, finish the curr
 
 ### P0. Brief headline split
 
-Money owed and yearly amounts are never added together. The headline reads "$14,100 to collect, $6,900 a year to stop." Use the same split in the `scan` footer. Add a test.
+Money owed and yearly amounts are never added together. The headline reads "$18,189 to collect, $6,900 a year to stop." Use the same split in the `scan` footer. Add a test.
 
 ### P0. Approved is not recovered
 
