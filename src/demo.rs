@@ -1,13 +1,20 @@
-//! `leaks demo`: a scripted walkthrough of the whole loop, with a caption before each step.
-//! It works on the real data folder, and the state is reset before, after, and on error.
+//! `leaks demo`: the 10 beats of docs/DEMO.md, played on their own with a caption
+//! before each, paced for a voiceover. Each beat starts on a cleared screen and fits
+//! in 30 rows, so a recording cuts cleanly between them. It works on the real data
+//! folder, and the state is reset before, after, and on error.
 
 use crate::actions;
+use crate::cards;
 use crate::data::Records;
 use crate::detect::{self, Connected};
-use crate::state::State;
-use crate::ui;
-use anyhow::Result;
+use crate::ledger;
+use crate::state::{AlertAction, State};
+use crate::ui::{self, hold};
+use anyhow::{Context, Result};
 use std::path::Path;
+
+/// How many beats there are, for "3 of 10".
+const BEATS: usize = 10;
 
 pub fn run(records: &Records, data: &Path, pace: f64) -> Result<()> {
     run_with(records, data, pace, crate::draft::draft_live)
@@ -24,58 +31,131 @@ fn run_with(records: &Records, data: &Path, pace: f64, draft: ui::Drafter) -> Re
     println!();
     ui::note("Demo data is fictional. Run `leaks ui` to explore it yourself.");
     println!();
+    hold(5000);
     Ok(())
+}
+
+fn beat(n: usize, name: &str, caption: &str) {
+    ui::beat(&format!("{n} of {BEATS} · {name}"), caption);
 }
 
 fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
     let mut st = State::default();
     let mut leaks = detect::scan(r, &Connected::default());
+
+    beat(1, "Meet Ridgeline", "A six-person plumbing shop, and a year of its records.");
     ui::header(r);
+    ui::welcome();
+    hold(11000);
 
-    ui::caption(&format!("Scan a year of records for {}.", r.business.name));
-    ui::scanning(r, &st);
-    ui::scan_table(&leaks, &st, &crate::ledger::ledger(r, &leaks, &st));
-    ui::hold(6000);
+    beat(2, "Monday email", "Monday morning, one email: what's leaking, and what to do about it.");
+    println!();
+    ui::email_card(&cards::Email::build(r, &leaks, &st));
+    hold(17000);
 
-    ui::caption("The weekly brief: the top three leaks, in dollars.");
-    ui::brief(r, &leaks, &st);
-    ui::hold(6000);
-
-    ui::caption("Open one. Every finding shows its work.");
     let (n, l) = crate::find(&leaks, "supplier-creep")?;
-    ui::show_with(n, l, &st, true, false);
-    ui::hold(6000);
+    beat(3, "Why Metro?", "Every finding shows its work, starting with the price on the bills.");
+    println!();
+    ui::print_lines(&ui::head_lines(n, l, true));
+    hold(9000);
+    ui::found(l, 4);
+    hold(8000);
+    ui::sure(l);
+    hold(7000);
 
-    ui::caption("Draft the fix. Nothing is sent without approval.");
-    ui::draft(n, l, r, draft);
-    ui::hold(7000);
+    beat(4, "Show me", "The records behind the number, down to the bill line.");
+    println!();
+    ui::proof(n, l, 12, 4);
+    hold(10000);
 
-    ui::caption("Approve it.");
+    beat(5, "Fix it", "The note to Metro is written for Dan, then every figure is checked.");
+    println!();
+    ui::draft(n, l, r, draft, false);
+    hold(7000);
+
+    beat(5, "Fix it", "Approve it, and the overdue reminders too. Nothing goes out without Dan.");
+    println!();
     actions::approve(&mut st, l);
     st.save(data)?;
     ui::approved(n, l, r);
     println!();
-    ui::hold(3500);
+    hold(3500);
+    let (n, l) = crate::find(&leaks, "overdue")?;
+    actions::approve(&mut st, l);
+    st.save(data)?;
+    ui::approved(n, l, r);
+    println!();
+    println!("  {}", ui::ledger_line(&ledger::ledger(r, &leaks, &st)));
+    ui::note("Approved is not recovered. It counts once the money shows up in the records.");
+    hold(7000);
 
-    ui::caption("Connect the card processor to confirm the card rate.");
+    let (n, l) = crate::find(&leaks, "card-rate")?;
+    beat(6, "Not sure", "The card rate is a guess from deposits. The processor's statements settle it.");
+    println!();
+    let before = ui::head_lines(n, l, true);
+    ui::print_lines(&before);
+    hold(5000);
     actions::connect(&mut st, "processor");
     st.save(data)?;
     leaks = detect::scan(r, &Connected { processor: true });
-    ui::connected("processor", r.processor.len(), &leaks);
-    println!();
-    ui::hold(4500);
+    let mut connected = vec![String::new()];
+    connected.extend(ui::connected_lines("processor", r.processor.len(), &leaks));
+    ui::print_lines(&connected);
+    hold(2500);
+    let (n, l) = crate::find(&leaks, "card-rate")?;
+    ui::redraw(before.len() + connected.len(), &ui::head_lines(n, l, true), &connected);
+    hold(6500);
 
-    ui::caption("The shop uses both scheduling tools on purpose. Dismiss that one, with a reason.");
     let (n, l) = crate::find(&leaks, "duplicate-scheduling")?;
+    beat(7, "That's wrong", "Dan uses both scheduling tools on purpose. Dismiss it, with the reason.");
+    println!();
+    ui::print_lines(&ui::head_lines(n, l, false));
+    hold(3000);
     actions::dismiss(&mut st, l, "We use both on purpose.");
     st.save(data)?;
-    ui::dismissed(n, l);
     println!();
-    ui::hold(3500);
+    ui::dismissed(n, l);
+    hold(2000);
+    println!();
+    ui::scan_table(&leaks, &st, &ledger::ledger(r, &leaks, &st));
+    hold(5000);
 
-    ui::caption("The brief again. An approved fix stays in progress until the money arrives.");
-    ui::brief_box(r, &leaks, &st);
-    ui::hold(5000);
+    beat(8, "Midweek alert", "Midweek, a Metro bill is about to pay too much. Hold it.");
+    println!();
+    let a = cards::alert(r, &leaks, &st).context("no alert to show: the Metro bill should be due this week")?;
+    ui::alert_arrives(&a);
+    hold(6000);
+    actions::alert(&mut st, &a.bill, AlertAction::Held);
+    st.save(data)?;
+    println!();
+    ui::ok(&a.held());
+    hold(4500);
+
+    beat(9, "Next Monday", "A week later, the money starts coming back.");
+    println!();
+    actions::next_week(&mut st);
+    st.save(data)?;
+    let r2 = Records::load(data, 2)?;
+    let leaks2 = detect::scan(&r2, &Connected { processor: true });
+    let books = ledger::ledger(&r2, &leaks2, &st);
+    ui::next_week_arrived(&r2, &ledger::arrivals(&r2, r.business.as_of));
+    hold(3500);
+    println!();
+    ui::recovered_big(books.recovered);
+    println!();
+    // The big digits already say what came back; this says what's still on its way.
+    println!("  {}", ui::ledger_line(&ledger::Ledger { recovered: 0.0, ..books }));
+    hold(6000);
+
+    beat(9, "Next Monday", "And Monday's email leads with what came back.");
+    println!();
+    ui::email_card(&cards::Email::build(&r2, &leaks2, &st));
+    hold(12000);
+
+    beat(10, "The record", "Every action on record, with its reason.");
+    println!();
+    ui::log(&st);
+    hold(9000);
     Ok(())
 }
 
@@ -83,16 +163,20 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
 mod tests {
     use super::*;
 
-    /// A private copy of the sample data, so tests never touch the real state file.
+    /// A private copy of the sample data and its second week, so tests never touch the
+    /// real state file.
     fn copy_data(name: &str) -> std::path::PathBuf {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
         let tmp = std::env::temp_dir().join(format!("leaks-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
-        for f in std::fs::read_dir(&src).unwrap() {
-            let p = f.unwrap().path();
-            if p.is_file() && p.extension().is_some_and(|e| e == "csv") {
-                std::fs::copy(&p, tmp.join(p.file_name().unwrap())).unwrap();
+        for dir in ["", "week2"] {
+            std::fs::create_dir_all(tmp.join(dir)).unwrap();
+            for f in std::fs::read_dir(src.join(dir)).unwrap() {
+                let p = f.unwrap().path();
+                if p.is_file() && p.extension().is_some_and(|e| e == "csv") {
+                    std::fs::copy(&p, tmp.join(dir).join(p.file_name().unwrap())).unwrap();
+                }
             }
         }
         tmp
