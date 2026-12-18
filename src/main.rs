@@ -20,53 +20,72 @@ use model::Leak;
 use state::State;
 use std::path::PathBuf;
 
+/// Shown under `--help` for every command that can draft a message.
+const DRAFTING: &str = "Drafts use Claude when ANTHROPIC_API_KEY is set. That is a paid API call. \
+Without the key, drafts come from a template. Nothing is sent either way.";
+
 #[derive(Parser)]
-#[command(name = "leaks", version, about = "Find where a small business is losing money, and draft the fix.")]
+#[command(name = "leaks", version, about = "Find where a small business is losing money, show the proof, and draft the fix.")]
 struct Cli {
     /// Folder of the business's records
     #[arg(long, global = true, default_value = "data/ridgeline", env = "LEAKS_DATA")]
     data: PathBuf,
 
     #[command(subcommand)]
-    cmd: Cmd,
+    cmd: Option<Cmd>,
 }
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Scan the records and rank every leak found
+    /// Scan the records and rank every leak by dollars
     Scan {
-        /// Print findings as JSON instead
+        /// Print the findings as JSON
         #[arg(long)]
         json: bool,
     },
-    /// The weekly message: the top three open leaks
+    /// This week's message: the top three open leaks
     Brief,
-    /// The full audit trail for one leak: logic, evidence, math, confidence
-    Show { leak: String },
-    /// Draft the fix in the owner's voice
-    Draft { leak: String },
-    /// Approve the drafted fix (nothing goes out without this)
-    Approve { leak: String },
-    /// Mark a finding as wrong, with a reason
-    Dismiss {
+    /// One leak in full: how it was found, the records, the math
+    Show {
+        /// A number from leaks scan, or a leak id
         leak: String,
+    },
+    /// Draft the fix in the owner's voice
+    #[command(after_help = DRAFTING)]
+    Draft {
+        /// A number from leaks scan, or a leak id
+        leak: String,
+    },
+    /// Approve the fix. Nothing goes out without this
+    Approve {
+        /// A number from leaks scan, or a leak id
+        leak: String,
+    },
+    /// Say a finding is wrong, and why
+    Dismiss {
+        /// A number from leaks scan, or a leak id
+        leak: String,
+        /// Why it's wrong. Kept on record
         #[arg(long, default_value = "")]
         reason: String,
     },
-    /// Connect an extra read-only source to confirm a finding
+    /// Connect a read-only source to confirm a finding
     Connect {
+        /// The source to connect
         #[arg(value_parser = ["processor"])]
         source: String,
     },
-    /// Everything approved, dismissed and connected, on record
+    /// Everything approved, dismissed and connected
     Log,
-    /// Clear connections and actions
+    /// Clear every connection and action
     Reset,
-    /// Work through the leaks in an interactive view
+    /// Work through the leaks in a full-screen view
+    #[command(after_help = DRAFTING)]
     Ui,
-    /// A scripted walkthrough with captions. Starts and ends on a clean slate.
+    /// Watch the whole loop with captions. Starts and ends on a clean slate
+    #[command(after_help = DRAFTING)]
     Demo {
-        /// Pause length: 1 is normal, 2 is twice as long, 0 means no pauses
+        /// Pause length. 1 is normal, 2 is twice as long, 0 means no pauses
         #[arg(long, default_value_t = 1.0)]
         pace: f64,
     },
@@ -81,12 +100,18 @@ fn main() {
 
 fn run() -> Result<()> {
     let cli = Cli::parse();
+    ui::init_color();
     let records = Records::load(&cli.data)?;
     let mut st = State::load(&cli.data)?;
     let connected = Connected { processor: st.is_connected("processor") };
     let leaks = detect::scan(&records, &connected);
 
-    match cli.cmd {
+    let Some(cmd) = cli.cmd else {
+        ui::header(&records);
+        ui::welcome();
+        return Ok(());
+    };
+    match cmd {
         Cmd::Scan { json } => {
             if json {
                 println!("{}", serde_json::to_string_pretty(&leaks)?);
