@@ -162,7 +162,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
         ),
         logic: vec![
             format!("Matched {} bill lines to the quote each job was priced from.", r.bills.len()),
-            format!("Kept lines billed after the quote expired on {}.", q.valid_until),
+            format!("Kept lines billed after the quote expired on {}.", spoken_date(q.valid_until, r.business.as_of)),
             "Flagged lines where the billed unit price is more than 1% above the quoted price.".into(),
             "Ignored vendors that sent a new quote before raising prices.".into(),
         ],
@@ -291,13 +291,13 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
         id: "card-rate".into(),
         kind: Kind::CardRate,
         title: "Your card processing rate went up".into(),
-        headline: format!("Your effective card rate rose from {} to {} starting {since}.", pct(base), pct(now)),
+        headline: format!("Your effective card rate rose from {} to {} since {}.", pct(base), pct(now), spoken_month(&since, r.business.as_of)),
         annual,
         outstanding: None,
         credit: None,
         confidence: if confirmed { Confidence::Confirmed } else { Confidence::WorthALook },
         confidence_reason: if confirmed {
-            format!("Confirmed from processor statements. New fee lines from {since}: {new_lines}.")
+            format!("Confirmed from processor statements. New fee lines since {}: {new_lines}.", spoken_month(&since, r.business.as_of))
         } else {
             "Estimated from deposits. Refunds or timing could shift it slightly. Connect your processor to confirm the exact rate and see which fees changed.".into()
         },
@@ -448,7 +448,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
         confidence: Confidence::WorthALook,
         confidence_reason: "The cost increase is measured from your own jobs, but raising a price is a judgment call. Some customers may push back, and there's no local benchmark yet.".into(),
         logic: vec![
-            format!("Found the last service call fee change: {} on {}.", money(last.amount), last.effective_date),
+            format!("Found the last service call fee change: {} on {}.", money(last.amount), spoken_date(last.effective_date, r.business.as_of)),
             "Measured labor and materials cost per hour on service calls.".into(),
             format!("Compared the first 3 months of the year ({}/hr) with the last 3 ({}/hr).", money(before), money(after)),
             format!("Suggested fee keeps the same margin: {} rounded to the nearest $5.", money(suggested)),
@@ -728,5 +728,31 @@ mod tests {
         let r = st.recovered();
         assert!(close(r.collect, 14_100.0 + 4_089.08, 0.01));
         assert!(close(r.per_year, 6_466.0, 5.0));
+    }
+
+    /// True when the text holds a record-style date like 2026-04 or 2026-04-14.
+    fn has_iso_date(s: &str) -> bool {
+        let b = s.as_bytes();
+        b.windows(7).any(|w| w[..4].iter().all(u8::is_ascii_digit) && w[4] == b'-' && w[5..].iter().all(u8::is_ascii_digit))
+    }
+
+    #[test]
+    fn owner_facing_text_reads_dates_like_a_person() {
+        for processor in [false, true] {
+            for l in scan(&records(), &Connected { processor }) {
+                let mut text = vec![l.headline.clone(), l.confidence_reason.clone()];
+                text.extend(l.logic.iter().cloned());
+                text.extend(l.next_steps.iter().cloned());
+                for t in text.iter().map(|t| t.replace("Q-2026-", "Q-")) {
+                    assert!(!has_iso_date(&t), "{}: {t}", l.id);
+                }
+            }
+        }
+        let open = scan(&records(), &Connected { processor: false });
+        assert!(find(&open, "card-rate").headline.ends_with("since June."), "{}", find(&open, "card-rate").headline);
+        assert!(find(&open, "supplier-creep").logic.contains(&"Kept lines billed after the quote expired on April 1.".to_string()));
+        assert!(find(&open, "service-fee").logic[0].ends_with("on December 1, 2024."), "{}", find(&open, "service-fee").logic[0]);
+        let confirmed = scan(&records(), &Connected { processor: true });
+        assert!(find(&confirmed, "card-rate").confidence_reason.contains("New fee lines since June:"));
     }
 }

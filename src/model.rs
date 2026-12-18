@@ -1,5 +1,6 @@
 //! What a leak is, and the evidence behind it.
 
+use chrono::{Datelike, NaiveDate};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -134,6 +135,22 @@ pub fn pct(v: f64) -> String {
     format!("{:.1}%", v * 100.0)
 }
 
+/// A date the way the owner says it: "April 14". The year is added only when it
+/// differs from the year of `as_of`.
+pub fn spoken_date(d: NaiveDate, as_of: NaiveDate) -> String {
+    if d.year() == as_of.year() { d.format("%B %-d").to_string() } else { d.format("%B %-d, %Y").to_string() }
+}
+
+/// A month from a record like "2026-06", the way the owner says it: "June".
+/// The year is added only when it differs from the year of `as_of`.
+pub fn spoken_month(year_month: &str, as_of: NaiveDate) -> String {
+    match NaiveDate::parse_from_str(&format!("{year_month}-01"), "%Y-%m-%d") {
+        Ok(d) if d.year() == as_of.year() => d.format("%B").to_string(),
+        Ok(d) => d.format("%B %Y").to_string(),
+        Err(_) => year_month.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,6 +161,16 @@ mod tests {
         assert_eq!(money(89.0), "$89.00");
         assert_eq!(money(-610.5), "-$610.50");
         assert_eq!(money_round(6143.0), "$6,140");
+    }
+
+    #[test]
+    fn dates_read_like_a_person() {
+        let as_of = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        let d = |y, m, day| NaiveDate::from_ymd_opt(y, m, day).unwrap();
+        assert_eq!(spoken_date(d(2026, 4, 14), as_of), "April 14");
+        assert_eq!(spoken_date(d(2024, 12, 1), as_of), "December 1, 2024");
+        assert_eq!(spoken_month("2026-06", as_of), "June");
+        assert_eq!(spoken_month("2025-12", as_of), "December 2025");
     }
 
     fn leak(annual: f64, outstanding: Option<f64>) -> Leak {
