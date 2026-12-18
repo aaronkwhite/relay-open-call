@@ -144,10 +144,10 @@ fn run() -> Result<()> {
 
 /// Accept a rank number from the last scan or a leak id.
 fn find<'a>(leaks: &'a [Leak], key: &str) -> Result<(usize, &'a Leak)> {
-    if let Ok(n) = key.parse::<usize>() {
-        if n >= 1 && n <= leaks.len() {
-            return Ok((n, &leaks[n - 1]));
-        }
+    if let Ok(n) = key.parse::<usize>()
+        && (1..=leaks.len()).contains(&n)
+    {
+        return Ok((n, &leaks[n - 1]));
     }
     if let Some(i) = leaks.iter().position(|l| l.id == key) {
         return Ok((i + 1, &leaks[i]));
