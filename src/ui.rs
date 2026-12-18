@@ -1,0 +1,300 @@
+//! Terminal rendering. Color, tables and pacing so a scan reads like a product,
+//! not a log dump.
+
+use crate::data::Records;
+use crate::draft::Draft;
+use crate::model::*;
+use crate::state::{State, Status};
+use comfy_table::{LineStyle, TableStyle, Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
+use owo_colors::OwoColorize;
+use std::io::{IsTerminal, Write};
+
+/// Header rule and a closing rule, no lines between rows.
+const STYLE: TableStyle = TableStyle::new()
+    .header_separator(LineStyle::none().fill('─').junction('─'))
+    .bottom_border(LineStyle::none().fill('─').junction('─'));
+
+pub fn interactive() -> bool {
+    std::io::stdout().is_terminal() && std::env::var("LEAKS_FAST").is_err()
+}
+
+fn pause(ms: u64) {
+    if interactive() {
+        std::io::stdout().flush().ok();
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+    }
+}
+
+pub fn header(r: &Records) {
+    let b = &r.business;
+    let title = format!(" {} ", "PROFIT LEAKS".bold());
+    println!();
+    println!("  {}{}", "▍".green(), title.on_bright_black());
+    println!(
+        "  {}  {}",
+        b.name.bold(),
+        format!("{} · {} people · 12 months to {}", b.trade, b.employees, b.as_of.format("%b %-d, %Y")).dimmed()
+    );
+    println!();
+}
+
+pub fn scanning(r: &Records, s: &State) {
+    let steps = [
+        (r.transactions.len(), "bank transactions"),
+        (r.bills.len(), "supplier bill lines"),
+        (r.invoices.len(), "customer invoices"),
+        (r.jobs.len(), "jobs"),
+        (r.quotes.len(), "quote lines"),
+    ];
+    for (n, label) in steps {
+        if interactive() {
+            print!("  {} ", "·".dimmed());
+            pause(110);
+            print!("\r");
+        }
+        println!("  {} {:>6} {}", "✓".green(), fmt_n(n), label.dimmed());
+    }
+    if s.is_connected("processor") {
+        println!("  {} {:>6} {}", "✓".green(), r.processor.len(), "processor statements (connected)".dimmed());
+    } else {
+        println!("  {} {:>6} {}", "○".dimmed(), "", "card processor not connected".dimmed());
+    }
+    pause(250);
+    println!();
+}
+
+fn fmt_n(n: usize) -> String {
+    money(n as f64).trim_start_matches('$').trim_end_matches(".00").to_string()
+}
+
+fn badge(c: Confidence) -> String {
+    match c {
+        Confidence::Confirmed => format!("{}", " CONFIRMED ".black().on_green()),
+        Confidence::WorthALook => format!("{}", " WORTH A LOOK ".black().on_yellow()),
+    }
+}
+
+fn impact(l: &Leak) -> String {
+    match l.outstanding {
+        Some(o) => format!("{} owed", money_round(o)),
+        None => format!("{}/yr", money_round(l.annual)),
+    }
+}
+
+fn bar(v: f64, max: f64, width: usize) -> String {
+    let n = ((v / max) * width as f64).round().max(1.0) as usize;
+    "━".repeat(n.min(width))
+}
+
+pub fn scan_table(leaks: &[Leak], s: &State) {
+    let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id) != Some(&Status::Dismissed)).collect();
+    let max = open.iter().map(|l| l.weight()).fold(1.0, f64::max);
+    let mut t = Table::new();
+    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
+    t.set_header(["#", "Leak", "Impact", "", "Confidence", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+    for (i, l) in leaks.iter().enumerate() {
+        let status = match s.status(&l.id) {
+            Some(Status::Approved) => Cell::new("fix sent").fg(Color::Green),
+            Some(Status::Dismissed) => Cell::new("dismissed").fg(Color::DarkGrey),
+            None => Cell::new("open"),
+        };
+        t.add_row(vec![
+            Cell::new(i + 1).add_attribute(Attribute::Dim),
+            Cell::new(&l.title),
+            Cell::new(impact(l)).set_alignment(CellAlignment::Right).add_attribute(Attribute::Bold),
+            Cell::new(bar(l.weight(), max, 14)).fg(if l.confidence == Confidence::Confirmed { Color::Green } else { Color::Yellow }),
+            Cell::new(match l.confidence {
+                Confidence::Confirmed => "confirmed",
+                Confidence::WorthALook => "worth a look",
+            })
+            .fg(if l.confidence == Confidence::Confirmed { Color::Green } else { Color::Yellow }),
+            status,
+        ]);
+    }
+    for line in t.to_string().lines() {
+        println!("  {line}");
+        pause(35);
+    }
+    let annual: f64 = open.iter().map(|l| l.annual).sum();
+    let owed: f64 = open.iter().filter_map(|l| l.outstanding).sum();
+    println!();
+    println!(
+        "  {} {} a year in leaks, plus {} waiting to be collected.",
+        "Σ".green().bold(),
+        money_round(annual).bold(),
+        money_round(owed).bold()
+    );
+    println!("  {}", "Inspect one:  leaks show 1      Weekly view:  leaks brief".dimmed());
+    println!();
+}
+
+pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
+    let open: Vec<&Leak> = leaks
+        .iter()
+        .filter(|l| s.status(&l.id).is_none())
+        .take(3)
+        .collect();
+    let worth: f64 = open.iter().map(|l| l.weight()).sum();
+    let w = 64;
+    let rule = "─".repeat(w);
+    println!("  {}", format!("╭{rule}╮").dimmed());
+    let line = |txt: String, raw_len: usize| {
+        let pad = w.saturating_sub(raw_len + 2);
+        println!("  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed());
+    };
+    let title = format!("{} leaks this week, worth about {}", open.len(), money_round(worth));
+    line(format!("{}", title.bold()), title.chars().count());
+    let sub = format!("{} · week of {}", r.business.name, r.business.as_of.format("%b %-d"));
+    line(format!("{}", sub.dimmed()), sub.chars().count());
+    line(String::new(), 0);
+    for (i, l) in open.iter().enumerate() {
+        let n = leaks.iter().position(|x| x.id == l.id).unwrap() + 1;
+        for (j, chunk) in wrap(&l.headline, w - 6).iter().enumerate() {
+            let lead = if j == 0 { format!("{}.", i + 1) } else { "  ".into() };
+            line(format!("{} {}", lead.green().bold(), chunk), chunk.chars().count() + 3);
+        }
+        let meta = format!("   {} · {}", impact(l), match l.confidence {
+            Confidence::Confirmed => "confirmed",
+            Confidence::WorthALook => "worth a look",
+        });
+        line(format!("{}", meta.dimmed()), meta.chars().count());
+        let actions = if l.connect_to_confirm.is_some() {
+            format!("   [ leaks connect processor ]  [ leaks show {n} ]")
+        } else {
+            format!("   [ leaks draft {n} ]  [ leaks show {n} ]")
+        };
+        line(format!("{}", actions.cyan()), actions.chars().count());
+        line(String::new(), 0);
+        pause(160);
+    }
+    let sent: Vec<_> = s.actions.values().filter(|a| a.status == Status::Approved).collect();
+    let total = format!("Fixes sent: {} · {} a year addressed", sent.len(), money_round(sent.iter().map(|a| a.amount).sum()));
+    line(format!("{}", total.green()), total.chars().count());
+    println!("  {}", format!("╰{rule}╯").dimmed());
+    println!();
+}
+
+fn wrap(s: &str, width: usize) -> Vec<String> {
+    let mut out = vec![String::new()];
+    for word in s.split_whitespace() {
+        let cur = out.last_mut().unwrap();
+        if !cur.is_empty() && cur.chars().count() + word.chars().count() + 1 > width {
+            out.push(word.to_string());
+        } else {
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(word);
+        }
+    }
+    out
+}
+
+fn section(name: &str) {
+    println!();
+    println!("  {}", name.to_uppercase().dimmed().bold());
+}
+
+pub fn show(n: usize, l: &Leak, s: &State) {
+    println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
+    println!("  {}  {}", badge(l.confidence), impact(l).bold());
+    if let Some(a) = s.actions.get(&l.id) {
+        let what = match a.status {
+            Status::Approved => "Fix approved",
+            Status::Dismissed => "Dismissed",
+        };
+        println!("  {}", format!("{what} {} {}", a.at.format("%b %-d %H:%M"), a.note).dimmed());
+    }
+    println!();
+    for chunk in wrap(&l.headline, 76) {
+        println!("  {chunk}");
+    }
+
+    section("How it was found");
+    for (i, step) in l.logic.iter().enumerate() {
+        println!("  {} {step}", format!("{}.", i + 1).dimmed());
+        pause(60);
+    }
+
+    for e in &l.evidence {
+        section(&e.title);
+        let mut t = Table::new();
+        t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
+        t.set_header(e.headers.iter().map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+        for row in &e.rows {
+            t.add_row(row.iter().map(|c| {
+                let cell = Cell::new(c);
+                if c.starts_with('$') || c.ends_with('%') { cell.set_alignment(CellAlignment::Right) } else { cell }
+            }));
+        }
+        for line in t.to_string().lines() {
+            println!("  {line}");
+        }
+        if e.more > 0 {
+            println!("  {}", format!("+ {} more lines, all counted in the math below", e.more).dimmed());
+        }
+        pause(120);
+    }
+
+    section("The math");
+    let wlabel = l.math.iter().map(|(k, _)| k.len()).max().unwrap_or(0);
+    for (i, (k, v)) in l.math.iter().enumerate() {
+        let last = i == l.math.len() - 1;
+        let val = if last { format!("{}", v.bold().green()) } else { v.clone() };
+        println!("  {:<wlabel$}  {val}", k.dimmed());
+    }
+
+    section("Confidence");
+    for chunk in wrap(&l.confidence_reason, 76) {
+        println!("  {chunk}");
+    }
+
+    section("If you approve");
+    for step in &l.next_steps {
+        println!("  {} {step}", "→".cyan());
+    }
+    println!();
+    if let Some(src) = &l.connect_to_confirm {
+        println!("  {}", format!("Confirm it:  leaks connect {src}").cyan());
+    } else {
+        println!("  {}", format!("Next:  leaks draft {n}    leaks dismiss {n} --reason \"...\"").cyan());
+    }
+    println!();
+}
+
+pub fn draft(n: usize, l: &Leak, d: &Draft) {
+    println!("  {} {}", format!("#{n}").dimmed(), format!("Draft: {}", l.title).bold());
+    println!("  {}", format!("Written by {}", d.source).dimmed());
+    println!();
+    let w = 70;
+    println!("  {}", format!("┌{}┐", "─".repeat(w)).dimmed());
+    let row = |label: &str, v: &str| {
+        let txt = format!("{label:<9}{v}");
+        let pad = w.saturating_sub(txt.chars().count() + 2);
+        println!("  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed());
+    };
+    row("To:", &d.to);
+    row("Subject:", &d.subject);
+    println!("  {}", format!("├{}┤", "─".repeat(w)).dimmed());
+    for para in d.body.lines() {
+        let lines = if para.trim().is_empty() { vec![String::new()] } else { wrap(para, w - 4) };
+        for chunk in lines {
+            let pad = w.saturating_sub(chunk.chars().count() + 2);
+            println!("  {} {}{} {}", "│".dimmed(), chunk, " ".repeat(pad), "│".dimmed());
+            pause(18);
+        }
+    }
+    println!("  {}", format!("└{}┘", "─".repeat(w)).dimmed());
+    println!();
+    println!("  {}", "Nothing is sent until you approve it.".dimmed());
+    println!("  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan());
+    println!();
+}
+
+pub fn ok(msg: &str) {
+    println!("  {} {msg}", "✓".green());
+}
+
+pub fn note(msg: &str) {
+    println!("  {}", msg.dimmed());
+}

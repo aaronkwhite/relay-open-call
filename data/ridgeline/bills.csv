@@ -1,0 +1,1731 @@
+bill_id,vendor,bill_date,job_id,sku,description,qty,unit_price,line_total
+B-0001,Summit Pipe & Valve,2025-11-27,J-0003,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0001,Summit Pipe & Valve,2025-11-27,J-0003,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0002,Metro Supply,2025-11-29,J-0007,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0002,Metro Supply,2025-11-29,J-0007,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0002,Metro Supply,2025-11-29,J-0007,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0002,Metro Supply,2025-11-29,J-0007,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0003,Metro Supply,2025-12-01,J-0008,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0003,Metro Supply,2025-12-01,J-0008,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0003,Metro Supply,2025-12-01,J-0008,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0003,Metro Supply,2025-12-01,J-0008,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0004,Metro Supply,2025-11-28,J-0013,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0004,Metro Supply,2025-11-28,J-0013,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0004,Metro Supply,2025-11-28,J-0013,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0004,Metro Supply,2025-11-28,J-0013,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0005,Metro Supply,2025-12-02,J-0015,CU-ELB-075,3/4in copper elbow,24,4.2,100.8
+B-0005,Metro Supply,2025-12-02,J-0015,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0005,Metro Supply,2025-12-02,J-0015,CU-CPL-075,3/4in copper coupling,24,2.85,68.4
+B-0005,Metro Supply,2025-12-02,J-0015,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0006,Metro Supply,2025-11-30,J-0018,CU-ELB-075,3/4in copper elbow,24,4.2,100.8
+B-0006,Metro Supply,2025-11-30,J-0018,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0006,Metro Supply,2025-11-30,J-0018,CU-CPL-075,3/4in copper coupling,16,2.85,45.6
+B-0006,Metro Supply,2025-11-30,J-0018,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0007,Summit Pipe & Valve,2025-11-30,J-0019,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0007,Summit Pipe & Valve,2025-11-30,J-0019,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0008,Metro Supply,2025-11-30,J-0022,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0008,Metro Supply,2025-11-30,J-0022,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0008,Metro Supply,2025-11-30,J-0022,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0008,Metro Supply,2025-11-30,J-0022,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0009,Metro Supply,2025-12-03,J-0023,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0009,Metro Supply,2025-12-03,J-0023,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0009,Metro Supply,2025-12-03,J-0023,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0009,Metro Supply,2025-12-03,J-0023,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0010,Metro Supply,2025-11-30,J-0024,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0010,Metro Supply,2025-11-30,J-0024,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0010,Metro Supply,2025-11-30,J-0024,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0010,Metro Supply,2025-11-30,J-0024,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0011,Metro Supply,2025-11-30,J-0026,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0011,Metro Supply,2025-11-30,J-0026,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0011,Metro Supply,2025-11-30,J-0026,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0011,Metro Supply,2025-11-30,J-0026,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0012,Summit Pipe & Valve,2025-12-03,J-0027,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0012,Summit Pipe & Valve,2025-12-03,J-0027,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0013,Metro Supply,2025-12-01,J-0028,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0013,Metro Supply,2025-12-01,J-0028,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0013,Metro Supply,2025-12-01,J-0028,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0013,Metro Supply,2025-12-01,J-0028,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0014,Metro Supply,2025-12-03,J-0030,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0014,Metro Supply,2025-12-03,J-0030,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0014,Metro Supply,2025-12-03,J-0030,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0014,Metro Supply,2025-12-03,J-0030,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0015,Metro Supply,2025-12-04,J-0035,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0015,Metro Supply,2025-12-04,J-0035,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0015,Metro Supply,2025-12-04,J-0035,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0015,Metro Supply,2025-12-04,J-0035,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0016,Metro Supply,2025-12-05,J-0039,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0016,Metro Supply,2025-12-05,J-0039,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0016,Metro Supply,2025-12-05,J-0039,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0016,Metro Supply,2025-12-05,J-0039,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0017,Metro Supply,2025-12-04,J-0041,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0017,Metro Supply,2025-12-04,J-0041,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0017,Metro Supply,2025-12-04,J-0041,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0017,Metro Supply,2025-12-04,J-0041,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0018,Metro Supply,2025-12-08,J-0042,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0018,Metro Supply,2025-12-08,J-0042,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0018,Metro Supply,2025-12-08,J-0042,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0018,Metro Supply,2025-12-08,J-0042,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0019,Summit Pipe & Valve,2025-12-08,J-0049,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0019,Summit Pipe & Valve,2025-12-08,J-0049,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0020,Metro Supply,2025-12-09,J-0051,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0020,Metro Supply,2025-12-09,J-0051,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0020,Metro Supply,2025-12-09,J-0051,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0020,Metro Supply,2025-12-09,J-0051,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0021,Metro Supply,2025-12-06,J-0053,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0021,Metro Supply,2025-12-06,J-0053,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0021,Metro Supply,2025-12-06,J-0053,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0021,Metro Supply,2025-12-06,J-0053,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0022,Metro Supply,2025-12-10,J-0058,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0022,Metro Supply,2025-12-10,J-0058,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0022,Metro Supply,2025-12-10,J-0058,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0022,Metro Supply,2025-12-10,J-0058,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0023,Metro Supply,2025-12-09,J-0060,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0023,Metro Supply,2025-12-09,J-0060,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0023,Metro Supply,2025-12-09,J-0060,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0023,Metro Supply,2025-12-09,J-0060,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0024,Summit Pipe & Valve,2025-12-08,J-0061,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0024,Summit Pipe & Valve,2025-12-08,J-0061,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0025,Metro Supply,2025-12-09,J-0062,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0025,Metro Supply,2025-12-09,J-0062,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0025,Metro Supply,2025-12-09,J-0062,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0025,Metro Supply,2025-12-09,J-0062,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0026,Metro Supply,2025-12-09,J-0065,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0026,Metro Supply,2025-12-09,J-0065,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0026,Metro Supply,2025-12-09,J-0065,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0026,Metro Supply,2025-12-09,J-0065,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0027,Metro Supply,2025-12-10,J-0066,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0027,Metro Supply,2025-12-10,J-0066,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0027,Metro Supply,2025-12-10,J-0066,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0027,Metro Supply,2025-12-10,J-0066,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0028,Metro Supply,2025-12-11,J-0069,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0028,Metro Supply,2025-12-11,J-0069,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0028,Metro Supply,2025-12-11,J-0069,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0028,Metro Supply,2025-12-11,J-0069,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0029,Metro Supply,2025-12-10,J-0071,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0029,Metro Supply,2025-12-10,J-0071,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0029,Metro Supply,2025-12-10,J-0071,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0029,Metro Supply,2025-12-10,J-0071,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0030,Metro Supply,2025-12-13,J-0075,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0030,Metro Supply,2025-12-13,J-0075,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0030,Metro Supply,2025-12-13,J-0075,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0030,Metro Supply,2025-12-13,J-0075,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0031,Metro Supply,2025-12-12,J-0076,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0031,Metro Supply,2025-12-12,J-0076,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0031,Metro Supply,2025-12-12,J-0076,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0031,Metro Supply,2025-12-12,J-0076,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0032,Metro Supply,2025-12-13,J-0077,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0032,Metro Supply,2025-12-13,J-0077,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0032,Metro Supply,2025-12-13,J-0077,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0032,Metro Supply,2025-12-13,J-0077,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0033,Metro Supply,2025-12-13,J-0080,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0033,Metro Supply,2025-12-13,J-0080,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0033,Metro Supply,2025-12-13,J-0080,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0033,Metro Supply,2025-12-13,J-0080,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0034,Metro Supply,2025-12-14,J-0087,CU-ELB-075,3/4in copper elbow,20,4.2,84.0
+B-0034,Metro Supply,2025-12-14,J-0087,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0034,Metro Supply,2025-12-14,J-0087,CU-CPL-075,3/4in copper coupling,16,2.85,45.6
+B-0034,Metro Supply,2025-12-14,J-0087,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0035,Summit Pipe & Valve,2025-12-14,J-0088,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0035,Summit Pipe & Valve,2025-12-14,J-0088,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0036,Metro Supply,2025-12-15,J-0091,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0036,Metro Supply,2025-12-15,J-0091,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0036,Metro Supply,2025-12-15,J-0091,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0036,Metro Supply,2025-12-15,J-0091,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0037,Summit Pipe & Valve,2025-12-16,J-0093,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0037,Summit Pipe & Valve,2025-12-16,J-0093,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0038,Metro Supply,2025-12-14,J-0094,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0038,Metro Supply,2025-12-14,J-0094,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0038,Metro Supply,2025-12-14,J-0094,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0038,Metro Supply,2025-12-14,J-0094,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0039,Metro Supply,2025-12-18,J-0101,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0039,Metro Supply,2025-12-18,J-0101,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0039,Metro Supply,2025-12-18,J-0101,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0039,Metro Supply,2025-12-18,J-0101,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0040,Summit Pipe & Valve,2025-12-19,J-0105,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0040,Summit Pipe & Valve,2025-12-19,J-0105,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0041,Metro Supply,2025-12-19,J-0108,CU-ELB-075,3/4in copper elbow,8,4.2,33.6
+B-0041,Metro Supply,2025-12-19,J-0108,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0041,Metro Supply,2025-12-19,J-0108,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0041,Metro Supply,2025-12-19,J-0108,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0042,Summit Pipe & Valve,2025-12-22,J-0112,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0042,Summit Pipe & Valve,2025-12-22,J-0112,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0043,Metro Supply,2025-12-23,J-0117,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0043,Metro Supply,2025-12-23,J-0117,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0043,Metro Supply,2025-12-23,J-0117,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0043,Metro Supply,2025-12-23,J-0117,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0044,Metro Supply,2025-12-20,J-0118,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0044,Metro Supply,2025-12-20,J-0118,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0044,Metro Supply,2025-12-20,J-0118,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0044,Metro Supply,2025-12-20,J-0118,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0045,Summit Pipe & Valve,2025-12-23,J-0121,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0045,Summit Pipe & Valve,2025-12-23,J-0121,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0046,Summit Pipe & Valve,2025-12-23,J-0124,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0046,Summit Pipe & Valve,2025-12-23,J-0124,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0047,Metro Supply,2025-12-22,J-0126,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0047,Metro Supply,2025-12-22,J-0126,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0047,Metro Supply,2025-12-22,J-0126,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0047,Metro Supply,2025-12-22,J-0126,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0048,Metro Supply,2025-12-24,J-0128,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0048,Metro Supply,2025-12-24,J-0128,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0048,Metro Supply,2025-12-24,J-0128,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0048,Metro Supply,2025-12-24,J-0128,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0049,Metro Supply,2025-12-24,J-0131,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0049,Metro Supply,2025-12-24,J-0131,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0049,Metro Supply,2025-12-24,J-0131,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0049,Metro Supply,2025-12-24,J-0131,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0050,Metro Supply,2025-12-26,J-0135,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0050,Metro Supply,2025-12-26,J-0135,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0050,Metro Supply,2025-12-26,J-0135,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0050,Metro Supply,2025-12-26,J-0135,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0051,Metro Supply,2025-12-25,J-0137,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0051,Metro Supply,2025-12-25,J-0137,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0051,Metro Supply,2025-12-25,J-0137,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0051,Metro Supply,2025-12-25,J-0137,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0052,Metro Supply,2025-12-28,J-0139,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0052,Metro Supply,2025-12-28,J-0139,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0052,Metro Supply,2025-12-28,J-0139,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0052,Metro Supply,2025-12-28,J-0139,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0053,Metro Supply,2025-12-29,J-0141,CU-ELB-075,3/4in copper elbow,8,4.2,33.6
+B-0053,Metro Supply,2025-12-29,J-0141,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0053,Metro Supply,2025-12-29,J-0141,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0053,Metro Supply,2025-12-29,J-0141,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0054,Metro Supply,2025-12-27,J-0142,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0054,Metro Supply,2025-12-27,J-0142,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0054,Metro Supply,2025-12-27,J-0142,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0054,Metro Supply,2025-12-27,J-0142,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0055,Metro Supply,2025-12-27,J-0143,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0055,Metro Supply,2025-12-27,J-0143,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0055,Metro Supply,2025-12-27,J-0143,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0055,Metro Supply,2025-12-27,J-0143,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0056,Metro Supply,2025-12-28,J-0148,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0056,Metro Supply,2025-12-28,J-0148,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0056,Metro Supply,2025-12-28,J-0148,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0056,Metro Supply,2025-12-28,J-0148,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0057,Metro Supply,2025-12-28,J-0150,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0057,Metro Supply,2025-12-28,J-0150,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0057,Metro Supply,2025-12-28,J-0150,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0057,Metro Supply,2025-12-28,J-0150,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0058,Summit Pipe & Valve,2025-12-30,J-0151,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0058,Summit Pipe & Valve,2025-12-30,J-0151,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0059,Metro Supply,2025-12-29,J-0154,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0059,Metro Supply,2025-12-29,J-0154,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0059,Metro Supply,2025-12-29,J-0154,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0059,Metro Supply,2025-12-29,J-0154,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0060,Summit Pipe & Valve,2025-12-30,J-0155,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0060,Summit Pipe & Valve,2025-12-30,J-0155,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0061,Summit Pipe & Valve,2025-12-29,J-0156,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0061,Summit Pipe & Valve,2025-12-29,J-0156,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0062,Metro Supply,2025-12-31,J-0158,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0062,Metro Supply,2025-12-31,J-0158,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0062,Metro Supply,2025-12-31,J-0158,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0062,Metro Supply,2025-12-31,J-0158,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0063,Metro Supply,2025-12-30,J-0159,CU-ELB-075,3/4in copper elbow,12,4.2,50.4
+B-0063,Metro Supply,2025-12-30,J-0159,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0063,Metro Supply,2025-12-30,J-0159,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0063,Metro Supply,2025-12-30,J-0159,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0064,Metro Supply,2025-12-29,J-0161,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0064,Metro Supply,2025-12-29,J-0161,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0064,Metro Supply,2025-12-29,J-0161,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0064,Metro Supply,2025-12-29,J-0161,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0065,Metro Supply,2025-12-29,J-0162,CU-ELB-075,3/4in copper elbow,20,4.2,84.0
+B-0065,Metro Supply,2025-12-29,J-0162,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0065,Metro Supply,2025-12-29,J-0162,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0065,Metro Supply,2025-12-29,J-0162,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0066,Metro Supply,2026-01-04,J-0167,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0066,Metro Supply,2026-01-04,J-0167,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0066,Metro Supply,2026-01-04,J-0167,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0066,Metro Supply,2026-01-04,J-0167,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0067,Metro Supply,2026-01-04,J-0169,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0067,Metro Supply,2026-01-04,J-0169,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0067,Metro Supply,2026-01-04,J-0169,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0067,Metro Supply,2026-01-04,J-0169,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0068,Metro Supply,2026-01-02,J-0176,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0068,Metro Supply,2026-01-02,J-0176,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0068,Metro Supply,2026-01-02,J-0176,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0068,Metro Supply,2026-01-02,J-0176,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0069,Metro Supply,2026-01-06,J-0179,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0069,Metro Supply,2026-01-06,J-0179,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0069,Metro Supply,2026-01-06,J-0179,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0069,Metro Supply,2026-01-06,J-0179,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0070,Metro Supply,2026-01-05,J-0181,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0070,Metro Supply,2026-01-05,J-0181,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0070,Metro Supply,2026-01-05,J-0181,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0070,Metro Supply,2026-01-05,J-0181,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0071,Summit Pipe & Valve,2026-01-04,J-0183,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0071,Summit Pipe & Valve,2026-01-04,J-0183,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0072,Metro Supply,2026-01-05,J-0184,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0072,Metro Supply,2026-01-05,J-0184,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0072,Metro Supply,2026-01-05,J-0184,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0072,Metro Supply,2026-01-05,J-0184,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0073,Summit Pipe & Valve,2026-01-07,J-0185,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0073,Summit Pipe & Valve,2026-01-07,J-0185,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0074,Summit Pipe & Valve,2026-01-05,J-0186,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0074,Summit Pipe & Valve,2026-01-05,J-0186,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0075,Metro Supply,2026-01-05,J-0187,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0075,Metro Supply,2026-01-05,J-0187,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0075,Metro Supply,2026-01-05,J-0187,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0075,Metro Supply,2026-01-05,J-0187,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0076,Metro Supply,2026-01-07,J-0189,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0076,Metro Supply,2026-01-07,J-0189,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0076,Metro Supply,2026-01-07,J-0189,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0076,Metro Supply,2026-01-07,J-0189,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0077,Metro Supply,2026-01-07,J-0190,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0077,Metro Supply,2026-01-07,J-0190,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0077,Metro Supply,2026-01-07,J-0190,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0077,Metro Supply,2026-01-07,J-0190,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0078,Metro Supply,2026-01-05,J-0191,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0078,Metro Supply,2026-01-05,J-0191,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0078,Metro Supply,2026-01-05,J-0191,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0078,Metro Supply,2026-01-05,J-0191,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0079,Metro Supply,2026-01-07,J-0194,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0079,Metro Supply,2026-01-07,J-0194,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0079,Metro Supply,2026-01-07,J-0194,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0079,Metro Supply,2026-01-07,J-0194,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0080,Metro Supply,2026-01-08,J-0196,CU-ELB-075,3/4in copper elbow,8,4.2,33.6
+B-0080,Metro Supply,2026-01-08,J-0196,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0080,Metro Supply,2026-01-08,J-0196,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0080,Metro Supply,2026-01-08,J-0196,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0081,Metro Supply,2026-01-09,J-0207,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0081,Metro Supply,2026-01-09,J-0207,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0081,Metro Supply,2026-01-09,J-0207,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0081,Metro Supply,2026-01-09,J-0207,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0082,Metro Supply,2026-01-12,J-0210,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0082,Metro Supply,2026-01-12,J-0210,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0082,Metro Supply,2026-01-12,J-0210,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0082,Metro Supply,2026-01-12,J-0210,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0083,Metro Supply,2026-01-11,J-0211,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0083,Metro Supply,2026-01-11,J-0211,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0083,Metro Supply,2026-01-11,J-0211,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0083,Metro Supply,2026-01-11,J-0211,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0084,Summit Pipe & Valve,2026-01-09,J-0214,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0084,Summit Pipe & Valve,2026-01-09,J-0214,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0085,Metro Supply,2026-01-12,J-0217,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0085,Metro Supply,2026-01-12,J-0217,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0085,Metro Supply,2026-01-12,J-0217,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0085,Metro Supply,2026-01-12,J-0217,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0086,Summit Pipe & Valve,2026-01-12,J-0218,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0086,Summit Pipe & Valve,2026-01-12,J-0218,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0087,Metro Supply,2026-01-10,J-0220,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0087,Metro Supply,2026-01-10,J-0220,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0087,Metro Supply,2026-01-10,J-0220,CU-CPL-075,3/4in copper coupling,24,2.85,68.4
+B-0087,Metro Supply,2026-01-10,J-0220,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0088,Metro Supply,2026-01-13,J-0224,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0088,Metro Supply,2026-01-13,J-0224,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0088,Metro Supply,2026-01-13,J-0224,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0088,Metro Supply,2026-01-13,J-0224,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0089,Metro Supply,2026-01-13,J-0226,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0089,Metro Supply,2026-01-13,J-0226,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0089,Metro Supply,2026-01-13,J-0226,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0089,Metro Supply,2026-01-13,J-0226,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0090,Metro Supply,2026-01-13,J-0228,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0090,Metro Supply,2026-01-13,J-0228,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0090,Metro Supply,2026-01-13,J-0228,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0090,Metro Supply,2026-01-13,J-0228,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0091,Metro Supply,2026-01-13,J-0234,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0091,Metro Supply,2026-01-13,J-0234,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0091,Metro Supply,2026-01-13,J-0234,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0091,Metro Supply,2026-01-13,J-0234,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0092,Summit Pipe & Valve,2026-01-18,J-0236,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0092,Summit Pipe & Valve,2026-01-18,J-0236,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0093,Metro Supply,2026-01-18,J-0237,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0093,Metro Supply,2026-01-18,J-0237,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0093,Metro Supply,2026-01-18,J-0237,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0093,Metro Supply,2026-01-18,J-0237,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0094,Metro Supply,2026-01-16,J-0243,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0094,Metro Supply,2026-01-16,J-0243,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0094,Metro Supply,2026-01-16,J-0243,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0094,Metro Supply,2026-01-16,J-0243,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0095,Summit Pipe & Valve,2026-01-16,J-0248,PEX-075-100,"3/4in PEX, 100ft coil",4,62.0,248.0
+B-0095,Summit Pipe & Valve,2026-01-16,J-0248,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",12,14.5,174.0
+B-0096,Metro Supply,2026-01-17,J-0249,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0096,Metro Supply,2026-01-17,J-0249,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0096,Metro Supply,2026-01-17,J-0249,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0096,Metro Supply,2026-01-17,J-0249,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0097,Summit Pipe & Valve,2026-01-16,J-0250,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0097,Summit Pipe & Valve,2026-01-16,J-0250,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0098,Summit Pipe & Valve,2026-01-18,J-0251,PEX-075-100,"3/4in PEX, 100ft coil",8,62.0,496.0
+B-0098,Summit Pipe & Valve,2026-01-18,J-0251,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0099,Summit Pipe & Valve,2026-01-19,J-0254,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0099,Summit Pipe & Valve,2026-01-19,J-0254,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0100,Summit Pipe & Valve,2026-01-19,J-0255,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0100,Summit Pipe & Valve,2026-01-19,J-0255,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0101,Metro Supply,2026-01-20,J-0257,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0101,Metro Supply,2026-01-20,J-0257,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0101,Metro Supply,2026-01-20,J-0257,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0101,Metro Supply,2026-01-20,J-0257,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0102,Metro Supply,2026-01-21,J-0259,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0102,Metro Supply,2026-01-21,J-0259,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0102,Metro Supply,2026-01-21,J-0259,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0102,Metro Supply,2026-01-21,J-0259,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0103,Metro Supply,2026-01-18,J-0260,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0103,Metro Supply,2026-01-18,J-0260,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0103,Metro Supply,2026-01-18,J-0260,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0103,Metro Supply,2026-01-18,J-0260,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0104,Summit Pipe & Valve,2026-01-21,J-0262,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0104,Summit Pipe & Valve,2026-01-21,J-0262,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0105,Summit Pipe & Valve,2026-01-22,J-0264,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0105,Summit Pipe & Valve,2026-01-22,J-0264,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0106,Metro Supply,2026-01-19,J-0265,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0106,Metro Supply,2026-01-19,J-0265,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0106,Metro Supply,2026-01-19,J-0265,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0106,Metro Supply,2026-01-19,J-0265,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0107,Summit Pipe & Valve,2026-01-21,J-0266,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0107,Summit Pipe & Valve,2026-01-21,J-0266,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0108,Metro Supply,2026-01-20,J-0267,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0108,Metro Supply,2026-01-20,J-0267,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0108,Metro Supply,2026-01-20,J-0267,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0108,Metro Supply,2026-01-20,J-0267,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0109,Summit Pipe & Valve,2026-01-19,J-0268,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0109,Summit Pipe & Valve,2026-01-19,J-0268,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0110,Metro Supply,2026-01-22,J-0272,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0110,Metro Supply,2026-01-22,J-0272,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0110,Metro Supply,2026-01-22,J-0272,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0110,Metro Supply,2026-01-22,J-0272,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0111,Metro Supply,2026-01-23,J-0276,CU-ELB-075,3/4in copper elbow,8,4.2,33.6
+B-0111,Metro Supply,2026-01-23,J-0276,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0111,Metro Supply,2026-01-23,J-0276,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0111,Metro Supply,2026-01-23,J-0276,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0112,Metro Supply,2026-01-22,J-0278,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0112,Metro Supply,2026-01-22,J-0278,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0112,Metro Supply,2026-01-22,J-0278,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0112,Metro Supply,2026-01-22,J-0278,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0113,Metro Supply,2026-01-23,J-0279,CU-ELB-075,3/4in copper elbow,24,4.2,100.8
+B-0113,Metro Supply,2026-01-23,J-0279,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0113,Metro Supply,2026-01-23,J-0279,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0113,Metro Supply,2026-01-23,J-0279,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0114,Metro Supply,2026-01-24,J-0282,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0114,Metro Supply,2026-01-24,J-0282,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0114,Metro Supply,2026-01-24,J-0282,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0114,Metro Supply,2026-01-24,J-0282,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0115,Metro Supply,2026-01-26,J-0283,CU-ELB-075,3/4in copper elbow,20,4.2,84.0
+B-0115,Metro Supply,2026-01-26,J-0283,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0115,Metro Supply,2026-01-26,J-0283,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0115,Metro Supply,2026-01-26,J-0283,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0116,Metro Supply,2026-01-26,J-0291,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0116,Metro Supply,2026-01-26,J-0291,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0116,Metro Supply,2026-01-26,J-0291,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0116,Metro Supply,2026-01-26,J-0291,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0117,Metro Supply,2026-01-24,J-0293,CU-ELB-075,3/4in copper elbow,8,4.2,33.6
+B-0117,Metro Supply,2026-01-24,J-0293,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0117,Metro Supply,2026-01-24,J-0293,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0117,Metro Supply,2026-01-24,J-0293,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0118,Metro Supply,2026-01-28,J-0295,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0118,Metro Supply,2026-01-28,J-0295,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0118,Metro Supply,2026-01-28,J-0295,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0118,Metro Supply,2026-01-28,J-0295,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0119,Metro Supply,2026-01-27,J-0297,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0119,Metro Supply,2026-01-27,J-0297,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0119,Metro Supply,2026-01-27,J-0297,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0119,Metro Supply,2026-01-27,J-0297,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0120,Metro Supply,2026-01-26,J-0298,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0120,Metro Supply,2026-01-26,J-0298,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0120,Metro Supply,2026-01-26,J-0298,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0120,Metro Supply,2026-01-26,J-0298,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0121,Metro Supply,2026-01-28,J-0303,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0121,Metro Supply,2026-01-28,J-0303,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0121,Metro Supply,2026-01-28,J-0303,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0121,Metro Supply,2026-01-28,J-0303,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0122,Summit Pipe & Valve,2026-01-29,J-0306,PEX-075-100,"3/4in PEX, 100ft coil",8,62.0,496.0
+B-0122,Summit Pipe & Valve,2026-01-29,J-0306,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0123,Metro Supply,2026-01-26,J-0309,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0123,Metro Supply,2026-01-26,J-0309,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0123,Metro Supply,2026-01-26,J-0309,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0123,Metro Supply,2026-01-26,J-0309,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0124,Summit Pipe & Valve,2026-01-27,J-0310,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0124,Summit Pipe & Valve,2026-01-27,J-0310,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0125,Metro Supply,2026-01-29,J-0311,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0125,Metro Supply,2026-01-29,J-0311,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0125,Metro Supply,2026-01-29,J-0311,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0125,Metro Supply,2026-01-29,J-0311,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0126,Metro Supply,2026-01-30,J-0314,CU-ELB-075,3/4in copper elbow,8,4.2,33.6
+B-0126,Metro Supply,2026-01-30,J-0314,CU-TEE-075,3/4in copper tee,12,5.1,61.2
+B-0126,Metro Supply,2026-01-30,J-0314,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0126,Metro Supply,2026-01-30,J-0314,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0127,Metro Supply,2026-01-30,J-0320,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0127,Metro Supply,2026-01-30,J-0320,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0127,Metro Supply,2026-01-30,J-0320,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0127,Metro Supply,2026-01-30,J-0320,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0128,Summit Pipe & Valve,2026-02-02,J-0322,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0128,Summit Pipe & Valve,2026-02-02,J-0322,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0129,Metro Supply,2026-01-30,J-0326,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0129,Metro Supply,2026-01-30,J-0326,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0129,Metro Supply,2026-01-30,J-0326,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0129,Metro Supply,2026-01-30,J-0326,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0130,Metro Supply,2026-02-02,J-0329,CU-ELB-075,3/4in copper elbow,24,4.2,100.8
+B-0130,Metro Supply,2026-02-02,J-0329,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0130,Metro Supply,2026-02-02,J-0329,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0130,Metro Supply,2026-02-02,J-0329,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0131,Metro Supply,2026-02-02,J-0330,CU-ELB-075,3/4in copper elbow,24,4.2,100.8
+B-0131,Metro Supply,2026-02-02,J-0330,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0131,Metro Supply,2026-02-02,J-0330,CU-CPL-075,3/4in copper coupling,16,2.85,45.6
+B-0131,Metro Supply,2026-02-02,J-0330,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0132,Summit Pipe & Valve,2026-02-04,J-0340,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0132,Summit Pipe & Valve,2026-02-04,J-0340,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0133,Metro Supply,2026-02-06,J-0347,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0133,Metro Supply,2026-02-06,J-0347,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0133,Metro Supply,2026-02-06,J-0347,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0133,Metro Supply,2026-02-06,J-0347,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0134,Summit Pipe & Valve,2026-02-05,J-0348,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0134,Summit Pipe & Valve,2026-02-05,J-0348,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0135,Summit Pipe & Valve,2026-02-06,J-0351,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0135,Summit Pipe & Valve,2026-02-06,J-0351,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0136,Summit Pipe & Valve,2026-02-07,J-0358,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0136,Summit Pipe & Valve,2026-02-07,J-0358,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0137,Metro Supply,2026-02-08,J-0362,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0137,Metro Supply,2026-02-08,J-0362,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0137,Metro Supply,2026-02-08,J-0362,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0137,Metro Supply,2026-02-08,J-0362,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0138,Metro Supply,2026-02-10,J-0364,CU-ELB-075,3/4in copper elbow,20,4.2,84.0
+B-0138,Metro Supply,2026-02-10,J-0364,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0138,Metro Supply,2026-02-10,J-0364,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0138,Metro Supply,2026-02-10,J-0364,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0139,Summit Pipe & Valve,2026-02-11,J-0367,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0139,Summit Pipe & Valve,2026-02-11,J-0367,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0140,Summit Pipe & Valve,2026-02-08,J-0368,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0140,Summit Pipe & Valve,2026-02-08,J-0368,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0141,Metro Supply,2026-02-12,J-0372,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0141,Metro Supply,2026-02-12,J-0372,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0141,Metro Supply,2026-02-12,J-0372,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0141,Metro Supply,2026-02-12,J-0372,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0142,Metro Supply,2026-02-10,J-0375,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0142,Metro Supply,2026-02-10,J-0375,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0142,Metro Supply,2026-02-10,J-0375,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0142,Metro Supply,2026-02-10,J-0375,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0143,Metro Supply,2026-02-13,J-0377,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0143,Metro Supply,2026-02-13,J-0377,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0143,Metro Supply,2026-02-13,J-0377,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0143,Metro Supply,2026-02-13,J-0377,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0144,Metro Supply,2026-02-12,J-0382,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0144,Metro Supply,2026-02-12,J-0382,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0144,Metro Supply,2026-02-12,J-0382,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0144,Metro Supply,2026-02-12,J-0382,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0145,Summit Pipe & Valve,2026-02-15,J-0385,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0145,Summit Pipe & Valve,2026-02-15,J-0385,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0146,Metro Supply,2026-02-16,J-0386,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0146,Metro Supply,2026-02-16,J-0386,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0146,Metro Supply,2026-02-16,J-0386,CU-CPL-075,3/4in copper coupling,16,2.85,45.6
+B-0146,Metro Supply,2026-02-16,J-0386,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0147,Summit Pipe & Valve,2026-02-17,J-0390,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0147,Summit Pipe & Valve,2026-02-17,J-0390,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0148,Metro Supply,2026-02-15,J-0392,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0148,Metro Supply,2026-02-15,J-0392,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0148,Metro Supply,2026-02-15,J-0392,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0148,Metro Supply,2026-02-15,J-0392,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0149,Metro Supply,2026-02-14,J-0393,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0149,Metro Supply,2026-02-14,J-0393,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0149,Metro Supply,2026-02-14,J-0393,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0149,Metro Supply,2026-02-14,J-0393,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0150,Summit Pipe & Valve,2026-02-15,J-0395,PEX-075-100,"3/4in PEX, 100ft coil",8,62.0,496.0
+B-0150,Summit Pipe & Valve,2026-02-15,J-0395,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0151,Metro Supply,2026-02-17,J-0396,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0151,Metro Supply,2026-02-17,J-0396,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0151,Metro Supply,2026-02-17,J-0396,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0151,Metro Supply,2026-02-17,J-0396,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0152,Metro Supply,2026-02-17,J-0397,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0152,Metro Supply,2026-02-17,J-0397,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0152,Metro Supply,2026-02-17,J-0397,CU-CPL-075,3/4in copper coupling,20,2.85,57.0
+B-0152,Metro Supply,2026-02-17,J-0397,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0153,Summit Pipe & Valve,2026-02-18,J-0398,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0153,Summit Pipe & Valve,2026-02-18,J-0398,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0154,Summit Pipe & Valve,2026-02-19,J-0406,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0154,Summit Pipe & Valve,2026-02-19,J-0406,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0155,Metro Supply,2026-02-20,J-0415,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0155,Metro Supply,2026-02-20,J-0415,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0155,Metro Supply,2026-02-20,J-0415,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0155,Metro Supply,2026-02-20,J-0415,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0156,Metro Supply,2026-02-21,J-0424,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0156,Metro Supply,2026-02-21,J-0424,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0156,Metro Supply,2026-02-21,J-0424,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0156,Metro Supply,2026-02-21,J-0424,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0157,Summit Pipe & Valve,2026-02-22,J-0427,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0157,Summit Pipe & Valve,2026-02-22,J-0427,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0158,Metro Supply,2026-02-24,J-0435,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0158,Metro Supply,2026-02-24,J-0435,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0158,Metro Supply,2026-02-24,J-0435,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0158,Metro Supply,2026-02-24,J-0435,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0159,Metro Supply,2026-02-23,J-0436,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0159,Metro Supply,2026-02-23,J-0436,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0159,Metro Supply,2026-02-23,J-0436,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0159,Metro Supply,2026-02-23,J-0436,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0160,Summit Pipe & Valve,2026-02-25,J-0437,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0160,Summit Pipe & Valve,2026-02-25,J-0437,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0161,Summit Pipe & Valve,2026-02-26,J-0438,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0161,Summit Pipe & Valve,2026-02-26,J-0438,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0162,Metro Supply,2026-02-24,J-0439,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0162,Metro Supply,2026-02-24,J-0439,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0162,Metro Supply,2026-02-24,J-0439,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0162,Metro Supply,2026-02-24,J-0439,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0163,Summit Pipe & Valve,2026-02-24,J-0440,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0163,Summit Pipe & Valve,2026-02-24,J-0440,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0164,Metro Supply,2026-02-25,J-0443,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0164,Metro Supply,2026-02-25,J-0443,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0164,Metro Supply,2026-02-25,J-0443,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0164,Metro Supply,2026-02-25,J-0443,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0165,Metro Supply,2026-02-28,J-0446,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0165,Metro Supply,2026-02-28,J-0446,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0165,Metro Supply,2026-02-28,J-0446,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0165,Metro Supply,2026-02-28,J-0446,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0166,Metro Supply,2026-02-28,J-0447,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0166,Metro Supply,2026-02-28,J-0447,CU-TEE-075,3/4in copper tee,12,5.1,61.2
+B-0166,Metro Supply,2026-02-28,J-0447,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0166,Metro Supply,2026-02-28,J-0447,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0167,Metro Supply,2026-02-27,J-0449,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0167,Metro Supply,2026-02-27,J-0449,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0167,Metro Supply,2026-02-27,J-0449,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0167,Metro Supply,2026-02-27,J-0449,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0168,Metro Supply,2026-03-02,J-0450,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0168,Metro Supply,2026-03-02,J-0450,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0168,Metro Supply,2026-03-02,J-0450,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0168,Metro Supply,2026-03-02,J-0450,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0169,Summit Pipe & Valve,2026-03-03,J-0455,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0169,Summit Pipe & Valve,2026-03-03,J-0455,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0170,Metro Supply,2026-02-28,J-0456,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0170,Metro Supply,2026-02-28,J-0456,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0170,Metro Supply,2026-02-28,J-0456,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0170,Metro Supply,2026-02-28,J-0456,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0171,Summit Pipe & Valve,2026-03-01,J-0457,PEX-075-100,"3/4in PEX, 100ft coil",4,62.0,248.0
+B-0171,Summit Pipe & Valve,2026-03-01,J-0457,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0172,Metro Supply,2026-03-02,J-0458,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0172,Metro Supply,2026-03-02,J-0458,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0172,Metro Supply,2026-03-02,J-0458,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0172,Metro Supply,2026-03-02,J-0458,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0173,Summit Pipe & Valve,2026-03-03,J-0459,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0173,Summit Pipe & Valve,2026-03-03,J-0459,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0174,Metro Supply,2026-03-02,J-0460,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0174,Metro Supply,2026-03-02,J-0460,CU-TEE-075,3/4in copper tee,12,5.1,61.2
+B-0174,Metro Supply,2026-03-02,J-0460,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0174,Metro Supply,2026-03-02,J-0460,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0175,Metro Supply,2026-03-02,J-0463,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0175,Metro Supply,2026-03-02,J-0463,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0175,Metro Supply,2026-03-02,J-0463,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0175,Metro Supply,2026-03-02,J-0463,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0176,Metro Supply,2026-03-04,J-0464,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0176,Metro Supply,2026-03-04,J-0464,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0176,Metro Supply,2026-03-04,J-0464,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0176,Metro Supply,2026-03-04,J-0464,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0177,Metro Supply,2026-03-02,J-0468,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0177,Metro Supply,2026-03-02,J-0468,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0177,Metro Supply,2026-03-02,J-0468,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0177,Metro Supply,2026-03-02,J-0468,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0178,Metro Supply,2026-03-03,J-0469,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0178,Metro Supply,2026-03-03,J-0469,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0178,Metro Supply,2026-03-03,J-0469,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0178,Metro Supply,2026-03-03,J-0469,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0179,Summit Pipe & Valve,2026-03-05,J-0470,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0179,Summit Pipe & Valve,2026-03-05,J-0470,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0180,Summit Pipe & Valve,2026-03-07,J-0473,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0180,Summit Pipe & Valve,2026-03-07,J-0473,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0181,Metro Supply,2026-03-08,J-0478,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0181,Metro Supply,2026-03-08,J-0478,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0181,Metro Supply,2026-03-08,J-0478,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0181,Metro Supply,2026-03-08,J-0478,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0182,Metro Supply,2026-03-08,J-0479,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0182,Metro Supply,2026-03-08,J-0479,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0182,Metro Supply,2026-03-08,J-0479,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0182,Metro Supply,2026-03-08,J-0479,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0183,Summit Pipe & Valve,2026-03-07,J-0480,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0183,Summit Pipe & Valve,2026-03-07,J-0480,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0184,Metro Supply,2026-03-09,J-0483,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0184,Metro Supply,2026-03-09,J-0483,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0184,Metro Supply,2026-03-09,J-0483,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0184,Metro Supply,2026-03-09,J-0483,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0185,Summit Pipe & Valve,2026-03-08,J-0485,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0185,Summit Pipe & Valve,2026-03-08,J-0485,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0186,Summit Pipe & Valve,2026-03-08,J-0486,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0186,Summit Pipe & Valve,2026-03-08,J-0486,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0187,Metro Supply,2026-03-08,J-0488,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0187,Metro Supply,2026-03-08,J-0488,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0187,Metro Supply,2026-03-08,J-0488,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0187,Metro Supply,2026-03-08,J-0488,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0188,Metro Supply,2026-03-09,J-0489,CU-ELB-075,3/4in copper elbow,24,4.2,100.8
+B-0188,Metro Supply,2026-03-09,J-0489,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0188,Metro Supply,2026-03-09,J-0489,CU-CPL-075,3/4in copper coupling,24,2.85,68.4
+B-0188,Metro Supply,2026-03-09,J-0489,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0189,Summit Pipe & Valve,2026-03-09,J-0493,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0189,Summit Pipe & Valve,2026-03-09,J-0493,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0190,Metro Supply,2026-03-10,J-0496,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0190,Metro Supply,2026-03-10,J-0496,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0190,Metro Supply,2026-03-10,J-0496,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0190,Metro Supply,2026-03-10,J-0496,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0191,Summit Pipe & Valve,2026-03-12,J-0497,PEX-075-100,"3/4in PEX, 100ft coil",4,62.0,248.0
+B-0191,Summit Pipe & Valve,2026-03-12,J-0497,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0192,Summit Pipe & Valve,2026-03-14,J-0498,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0192,Summit Pipe & Valve,2026-03-14,J-0498,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0193,Summit Pipe & Valve,2026-03-15,J-0500,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0193,Summit Pipe & Valve,2026-03-15,J-0500,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0194,Summit Pipe & Valve,2026-03-13,J-0504,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0194,Summit Pipe & Valve,2026-03-13,J-0504,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0195,Summit Pipe & Valve,2026-03-16,J-0506,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0195,Summit Pipe & Valve,2026-03-16,J-0506,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0196,Metro Supply,2026-03-15,J-0508,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0196,Metro Supply,2026-03-15,J-0508,CU-TEE-075,3/4in copper tee,16,5.1,81.6
+B-0196,Metro Supply,2026-03-15,J-0508,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0196,Metro Supply,2026-03-15,J-0508,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,38.5,462.0
+B-0197,Metro Supply,2026-03-14,J-0511,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0197,Metro Supply,2026-03-14,J-0511,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0197,Metro Supply,2026-03-14,J-0511,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0197,Metro Supply,2026-03-14,J-0511,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0198,Summit Pipe & Valve,2026-03-17,J-0512,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0198,Summit Pipe & Valve,2026-03-17,J-0512,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0199,Metro Supply,2026-03-16,J-0513,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0199,Metro Supply,2026-03-16,J-0513,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0199,Metro Supply,2026-03-16,J-0513,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0199,Metro Supply,2026-03-16,J-0513,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0200,Summit Pipe & Valve,2026-03-16,J-0517,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0200,Summit Pipe & Valve,2026-03-16,J-0517,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0201,Summit Pipe & Valve,2026-03-16,J-0518,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0201,Summit Pipe & Valve,2026-03-16,J-0518,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0202,Metro Supply,2026-03-17,J-0519,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0202,Metro Supply,2026-03-17,J-0519,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0202,Metro Supply,2026-03-17,J-0519,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0202,Metro Supply,2026-03-17,J-0519,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0203,Metro Supply,2026-03-17,J-0522,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0203,Metro Supply,2026-03-17,J-0522,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0203,Metro Supply,2026-03-17,J-0522,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0203,Metro Supply,2026-03-17,J-0522,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0204,Summit Pipe & Valve,2026-03-16,J-0523,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0204,Summit Pipe & Valve,2026-03-16,J-0523,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0205,Metro Supply,2026-03-21,J-0528,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0205,Metro Supply,2026-03-21,J-0528,CU-TEE-075,3/4in copper tee,24,5.1,122.4
+B-0205,Metro Supply,2026-03-21,J-0528,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0205,Metro Supply,2026-03-21,J-0528,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0206,Metro Supply,2026-03-20,J-0529,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0206,Metro Supply,2026-03-20,J-0529,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0206,Metro Supply,2026-03-20,J-0529,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0206,Metro Supply,2026-03-20,J-0529,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0207,Metro Supply,2026-03-23,J-0532,CU-ELB-075,3/4in copper elbow,20,4.2,84.0
+B-0207,Metro Supply,2026-03-23,J-0532,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0207,Metro Supply,2026-03-23,J-0532,CU-CPL-075,3/4in copper coupling,12,2.85,34.2
+B-0207,Metro Supply,2026-03-23,J-0532,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0208,Summit Pipe & Valve,2026-03-24,J-0533,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0208,Summit Pipe & Valve,2026-03-24,J-0533,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0209,Metro Supply,2026-03-22,J-0534,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0209,Metro Supply,2026-03-22,J-0534,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0209,Metro Supply,2026-03-22,J-0534,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0209,Metro Supply,2026-03-22,J-0534,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0210,Metro Supply,2026-03-23,J-0537,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0210,Metro Supply,2026-03-23,J-0537,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0210,Metro Supply,2026-03-23,J-0537,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0210,Metro Supply,2026-03-23,J-0537,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0211,Summit Pipe & Valve,2026-03-22,J-0538,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0211,Summit Pipe & Valve,2026-03-22,J-0538,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0212,Summit Pipe & Valve,2026-03-24,J-0541,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0212,Summit Pipe & Valve,2026-03-24,J-0541,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0213,Summit Pipe & Valve,2026-03-24,J-0544,PEX-075-100,"3/4in PEX, 100ft coil",8,62.0,496.0
+B-0213,Summit Pipe & Valve,2026-03-24,J-0544,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0214,Summit Pipe & Valve,2026-03-24,J-0549,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0214,Summit Pipe & Valve,2026-03-24,J-0549,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0215,Metro Supply,2026-03-27,J-0551,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0215,Metro Supply,2026-03-27,J-0551,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0215,Metro Supply,2026-03-27,J-0551,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0215,Metro Supply,2026-03-27,J-0551,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0216,Metro Supply,2026-03-31,J-0567,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0216,Metro Supply,2026-03-31,J-0567,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0216,Metro Supply,2026-03-31,J-0567,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0216,Metro Supply,2026-03-31,J-0567,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0217,Summit Pipe & Valve,2026-03-29,J-0569,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0217,Summit Pipe & Valve,2026-03-29,J-0569,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0218,Metro Supply,2026-03-30,J-0570,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0218,Metro Supply,2026-03-30,J-0570,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0218,Metro Supply,2026-03-30,J-0570,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0218,Metro Supply,2026-03-30,J-0570,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0219,Metro Supply,2026-04-02,J-0571,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0219,Metro Supply,2026-04-02,J-0571,CU-TEE-075,3/4in copper tee,2,5.1,10.2
+B-0219,Metro Supply,2026-04-02,J-0571,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0219,Metro Supply,2026-04-02,J-0571,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0220,Metro Supply,2026-04-01,J-0574,CU-ELB-075,3/4in copper elbow,4,4.2,16.8
+B-0220,Metro Supply,2026-04-01,J-0574,CU-TEE-075,3/4in copper tee,4,5.1,20.4
+B-0220,Metro Supply,2026-04-01,J-0574,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0220,Metro Supply,2026-04-01,J-0574,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0221,Summit Pipe & Valve,2026-04-03,J-0578,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0221,Summit Pipe & Valve,2026-04-03,J-0578,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0222,Metro Supply,2026-04-05,J-0579,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0222,Metro Supply,2026-04-05,J-0579,CU-TEE-075,3/4in copper tee,8,5.1,40.8
+B-0222,Metro Supply,2026-04-05,J-0579,CU-CPL-075,3/4in copper coupling,24,2.85,68.4
+B-0222,Metro Supply,2026-04-05,J-0579,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,38.5,308.0
+B-0223,Summit Pipe & Valve,2026-04-03,J-0581,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0223,Summit Pipe & Valve,2026-04-03,J-0581,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0224,Metro Supply,2026-04-05,J-0582,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0224,Metro Supply,2026-04-05,J-0582,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0224,Metro Supply,2026-04-05,J-0582,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0224,Metro Supply,2026-04-05,J-0582,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0225,Summit Pipe & Valve,2026-04-06,J-0585,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0225,Summit Pipe & Valve,2026-04-06,J-0585,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0226,Metro Supply,2026-04-05,J-0586,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0226,Metro Supply,2026-04-05,J-0586,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0226,Metro Supply,2026-04-05,J-0586,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0226,Metro Supply,2026-04-05,J-0586,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0227,Metro Supply,2026-04-07,J-0587,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0227,Metro Supply,2026-04-07,J-0587,CU-TEE-075,3/4in copper tee,6,5.1,30.6
+B-0227,Metro Supply,2026-04-07,J-0587,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0227,Metro Supply,2026-04-07,J-0587,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,38.5,38.5
+B-0228,Metro Supply,2026-04-06,J-0594,CU-ELB-075,3/4in copper elbow,5,4.2,21.0
+B-0228,Metro Supply,2026-04-06,J-0594,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0228,Metro Supply,2026-04-06,J-0594,CU-CPL-075,3/4in copper coupling,3,2.85,8.55
+B-0228,Metro Supply,2026-04-06,J-0594,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,38.5,115.5
+B-0229,Metro Supply,2026-04-11,J-0599,CU-ELB-075,3/4in copper elbow,16,4.2,67.2
+B-0229,Metro Supply,2026-04-11,J-0599,CU-TEE-075,3/4in copper tee,20,5.1,102.0
+B-0229,Metro Supply,2026-04-11,J-0599,CU-CPL-075,3/4in copper coupling,8,2.85,22.8
+B-0229,Metro Supply,2026-04-11,J-0599,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,38.5,154.0
+B-0230,Metro Supply,2026-04-09,J-0600,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0230,Metro Supply,2026-04-09,J-0600,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0230,Metro Supply,2026-04-09,J-0600,CU-CPL-075,3/4in copper coupling,5,2.85,14.25
+B-0230,Metro Supply,2026-04-09,J-0600,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0231,Summit Pipe & Valve,2026-04-11,J-0601,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0231,Summit Pipe & Valve,2026-04-11,J-0601,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0232,Metro Supply,2026-04-10,J-0604,CU-ELB-075,3/4in copper elbow,2,4.2,8.4
+B-0232,Metro Supply,2026-04-10,J-0604,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0232,Metro Supply,2026-04-10,J-0604,CU-CPL-075,3/4in copper coupling,2,2.85,5.7
+B-0232,Metro Supply,2026-04-10,J-0604,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0233,Metro Supply,2026-04-12,J-0605,CU-ELB-075,3/4in copper elbow,6,4.2,25.2
+B-0233,Metro Supply,2026-04-12,J-0605,CU-TEE-075,3/4in copper tee,5,5.1,25.5
+B-0233,Metro Supply,2026-04-12,J-0605,CU-CPL-075,3/4in copper coupling,4,2.85,11.4
+B-0233,Metro Supply,2026-04-12,J-0605,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0234,Metro Supply,2026-04-13,J-0606,CU-ELB-075,3/4in copper elbow,3,4.2,12.6
+B-0234,Metro Supply,2026-04-13,J-0606,CU-TEE-075,3/4in copper tee,3,5.1,15.3
+B-0234,Metro Supply,2026-04-13,J-0606,CU-CPL-075,3/4in copper coupling,6,2.85,17.1
+B-0234,Metro Supply,2026-04-13,J-0606,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,38.5,77.0
+B-0235,Metro Supply,2026-04-14,J-0612,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0235,Metro Supply,2026-04-14,J-0612,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0235,Metro Supply,2026-04-14,J-0612,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0235,Metro Supply,2026-04-14,J-0612,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0236,Metro Supply,2026-04-14,J-0613,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0236,Metro Supply,2026-04-14,J-0613,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0236,Metro Supply,2026-04-14,J-0613,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0236,Metro Supply,2026-04-14,J-0613,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0237,Metro Supply,2026-04-14,J-0615,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0237,Metro Supply,2026-04-14,J-0615,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0237,Metro Supply,2026-04-14,J-0615,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0237,Metro Supply,2026-04-14,J-0615,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0238,Metro Supply,2026-04-15,J-0618,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0238,Metro Supply,2026-04-15,J-0618,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0238,Metro Supply,2026-04-15,J-0618,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0238,Metro Supply,2026-04-15,J-0618,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0239,Metro Supply,2026-04-15,J-0619,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0239,Metro Supply,2026-04-15,J-0619,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0239,Metro Supply,2026-04-15,J-0619,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0239,Metro Supply,2026-04-15,J-0619,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0240,Summit Pipe & Valve,2026-04-18,J-0621,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0240,Summit Pipe & Valve,2026-04-18,J-0621,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0241,Metro Supply,2026-04-19,J-0622,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0241,Metro Supply,2026-04-19,J-0622,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0241,Metro Supply,2026-04-19,J-0622,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0241,Metro Supply,2026-04-19,J-0622,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0242,Metro Supply,2026-04-19,J-0625,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0242,Metro Supply,2026-04-19,J-0625,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0242,Metro Supply,2026-04-19,J-0625,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0242,Metro Supply,2026-04-19,J-0625,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0243,Summit Pipe & Valve,2026-04-18,J-0631,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0243,Summit Pipe & Valve,2026-04-18,J-0631,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0244,Summit Pipe & Valve,2026-04-21,J-0632,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0244,Summit Pipe & Valve,2026-04-21,J-0632,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0245,Metro Supply,2026-04-21,J-0634,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0245,Metro Supply,2026-04-21,J-0634,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0245,Metro Supply,2026-04-21,J-0634,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0245,Metro Supply,2026-04-21,J-0634,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0246,Summit Pipe & Valve,2026-04-21,J-0635,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0246,Summit Pipe & Valve,2026-04-21,J-0635,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0247,Metro Supply,2026-04-22,J-0640,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0247,Metro Supply,2026-04-22,J-0640,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0247,Metro Supply,2026-04-22,J-0640,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0247,Metro Supply,2026-04-22,J-0640,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0248,Summit Pipe & Valve,2026-04-24,J-0645,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0248,Summit Pipe & Valve,2026-04-24,J-0645,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0249,Summit Pipe & Valve,2026-04-27,J-0646,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0249,Summit Pipe & Valve,2026-04-27,J-0646,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0250,Metro Supply,2026-04-24,J-0647,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0250,Metro Supply,2026-04-24,J-0647,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0250,Metro Supply,2026-04-24,J-0647,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0250,Metro Supply,2026-04-24,J-0647,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0251,Metro Supply,2026-04-25,J-0650,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0251,Metro Supply,2026-04-25,J-0650,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0251,Metro Supply,2026-04-25,J-0650,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0251,Metro Supply,2026-04-25,J-0650,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0252,Metro Supply,2026-04-29,J-0659,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0252,Metro Supply,2026-04-29,J-0659,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0252,Metro Supply,2026-04-29,J-0659,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0252,Metro Supply,2026-04-29,J-0659,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0253,Summit Pipe & Valve,2026-04-29,J-0660,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0253,Summit Pipe & Valve,2026-04-29,J-0660,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0254,Summit Pipe & Valve,2026-04-28,J-0662,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0254,Summit Pipe & Valve,2026-04-28,J-0662,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0255,Summit Pipe & Valve,2026-04-28,J-0663,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0255,Summit Pipe & Valve,2026-04-28,J-0663,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0256,Metro Supply,2026-05-02,J-0667,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0256,Metro Supply,2026-05-02,J-0667,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0256,Metro Supply,2026-05-02,J-0667,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0256,Metro Supply,2026-05-02,J-0667,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0257,Metro Supply,2026-05-02,J-0668,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0257,Metro Supply,2026-05-02,J-0668,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0257,Metro Supply,2026-05-02,J-0668,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0257,Metro Supply,2026-05-02,J-0668,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0258,Metro Supply,2026-05-04,J-0670,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0258,Metro Supply,2026-05-04,J-0670,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0258,Metro Supply,2026-05-04,J-0670,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0258,Metro Supply,2026-05-04,J-0670,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0259,Metro Supply,2026-05-04,J-0674,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0259,Metro Supply,2026-05-04,J-0674,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0259,Metro Supply,2026-05-04,J-0674,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0259,Metro Supply,2026-05-04,J-0674,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0260,Metro Supply,2026-05-03,J-0675,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0260,Metro Supply,2026-05-03,J-0675,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0260,Metro Supply,2026-05-03,J-0675,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0260,Metro Supply,2026-05-03,J-0675,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0261,Metro Supply,2026-05-03,J-0678,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0261,Metro Supply,2026-05-03,J-0678,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0261,Metro Supply,2026-05-03,J-0678,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0261,Metro Supply,2026-05-03,J-0678,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0262,Summit Pipe & Valve,2026-05-04,J-0681,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0262,Summit Pipe & Valve,2026-05-04,J-0681,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0263,Metro Supply,2026-05-04,J-0683,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0263,Metro Supply,2026-05-04,J-0683,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0263,Metro Supply,2026-05-04,J-0683,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0263,Metro Supply,2026-05-04,J-0683,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0264,Metro Supply,2026-05-06,J-0684,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0264,Metro Supply,2026-05-06,J-0684,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0264,Metro Supply,2026-05-06,J-0684,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0264,Metro Supply,2026-05-06,J-0684,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0265,Metro Supply,2026-05-07,J-0685,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0265,Metro Supply,2026-05-07,J-0685,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0265,Metro Supply,2026-05-07,J-0685,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0265,Metro Supply,2026-05-07,J-0685,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0266,Metro Supply,2026-05-10,J-0687,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0266,Metro Supply,2026-05-10,J-0687,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0266,Metro Supply,2026-05-10,J-0687,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0266,Metro Supply,2026-05-10,J-0687,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0267,Metro Supply,2026-05-08,J-0688,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0267,Metro Supply,2026-05-08,J-0688,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0267,Metro Supply,2026-05-08,J-0688,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0267,Metro Supply,2026-05-08,J-0688,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0268,Metro Supply,2026-05-12,J-0695,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0268,Metro Supply,2026-05-12,J-0695,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0268,Metro Supply,2026-05-12,J-0695,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0268,Metro Supply,2026-05-12,J-0695,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0269,Summit Pipe & Valve,2026-05-10,J-0697,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0269,Summit Pipe & Valve,2026-05-10,J-0697,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0270,Summit Pipe & Valve,2026-05-11,J-0698,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0270,Summit Pipe & Valve,2026-05-11,J-0698,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0271,Metro Supply,2026-05-13,J-0699,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0271,Metro Supply,2026-05-13,J-0699,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0271,Metro Supply,2026-05-13,J-0699,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0271,Metro Supply,2026-05-13,J-0699,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0272,Summit Pipe & Valve,2026-05-13,J-0701,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0272,Summit Pipe & Valve,2026-05-13,J-0701,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0273,Metro Supply,2026-05-10,J-0702,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0273,Metro Supply,2026-05-10,J-0702,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0273,Metro Supply,2026-05-10,J-0702,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0273,Metro Supply,2026-05-10,J-0702,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0274,Metro Supply,2026-05-12,J-0704,CU-ELB-075,3/4in copper elbow,12,4.66,55.92
+B-0274,Metro Supply,2026-05-12,J-0704,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0274,Metro Supply,2026-05-12,J-0704,CU-CPL-075,3/4in copper coupling,8,3.16,25.28
+B-0274,Metro Supply,2026-05-12,J-0704,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0275,Summit Pipe & Valve,2026-05-16,J-0707,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0275,Summit Pipe & Valve,2026-05-16,J-0707,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0276,Metro Supply,2026-05-15,J-0708,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0276,Metro Supply,2026-05-15,J-0708,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0276,Metro Supply,2026-05-15,J-0708,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0276,Metro Supply,2026-05-15,J-0708,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0277,Metro Supply,2026-05-15,J-0709,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0277,Metro Supply,2026-05-15,J-0709,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0277,Metro Supply,2026-05-15,J-0709,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0277,Metro Supply,2026-05-15,J-0709,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0278,Metro Supply,2026-05-15,J-0710,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0278,Metro Supply,2026-05-15,J-0710,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0278,Metro Supply,2026-05-15,J-0710,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0278,Metro Supply,2026-05-15,J-0710,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0279,Summit Pipe & Valve,2026-05-17,J-0711,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0279,Summit Pipe & Valve,2026-05-17,J-0711,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",12,14.5,174.0
+B-0280,Metro Supply,2026-05-17,J-0715,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0280,Metro Supply,2026-05-17,J-0715,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0280,Metro Supply,2026-05-17,J-0715,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0280,Metro Supply,2026-05-17,J-0715,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0281,Summit Pipe & Valve,2026-05-17,J-0719,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0281,Summit Pipe & Valve,2026-05-17,J-0719,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0282,Metro Supply,2026-05-18,J-0720,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0282,Metro Supply,2026-05-18,J-0720,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0282,Metro Supply,2026-05-18,J-0720,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0282,Metro Supply,2026-05-18,J-0720,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0283,Summit Pipe & Valve,2026-05-18,J-0725,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0283,Summit Pipe & Valve,2026-05-18,J-0725,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0284,Metro Supply,2026-05-24,J-0728,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0284,Metro Supply,2026-05-24,J-0728,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0284,Metro Supply,2026-05-24,J-0728,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0284,Metro Supply,2026-05-24,J-0728,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0285,Metro Supply,2026-05-23,J-0729,CU-ELB-075,3/4in copper elbow,20,4.66,93.2
+B-0285,Metro Supply,2026-05-23,J-0729,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0285,Metro Supply,2026-05-23,J-0729,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0285,Metro Supply,2026-05-23,J-0729,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0286,Summit Pipe & Valve,2026-05-23,J-0730,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0286,Summit Pipe & Valve,2026-05-23,J-0730,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0287,Metro Supply,2026-05-23,J-0731,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0287,Metro Supply,2026-05-23,J-0731,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0287,Metro Supply,2026-05-23,J-0731,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0287,Metro Supply,2026-05-23,J-0731,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0288,Metro Supply,2026-05-24,J-0733,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0288,Metro Supply,2026-05-24,J-0733,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0288,Metro Supply,2026-05-24,J-0733,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0288,Metro Supply,2026-05-24,J-0733,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0289,Metro Supply,2026-05-24,J-0734,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0289,Metro Supply,2026-05-24,J-0734,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0289,Metro Supply,2026-05-24,J-0734,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0289,Metro Supply,2026-05-24,J-0734,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0290,Summit Pipe & Valve,2026-05-25,J-0735,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0290,Summit Pipe & Valve,2026-05-25,J-0735,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0291,Metro Supply,2026-05-26,J-0736,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0291,Metro Supply,2026-05-26,J-0736,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0291,Metro Supply,2026-05-26,J-0736,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0291,Metro Supply,2026-05-26,J-0736,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0292,Metro Supply,2026-05-27,J-0744,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0292,Metro Supply,2026-05-27,J-0744,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0292,Metro Supply,2026-05-27,J-0744,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0292,Metro Supply,2026-05-27,J-0744,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0293,Metro Supply,2026-05-26,J-0745,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0293,Metro Supply,2026-05-26,J-0745,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0293,Metro Supply,2026-05-26,J-0745,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0293,Metro Supply,2026-05-26,J-0745,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0294,Metro Supply,2026-05-29,J-0748,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0294,Metro Supply,2026-05-29,J-0748,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0294,Metro Supply,2026-05-29,J-0748,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0294,Metro Supply,2026-05-29,J-0748,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0295,Summit Pipe & Valve,2026-05-27,J-0749,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0295,Summit Pipe & Valve,2026-05-27,J-0749,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0296,Metro Supply,2026-05-29,J-0750,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0296,Metro Supply,2026-05-29,J-0750,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0296,Metro Supply,2026-05-29,J-0750,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0296,Metro Supply,2026-05-29,J-0750,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0297,Summit Pipe & Valve,2026-05-30,J-0753,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0297,Summit Pipe & Valve,2026-05-30,J-0753,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0298,Metro Supply,2026-06-01,J-0755,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0298,Metro Supply,2026-06-01,J-0755,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0298,Metro Supply,2026-06-01,J-0755,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0298,Metro Supply,2026-06-01,J-0755,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0299,Metro Supply,2026-06-01,J-0757,CU-ELB-075,3/4in copper elbow,12,4.66,55.92
+B-0299,Metro Supply,2026-06-01,J-0757,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0299,Metro Supply,2026-06-01,J-0757,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0299,Metro Supply,2026-06-01,J-0757,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0300,Summit Pipe & Valve,2026-06-01,J-0760,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0300,Summit Pipe & Valve,2026-06-01,J-0760,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0301,Metro Supply,2026-05-31,J-0761,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0301,Metro Supply,2026-05-31,J-0761,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0301,Metro Supply,2026-05-31,J-0761,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0301,Metro Supply,2026-05-31,J-0761,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0302,Summit Pipe & Valve,2026-06-01,J-0764,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0302,Summit Pipe & Valve,2026-06-01,J-0764,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0303,Summit Pipe & Valve,2026-06-02,J-0766,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0303,Summit Pipe & Valve,2026-06-02,J-0766,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0304,Metro Supply,2026-06-03,J-0767,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0304,Metro Supply,2026-06-03,J-0767,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0304,Metro Supply,2026-06-03,J-0767,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0304,Metro Supply,2026-06-03,J-0767,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0305,Metro Supply,2026-06-01,J-0769,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0305,Metro Supply,2026-06-01,J-0769,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0305,Metro Supply,2026-06-01,J-0769,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0305,Metro Supply,2026-06-01,J-0769,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0306,Metro Supply,2026-06-04,J-0775,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0306,Metro Supply,2026-06-04,J-0775,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0306,Metro Supply,2026-06-04,J-0775,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0306,Metro Supply,2026-06-04,J-0775,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0307,Summit Pipe & Valve,2026-06-05,J-0777,PEX-075-100,"3/4in PEX, 100ft coil",4,62.0,248.0
+B-0307,Summit Pipe & Valve,2026-06-05,J-0777,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0308,Metro Supply,2026-06-08,J-0781,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0308,Metro Supply,2026-06-08,J-0781,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0308,Metro Supply,2026-06-08,J-0781,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0308,Metro Supply,2026-06-08,J-0781,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0309,Summit Pipe & Valve,2026-06-08,J-0782,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0309,Summit Pipe & Valve,2026-06-08,J-0782,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0310,Summit Pipe & Valve,2026-06-06,J-0783,PEX-075-100,"3/4in PEX, 100ft coil",8,62.0,496.0
+B-0310,Summit Pipe & Valve,2026-06-06,J-0783,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0311,Metro Supply,2026-06-09,J-0785,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0311,Metro Supply,2026-06-09,J-0785,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0311,Metro Supply,2026-06-09,J-0785,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0311,Metro Supply,2026-06-09,J-0785,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0312,Summit Pipe & Valve,2026-06-09,J-0788,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0312,Summit Pipe & Valve,2026-06-09,J-0788,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0313,Metro Supply,2026-06-10,J-0789,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0313,Metro Supply,2026-06-10,J-0789,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0313,Metro Supply,2026-06-10,J-0789,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0313,Metro Supply,2026-06-10,J-0789,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0314,Metro Supply,2026-06-09,J-0791,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0314,Metro Supply,2026-06-09,J-0791,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0314,Metro Supply,2026-06-09,J-0791,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0314,Metro Supply,2026-06-09,J-0791,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0315,Metro Supply,2026-06-09,J-0794,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0315,Metro Supply,2026-06-09,J-0794,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0315,Metro Supply,2026-06-09,J-0794,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0315,Metro Supply,2026-06-09,J-0794,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0316,Metro Supply,2026-06-12,J-0797,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0316,Metro Supply,2026-06-12,J-0797,CU-TEE-075,3/4in copper tee,16,5.66,90.56
+B-0316,Metro Supply,2026-06-12,J-0797,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0316,Metro Supply,2026-06-12,J-0797,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0317,Summit Pipe & Valve,2026-06-12,J-0798,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0317,Summit Pipe & Valve,2026-06-12,J-0798,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0318,Summit Pipe & Valve,2026-06-12,J-0800,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0318,Summit Pipe & Valve,2026-06-12,J-0800,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0319,Summit Pipe & Valve,2026-06-15,J-0802,PEX-075-100,"3/4in PEX, 100ft coil",4,62.0,248.0
+B-0319,Summit Pipe & Valve,2026-06-15,J-0802,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0320,Metro Supply,2026-06-14,J-0804,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0320,Metro Supply,2026-06-14,J-0804,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0320,Metro Supply,2026-06-14,J-0804,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0320,Metro Supply,2026-06-14,J-0804,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0321,Metro Supply,2026-06-16,J-0807,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0321,Metro Supply,2026-06-16,J-0807,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0321,Metro Supply,2026-06-16,J-0807,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0321,Metro Supply,2026-06-16,J-0807,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0322,Metro Supply,2026-06-14,J-0810,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0322,Metro Supply,2026-06-14,J-0810,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0322,Metro Supply,2026-06-14,J-0810,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0322,Metro Supply,2026-06-14,J-0810,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0323,Summit Pipe & Valve,2026-06-17,J-0811,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0323,Summit Pipe & Valve,2026-06-17,J-0811,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0324,Metro Supply,2026-06-15,J-0812,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0324,Metro Supply,2026-06-15,J-0812,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0324,Metro Supply,2026-06-15,J-0812,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0324,Metro Supply,2026-06-15,J-0812,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0325,Summit Pipe & Valve,2026-06-18,J-0817,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0325,Summit Pipe & Valve,2026-06-18,J-0817,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0326,Metro Supply,2026-06-17,J-0819,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0326,Metro Supply,2026-06-17,J-0819,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0326,Metro Supply,2026-06-17,J-0819,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0326,Metro Supply,2026-06-17,J-0819,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0327,Metro Supply,2026-06-16,J-0820,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0327,Metro Supply,2026-06-16,J-0820,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0327,Metro Supply,2026-06-16,J-0820,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0327,Metro Supply,2026-06-16,J-0820,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0328,Summit Pipe & Valve,2026-06-22,J-0829,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0328,Summit Pipe & Valve,2026-06-22,J-0829,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0329,Metro Supply,2026-06-21,J-0833,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0329,Metro Supply,2026-06-21,J-0833,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0329,Metro Supply,2026-06-21,J-0833,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0329,Metro Supply,2026-06-21,J-0833,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0330,Summit Pipe & Valve,2026-06-24,J-0834,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0330,Summit Pipe & Valve,2026-06-24,J-0834,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0331,Summit Pipe & Valve,2026-06-21,J-0835,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0331,Summit Pipe & Valve,2026-06-21,J-0835,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0332,Metro Supply,2026-06-24,J-0837,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0332,Metro Supply,2026-06-24,J-0837,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0332,Metro Supply,2026-06-24,J-0837,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0332,Metro Supply,2026-06-24,J-0837,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0333,Summit Pipe & Valve,2026-06-24,J-0840,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0333,Summit Pipe & Valve,2026-06-24,J-0840,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0334,Metro Supply,2026-06-22,J-0841,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0334,Metro Supply,2026-06-22,J-0841,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0334,Metro Supply,2026-06-22,J-0841,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0334,Metro Supply,2026-06-22,J-0841,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0335,Summit Pipe & Valve,2026-06-26,J-0843,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0335,Summit Pipe & Valve,2026-06-26,J-0843,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0336,Metro Supply,2026-06-25,J-0845,CU-ELB-075,3/4in copper elbow,20,4.66,93.2
+B-0336,Metro Supply,2026-06-25,J-0845,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0336,Metro Supply,2026-06-25,J-0845,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0336,Metro Supply,2026-06-25,J-0845,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0337,Metro Supply,2026-06-29,J-0856,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0337,Metro Supply,2026-06-29,J-0856,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0337,Metro Supply,2026-06-29,J-0856,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0337,Metro Supply,2026-06-29,J-0856,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0338,Summit Pipe & Valve,2026-06-29,J-0859,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0338,Summit Pipe & Valve,2026-06-29,J-0859,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0339,Metro Supply,2026-06-30,J-0861,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0339,Metro Supply,2026-06-30,J-0861,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0339,Metro Supply,2026-06-30,J-0861,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0339,Metro Supply,2026-06-30,J-0861,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0340,Metro Supply,2026-06-30,J-0862,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0340,Metro Supply,2026-06-30,J-0862,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0340,Metro Supply,2026-06-30,J-0862,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0340,Metro Supply,2026-06-30,J-0862,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0341,Metro Supply,2026-07-05,J-0864,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0341,Metro Supply,2026-07-05,J-0864,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0341,Metro Supply,2026-07-05,J-0864,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0341,Metro Supply,2026-07-05,J-0864,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0342,Metro Supply,2026-07-06,J-0871,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0342,Metro Supply,2026-07-06,J-0871,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0342,Metro Supply,2026-07-06,J-0871,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0342,Metro Supply,2026-07-06,J-0871,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0343,Metro Supply,2026-07-04,J-0872,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0343,Metro Supply,2026-07-04,J-0872,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0343,Metro Supply,2026-07-04,J-0872,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0343,Metro Supply,2026-07-04,J-0872,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0344,Metro Supply,2026-07-05,J-0873,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0344,Metro Supply,2026-07-05,J-0873,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0344,Metro Supply,2026-07-05,J-0873,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0344,Metro Supply,2026-07-05,J-0873,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0345,Summit Pipe & Valve,2026-07-08,J-0884,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0345,Summit Pipe & Valve,2026-07-08,J-0884,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0346,Summit Pipe & Valve,2026-07-08,J-0885,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0346,Summit Pipe & Valve,2026-07-08,J-0885,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0347,Summit Pipe & Valve,2026-07-08,J-0888,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0347,Summit Pipe & Valve,2026-07-08,J-0888,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0348,Summit Pipe & Valve,2026-07-10,J-0892,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0348,Summit Pipe & Valve,2026-07-10,J-0892,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0349,Metro Supply,2026-07-12,J-0894,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0349,Metro Supply,2026-07-12,J-0894,CU-TEE-075,3/4in copper tee,16,5.66,90.56
+B-0349,Metro Supply,2026-07-12,J-0894,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0349,Metro Supply,2026-07-12,J-0894,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0350,Metro Supply,2026-07-10,J-0895,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0350,Metro Supply,2026-07-10,J-0895,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0350,Metro Supply,2026-07-10,J-0895,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0350,Metro Supply,2026-07-10,J-0895,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0351,Summit Pipe & Valve,2026-07-10,J-0901,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0351,Summit Pipe & Valve,2026-07-10,J-0901,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0352,Metro Supply,2026-07-13,J-0904,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0352,Metro Supply,2026-07-13,J-0904,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0352,Metro Supply,2026-07-13,J-0904,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0352,Metro Supply,2026-07-13,J-0904,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0353,Summit Pipe & Valve,2026-07-12,J-0906,PEX-075-100,"3/4in PEX, 100ft coil",12,62.0,744.0
+B-0353,Summit Pipe & Valve,2026-07-12,J-0906,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,14.5,58.0
+B-0354,Metro Supply,2026-07-15,J-0908,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0354,Metro Supply,2026-07-15,J-0908,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0354,Metro Supply,2026-07-15,J-0908,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0354,Metro Supply,2026-07-15,J-0908,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0355,Metro Supply,2026-07-15,J-0915,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0355,Metro Supply,2026-07-15,J-0915,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0355,Metro Supply,2026-07-15,J-0915,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0355,Metro Supply,2026-07-15,J-0915,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0356,Metro Supply,2026-07-15,J-0917,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0356,Metro Supply,2026-07-15,J-0917,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0356,Metro Supply,2026-07-15,J-0917,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0356,Metro Supply,2026-07-15,J-0917,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0357,Summit Pipe & Valve,2026-07-16,J-0921,PEX-075-100,"3/4in PEX, 100ft coil",4,62.0,248.0
+B-0357,Summit Pipe & Valve,2026-07-16,J-0921,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,14.5,116.0
+B-0358,Metro Supply,2026-07-20,J-0925,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0358,Metro Supply,2026-07-20,J-0925,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0358,Metro Supply,2026-07-20,J-0925,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0358,Metro Supply,2026-07-20,J-0925,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0359,Metro Supply,2026-07-21,J-0933,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0359,Metro Supply,2026-07-21,J-0933,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0359,Metro Supply,2026-07-21,J-0933,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0359,Metro Supply,2026-07-21,J-0933,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0360,Summit Pipe & Valve,2026-07-20,J-0934,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0360,Summit Pipe & Valve,2026-07-20,J-0934,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0361,Metro Supply,2026-07-21,J-0937,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0361,Metro Supply,2026-07-21,J-0937,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0361,Metro Supply,2026-07-21,J-0937,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0361,Metro Supply,2026-07-21,J-0937,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0362,Metro Supply,2026-07-20,J-0943,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0362,Metro Supply,2026-07-20,J-0943,CU-TEE-075,3/4in copper tee,24,5.66,135.84
+B-0362,Metro Supply,2026-07-20,J-0943,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0362,Metro Supply,2026-07-20,J-0943,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0363,Metro Supply,2026-07-23,J-0945,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0363,Metro Supply,2026-07-23,J-0945,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0363,Metro Supply,2026-07-23,J-0945,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0363,Metro Supply,2026-07-23,J-0945,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0364,Summit Pipe & Valve,2026-07-25,J-0946,PEX-075-100,"3/4in PEX, 100ft coil",3,62.0,186.0
+B-0364,Summit Pipe & Valve,2026-07-25,J-0946,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0365,Metro Supply,2026-07-25,J-0947,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0365,Metro Supply,2026-07-25,J-0947,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0365,Metro Supply,2026-07-25,J-0947,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0365,Metro Supply,2026-07-25,J-0947,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0366,Metro Supply,2026-07-24,J-0951,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0366,Metro Supply,2026-07-24,J-0951,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0366,Metro Supply,2026-07-24,J-0951,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0366,Metro Supply,2026-07-24,J-0951,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0367,Metro Supply,2026-07-26,J-0952,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0367,Metro Supply,2026-07-26,J-0952,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0367,Metro Supply,2026-07-26,J-0952,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0367,Metro Supply,2026-07-26,J-0952,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0368,Metro Supply,2026-07-24,J-0953,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0368,Metro Supply,2026-07-24,J-0953,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0368,Metro Supply,2026-07-24,J-0953,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0368,Metro Supply,2026-07-24,J-0953,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0369,Summit Pipe & Valve,2026-07-27,J-0954,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0369,Summit Pipe & Valve,2026-07-27,J-0954,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,14.5,29.0
+B-0370,Summit Pipe & Valve,2026-07-25,J-0956,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0370,Summit Pipe & Valve,2026-07-25,J-0956,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,14.5,14.5
+B-0371,Metro Supply,2026-07-27,J-0958,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0371,Metro Supply,2026-07-27,J-0958,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0371,Metro Supply,2026-07-27,J-0958,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0371,Metro Supply,2026-07-27,J-0958,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0372,Summit Pipe & Valve,2026-07-27,J-0961,PEX-075-100,"3/4in PEX, 100ft coil",2,62.0,124.0
+B-0372,Summit Pipe & Valve,2026-07-27,J-0961,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0373,Summit Pipe & Valve,2026-07-30,J-0967,PEX-075-100,"3/4in PEX, 100ft coil",1,62.0,62.0
+B-0373,Summit Pipe & Valve,2026-07-30,J-0967,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,14.5,43.5
+B-0374,Summit Pipe & Valve,2026-08-01,J-0976,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0374,Summit Pipe & Valve,2026-08-01,J-0976,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0375,Summit Pipe & Valve,2026-08-03,J-0978,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0375,Summit Pipe & Valve,2026-08-03,J-0978,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0376,Summit Pipe & Valve,2026-08-01,J-0979,PEX-075-100,"3/4in PEX, 100ft coil",4,65.72,262.88
+B-0376,Summit Pipe & Valve,2026-08-01,J-0979,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,15.37,122.96
+B-0377,Metro Supply,2026-07-31,J-0980,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0377,Metro Supply,2026-07-31,J-0980,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0377,Metro Supply,2026-07-31,J-0980,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0377,Metro Supply,2026-07-31,J-0980,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0378,Summit Pipe & Valve,2026-08-02,J-0987,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0378,Summit Pipe & Valve,2026-08-02,J-0987,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0379,Metro Supply,2026-08-03,J-0989,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0379,Metro Supply,2026-08-03,J-0989,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0379,Metro Supply,2026-08-03,J-0989,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0379,Metro Supply,2026-08-03,J-0989,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0380,Summit Pipe & Valve,2026-08-03,J-0990,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0380,Summit Pipe & Valve,2026-08-03,J-0990,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0381,Metro Supply,2026-08-04,J-0995,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0381,Metro Supply,2026-08-04,J-0995,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0381,Metro Supply,2026-08-04,J-0995,CU-CPL-075,3/4in copper coupling,8,3.16,25.28
+B-0381,Metro Supply,2026-08-04,J-0995,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0382,Metro Supply,2026-08-08,J-0998,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0382,Metro Supply,2026-08-08,J-0998,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0382,Metro Supply,2026-08-08,J-0998,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0382,Metro Supply,2026-08-08,J-0998,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0383,Metro Supply,2026-08-07,J-0999,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0383,Metro Supply,2026-08-07,J-0999,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0383,Metro Supply,2026-08-07,J-0999,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0383,Metro Supply,2026-08-07,J-0999,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0384,Summit Pipe & Valve,2026-08-09,J-1000,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0384,Summit Pipe & Valve,2026-08-09,J-1000,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0385,Metro Supply,2026-08-09,J-1001,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0385,Metro Supply,2026-08-09,J-1001,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0385,Metro Supply,2026-08-09,J-1001,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0385,Metro Supply,2026-08-09,J-1001,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0386,Metro Supply,2026-08-07,J-1003,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0386,Metro Supply,2026-08-07,J-1003,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0386,Metro Supply,2026-08-07,J-1003,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0386,Metro Supply,2026-08-07,J-1003,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0387,Metro Supply,2026-08-08,J-1004,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0387,Metro Supply,2026-08-08,J-1004,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0387,Metro Supply,2026-08-08,J-1004,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0387,Metro Supply,2026-08-08,J-1004,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0388,Summit Pipe & Valve,2026-08-08,J-1007,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0388,Summit Pipe & Valve,2026-08-08,J-1007,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0389,Metro Supply,2026-08-08,J-1009,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0389,Metro Supply,2026-08-08,J-1009,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0389,Metro Supply,2026-08-08,J-1009,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0389,Metro Supply,2026-08-08,J-1009,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0390,Summit Pipe & Valve,2026-08-10,J-1013,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0390,Summit Pipe & Valve,2026-08-10,J-1013,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0391,Metro Supply,2026-08-11,J-1015,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0391,Metro Supply,2026-08-11,J-1015,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0391,Metro Supply,2026-08-11,J-1015,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0391,Metro Supply,2026-08-11,J-1015,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0392,Metro Supply,2026-08-11,J-1017,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0392,Metro Supply,2026-08-11,J-1017,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0392,Metro Supply,2026-08-11,J-1017,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0392,Metro Supply,2026-08-11,J-1017,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0393,Metro Supply,2026-08-14,J-1020,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0393,Metro Supply,2026-08-14,J-1020,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0393,Metro Supply,2026-08-14,J-1020,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0393,Metro Supply,2026-08-14,J-1020,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0394,Metro Supply,2026-08-15,J-1026,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0394,Metro Supply,2026-08-15,J-1026,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0394,Metro Supply,2026-08-15,J-1026,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0394,Metro Supply,2026-08-15,J-1026,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0395,Metro Supply,2026-08-16,J-1028,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0395,Metro Supply,2026-08-16,J-1028,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0395,Metro Supply,2026-08-16,J-1028,CU-CPL-075,3/4in copper coupling,16,3.16,50.56
+B-0395,Metro Supply,2026-08-16,J-1028,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0396,Summit Pipe & Valve,2026-08-18,J-1031,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0396,Summit Pipe & Valve,2026-08-18,J-1031,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0397,Metro Supply,2026-08-17,J-1040,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0397,Metro Supply,2026-08-17,J-1040,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0397,Metro Supply,2026-08-17,J-1040,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0397,Metro Supply,2026-08-17,J-1040,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0398,Metro Supply,2026-08-17,J-1041,CU-ELB-075,3/4in copper elbow,12,4.66,55.92
+B-0398,Metro Supply,2026-08-17,J-1041,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0398,Metro Supply,2026-08-17,J-1041,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0398,Metro Supply,2026-08-17,J-1041,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0399,Metro Supply,2026-08-18,J-1042,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0399,Metro Supply,2026-08-18,J-1042,CU-TEE-075,3/4in copper tee,24,5.66,135.84
+B-0399,Metro Supply,2026-08-18,J-1042,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0399,Metro Supply,2026-08-18,J-1042,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0400,Summit Pipe & Valve,2026-08-23,J-1045,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0400,Summit Pipe & Valve,2026-08-23,J-1045,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0401,Metro Supply,2026-08-21,J-1046,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0401,Metro Supply,2026-08-21,J-1046,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0401,Metro Supply,2026-08-21,J-1046,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0401,Metro Supply,2026-08-21,J-1046,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0402,Summit Pipe & Valve,2026-08-25,J-1051,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0402,Summit Pipe & Valve,2026-08-25,J-1051,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0403,Summit Pipe & Valve,2026-08-23,J-1055,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0403,Summit Pipe & Valve,2026-08-23,J-1055,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0404,Summit Pipe & Valve,2026-08-26,J-1058,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0404,Summit Pipe & Valve,2026-08-26,J-1058,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0405,Metro Supply,2026-08-25,J-1059,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0405,Metro Supply,2026-08-25,J-1059,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0405,Metro Supply,2026-08-25,J-1059,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0405,Metro Supply,2026-08-25,J-1059,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0406,Metro Supply,2026-08-25,J-1061,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0406,Metro Supply,2026-08-25,J-1061,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0406,Metro Supply,2026-08-25,J-1061,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0406,Metro Supply,2026-08-25,J-1061,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0407,Metro Supply,2026-08-29,J-1068,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0407,Metro Supply,2026-08-29,J-1068,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0407,Metro Supply,2026-08-29,J-1068,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0407,Metro Supply,2026-08-29,J-1068,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0408,Summit Pipe & Valve,2026-08-30,J-1070,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0408,Summit Pipe & Valve,2026-08-30,J-1070,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0409,Metro Supply,2026-08-31,J-1071,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0409,Metro Supply,2026-08-31,J-1071,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0409,Metro Supply,2026-08-31,J-1071,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0409,Metro Supply,2026-08-31,J-1071,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0410,Summit Pipe & Valve,2026-08-31,J-1072,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0410,Summit Pipe & Valve,2026-08-31,J-1072,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0411,Metro Supply,2026-08-29,J-1078,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0411,Metro Supply,2026-08-29,J-1078,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0411,Metro Supply,2026-08-29,J-1078,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0411,Metro Supply,2026-08-29,J-1078,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0412,Metro Supply,2026-09-01,J-1082,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0412,Metro Supply,2026-09-01,J-1082,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0412,Metro Supply,2026-09-01,J-1082,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0412,Metro Supply,2026-09-01,J-1082,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0413,Summit Pipe & Valve,2026-09-03,J-1084,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0413,Summit Pipe & Valve,2026-09-03,J-1084,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0414,Metro Supply,2026-09-02,J-1085,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0414,Metro Supply,2026-09-02,J-1085,CU-TEE-075,3/4in copper tee,16,5.66,90.56
+B-0414,Metro Supply,2026-09-02,J-1085,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0414,Metro Supply,2026-09-02,J-1085,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0415,Metro Supply,2026-09-02,J-1086,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0415,Metro Supply,2026-09-02,J-1086,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0415,Metro Supply,2026-09-02,J-1086,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0415,Metro Supply,2026-09-02,J-1086,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0416,Metro Supply,2026-09-04,J-1089,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0416,Metro Supply,2026-09-04,J-1089,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0416,Metro Supply,2026-09-04,J-1089,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0416,Metro Supply,2026-09-04,J-1089,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0417,Summit Pipe & Valve,2026-09-04,J-1091,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0417,Summit Pipe & Valve,2026-09-04,J-1091,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0418,Summit Pipe & Valve,2026-09-08,J-1100,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0418,Summit Pipe & Valve,2026-09-08,J-1100,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0419,Metro Supply,2026-09-06,J-1101,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0419,Metro Supply,2026-09-06,J-1101,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0419,Metro Supply,2026-09-06,J-1101,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0419,Metro Supply,2026-09-06,J-1101,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0420,Metro Supply,2026-09-09,J-1102,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0420,Metro Supply,2026-09-09,J-1102,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0420,Metro Supply,2026-09-09,J-1102,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0420,Metro Supply,2026-09-09,J-1102,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0421,Summit Pipe & Valve,2026-09-07,J-1103,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0421,Summit Pipe & Valve,2026-09-07,J-1103,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0422,Metro Supply,2026-09-07,J-1108,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0422,Metro Supply,2026-09-07,J-1108,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0422,Metro Supply,2026-09-07,J-1108,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0422,Metro Supply,2026-09-07,J-1108,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0423,Metro Supply,2026-09-08,J-1111,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0423,Metro Supply,2026-09-08,J-1111,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0423,Metro Supply,2026-09-08,J-1111,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0423,Metro Supply,2026-09-08,J-1111,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0424,Summit Pipe & Valve,2026-09-10,J-1114,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0424,Summit Pipe & Valve,2026-09-10,J-1114,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0425,Metro Supply,2026-09-12,J-1116,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0425,Metro Supply,2026-09-12,J-1116,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0425,Metro Supply,2026-09-12,J-1116,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0425,Metro Supply,2026-09-12,J-1116,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0426,Metro Supply,2026-09-11,J-1117,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0426,Metro Supply,2026-09-11,J-1117,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0426,Metro Supply,2026-09-11,J-1117,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0426,Metro Supply,2026-09-11,J-1117,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0427,Summit Pipe & Valve,2026-09-14,J-1119,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0427,Summit Pipe & Valve,2026-09-14,J-1119,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0428,Metro Supply,2026-09-12,J-1121,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0428,Metro Supply,2026-09-12,J-1121,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0428,Metro Supply,2026-09-12,J-1121,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0428,Metro Supply,2026-09-12,J-1121,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0429,Summit Pipe & Valve,2026-09-12,J-1126,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0429,Summit Pipe & Valve,2026-09-12,J-1126,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0430,Summit Pipe & Valve,2026-09-12,J-1127,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0430,Summit Pipe & Valve,2026-09-12,J-1127,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0431,Metro Supply,2026-09-14,J-1128,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0431,Metro Supply,2026-09-14,J-1128,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0431,Metro Supply,2026-09-14,J-1128,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0431,Metro Supply,2026-09-14,J-1128,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0432,Metro Supply,2026-09-15,J-1130,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0432,Metro Supply,2026-09-15,J-1130,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0432,Metro Supply,2026-09-15,J-1130,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0432,Metro Supply,2026-09-15,J-1130,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0433,Metro Supply,2026-09-16,J-1133,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0433,Metro Supply,2026-09-16,J-1133,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0433,Metro Supply,2026-09-16,J-1133,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0433,Metro Supply,2026-09-16,J-1133,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0434,Metro Supply,2026-09-15,J-1136,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0434,Metro Supply,2026-09-15,J-1136,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0434,Metro Supply,2026-09-15,J-1136,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0434,Metro Supply,2026-09-15,J-1136,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0435,Metro Supply,2026-09-15,J-1137,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0435,Metro Supply,2026-09-15,J-1137,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0435,Metro Supply,2026-09-15,J-1137,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0435,Metro Supply,2026-09-15,J-1137,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0436,Metro Supply,2026-09-20,J-1143,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0436,Metro Supply,2026-09-20,J-1143,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0436,Metro Supply,2026-09-20,J-1143,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0436,Metro Supply,2026-09-20,J-1143,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0437,Metro Supply,2026-09-20,J-1145,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0437,Metro Supply,2026-09-20,J-1145,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0437,Metro Supply,2026-09-20,J-1145,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0437,Metro Supply,2026-09-20,J-1145,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0438,Summit Pipe & Valve,2026-09-21,J-1149,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0438,Summit Pipe & Valve,2026-09-21,J-1149,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0439,Summit Pipe & Valve,2026-09-20,J-1154,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0439,Summit Pipe & Valve,2026-09-20,J-1154,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0440,Metro Supply,2026-09-21,J-1157,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0440,Metro Supply,2026-09-21,J-1157,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0440,Metro Supply,2026-09-21,J-1157,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0440,Metro Supply,2026-09-21,J-1157,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0441,Metro Supply,2026-09-24,J-1158,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0441,Metro Supply,2026-09-24,J-1158,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0441,Metro Supply,2026-09-24,J-1158,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0441,Metro Supply,2026-09-24,J-1158,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0442,Metro Supply,2026-09-22,J-1160,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0442,Metro Supply,2026-09-22,J-1160,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0442,Metro Supply,2026-09-22,J-1160,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0442,Metro Supply,2026-09-22,J-1160,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0443,Summit Pipe & Valve,2026-09-22,J-1162,PEX-075-100,"3/4in PEX, 100ft coil",8,65.72,525.76
+B-0443,Summit Pipe & Valve,2026-09-22,J-1162,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,15.37,61.48
+B-0444,Metro Supply,2026-09-27,J-1168,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0444,Metro Supply,2026-09-27,J-1168,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0444,Metro Supply,2026-09-27,J-1168,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0444,Metro Supply,2026-09-27,J-1168,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0445,Metro Supply,2026-09-28,J-1171,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0445,Metro Supply,2026-09-28,J-1171,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0445,Metro Supply,2026-09-28,J-1171,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0445,Metro Supply,2026-09-28,J-1171,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0446,Metro Supply,2026-09-28,J-1173,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0446,Metro Supply,2026-09-28,J-1173,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0446,Metro Supply,2026-09-28,J-1173,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0446,Metro Supply,2026-09-28,J-1173,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0447,Metro Supply,2026-09-29,J-1175,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0447,Metro Supply,2026-09-29,J-1175,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0447,Metro Supply,2026-09-29,J-1175,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0447,Metro Supply,2026-09-29,J-1175,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0448,Metro Supply,2026-09-28,J-1180,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0448,Metro Supply,2026-09-28,J-1180,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0448,Metro Supply,2026-09-28,J-1180,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0448,Metro Supply,2026-09-28,J-1180,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0449,Metro Supply,2026-09-30,J-1184,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0449,Metro Supply,2026-09-30,J-1184,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0449,Metro Supply,2026-09-30,J-1184,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0449,Metro Supply,2026-09-30,J-1184,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0450,Metro Supply,2026-09-30,J-1186,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0450,Metro Supply,2026-09-30,J-1186,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0450,Metro Supply,2026-09-30,J-1186,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0450,Metro Supply,2026-09-30,J-1186,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0451,Metro Supply,2026-10-02,J-1189,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0451,Metro Supply,2026-10-02,J-1189,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0451,Metro Supply,2026-10-02,J-1189,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0451,Metro Supply,2026-10-02,J-1189,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0452,Metro Supply,2026-10-02,J-1190,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0452,Metro Supply,2026-10-02,J-1190,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0452,Metro Supply,2026-10-02,J-1190,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0452,Metro Supply,2026-10-02,J-1190,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0453,Summit Pipe & Valve,2026-10-04,J-1193,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0453,Summit Pipe & Valve,2026-10-04,J-1193,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0454,Metro Supply,2026-10-03,J-1196,CU-ELB-075,3/4in copper elbow,20,4.66,93.2
+B-0454,Metro Supply,2026-10-03,J-1196,CU-TEE-075,3/4in copper tee,20,5.66,113.2
+B-0454,Metro Supply,2026-10-03,J-1196,CU-CPL-075,3/4in copper coupling,8,3.16,25.28
+B-0454,Metro Supply,2026-10-03,J-1196,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0455,Metro Supply,2026-10-05,J-1199,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0455,Metro Supply,2026-10-05,J-1199,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0455,Metro Supply,2026-10-05,J-1199,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0455,Metro Supply,2026-10-05,J-1199,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0456,Metro Supply,2026-10-04,J-1205,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0456,Metro Supply,2026-10-04,J-1205,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0456,Metro Supply,2026-10-04,J-1205,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0456,Metro Supply,2026-10-04,J-1205,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0457,Summit Pipe & Valve,2026-10-07,J-1206,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0457,Summit Pipe & Valve,2026-10-07,J-1206,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0458,Metro Supply,2026-10-07,J-1209,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0458,Metro Supply,2026-10-07,J-1209,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0458,Metro Supply,2026-10-07,J-1209,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0458,Metro Supply,2026-10-07,J-1209,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0459,Metro Supply,2026-10-07,J-1211,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0459,Metro Supply,2026-10-07,J-1211,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0459,Metro Supply,2026-10-07,J-1211,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0459,Metro Supply,2026-10-07,J-1211,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0460,Metro Supply,2026-10-05,J-1212,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0460,Metro Supply,2026-10-05,J-1212,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0460,Metro Supply,2026-10-05,J-1212,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0460,Metro Supply,2026-10-05,J-1212,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0461,Summit Pipe & Valve,2026-10-08,J-1213,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0461,Summit Pipe & Valve,2026-10-08,J-1213,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0462,Metro Supply,2026-10-11,J-1216,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0462,Metro Supply,2026-10-11,J-1216,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0462,Metro Supply,2026-10-11,J-1216,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0462,Metro Supply,2026-10-11,J-1216,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0463,Summit Pipe & Valve,2026-10-09,J-1219,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0463,Summit Pipe & Valve,2026-10-09,J-1219,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0464,Summit Pipe & Valve,2026-10-12,J-1236,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0464,Summit Pipe & Valve,2026-10-12,J-1236,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0465,Summit Pipe & Valve,2026-10-14,J-1238,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0465,Summit Pipe & Valve,2026-10-14,J-1238,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0466,Metro Supply,2026-10-17,J-1239,CU-ELB-075,3/4in copper elbow,20,4.66,93.2
+B-0466,Metro Supply,2026-10-17,J-1239,CU-TEE-075,3/4in copper tee,24,5.66,135.84
+B-0466,Metro Supply,2026-10-17,J-1239,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0466,Metro Supply,2026-10-17,J-1239,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0467,Metro Supply,2026-10-17,J-1243,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0467,Metro Supply,2026-10-17,J-1243,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0467,Metro Supply,2026-10-17,J-1243,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0467,Metro Supply,2026-10-17,J-1243,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0468,Metro Supply,2026-10-18,J-1246,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0468,Metro Supply,2026-10-18,J-1246,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0468,Metro Supply,2026-10-18,J-1246,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0468,Metro Supply,2026-10-18,J-1246,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0469,Summit Pipe & Valve,2026-10-18,J-1248,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0469,Summit Pipe & Valve,2026-10-18,J-1248,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0470,Metro Supply,2026-10-19,J-1250,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0470,Metro Supply,2026-10-19,J-1250,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0470,Metro Supply,2026-10-19,J-1250,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0470,Metro Supply,2026-10-19,J-1250,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0471,Summit Pipe & Valve,2026-10-17,J-1254,PEX-075-100,"3/4in PEX, 100ft coil",4,65.72,262.88
+B-0471,Summit Pipe & Valve,2026-10-17,J-1254,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,15.37,61.48
+B-0472,Metro Supply,2026-10-20,J-1257,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0472,Metro Supply,2026-10-20,J-1257,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0472,Metro Supply,2026-10-20,J-1257,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0472,Metro Supply,2026-10-20,J-1257,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0473,Summit Pipe & Valve,2026-10-20,J-1263,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0473,Summit Pipe & Valve,2026-10-20,J-1263,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0474,Summit Pipe & Valve,2026-10-24,J-1267,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0474,Summit Pipe & Valve,2026-10-24,J-1267,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0475,Metro Supply,2026-10-24,J-1274,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0475,Metro Supply,2026-10-24,J-1274,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0475,Metro Supply,2026-10-24,J-1274,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0475,Metro Supply,2026-10-24,J-1274,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0476,Metro Supply,2026-10-25,J-1277,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0476,Metro Supply,2026-10-25,J-1277,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0476,Metro Supply,2026-10-25,J-1277,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0476,Metro Supply,2026-10-25,J-1277,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0477,Metro Supply,2026-10-26,J-1280,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0477,Metro Supply,2026-10-26,J-1280,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0477,Metro Supply,2026-10-26,J-1280,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0477,Metro Supply,2026-10-26,J-1280,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0478,Summit Pipe & Valve,2026-10-27,J-1284,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0478,Summit Pipe & Valve,2026-10-27,J-1284,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0479,Metro Supply,2026-10-28,J-1286,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0479,Metro Supply,2026-10-28,J-1286,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0479,Metro Supply,2026-10-28,J-1286,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0479,Metro Supply,2026-10-28,J-1286,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0480,Summit Pipe & Valve,2026-10-29,J-1288,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0480,Summit Pipe & Valve,2026-10-29,J-1288,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0481,Metro Supply,2026-11-01,J-1289,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0481,Metro Supply,2026-11-01,J-1289,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0481,Metro Supply,2026-11-01,J-1289,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0481,Metro Supply,2026-11-01,J-1289,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0482,Metro Supply,2026-11-01,J-1290,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0482,Metro Supply,2026-11-01,J-1290,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0482,Metro Supply,2026-11-01,J-1290,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0482,Metro Supply,2026-11-01,J-1290,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0483,Summit Pipe & Valve,2026-10-30,J-1293,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0483,Summit Pipe & Valve,2026-10-30,J-1293,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0484,Metro Supply,2026-11-01,J-1296,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0484,Metro Supply,2026-11-01,J-1296,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0484,Metro Supply,2026-11-01,J-1296,CU-CPL-075,3/4in copper coupling,16,3.16,50.56
+B-0484,Metro Supply,2026-11-01,J-1296,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0485,Summit Pipe & Valve,2026-11-01,J-1299,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0485,Summit Pipe & Valve,2026-11-01,J-1299,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0486,Summit Pipe & Valve,2026-10-30,J-1300,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0486,Summit Pipe & Valve,2026-10-30,J-1300,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",2,15.37,30.74
+B-0487,Metro Supply,2026-11-04,J-1311,CU-ELB-075,3/4in copper elbow,2,4.66,9.32
+B-0487,Metro Supply,2026-11-04,J-1311,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0487,Metro Supply,2026-11-04,J-1311,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0487,Metro Supply,2026-11-04,J-1311,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0488,Metro Supply,2026-11-04,J-1313,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0488,Metro Supply,2026-11-04,J-1313,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0488,Metro Supply,2026-11-04,J-1313,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0488,Metro Supply,2026-11-04,J-1313,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0489,Summit Pipe & Valve,2026-11-03,J-1318,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0489,Summit Pipe & Valve,2026-11-03,J-1318,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0490,Metro Supply,2026-11-05,J-1319,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0490,Metro Supply,2026-11-05,J-1319,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0490,Metro Supply,2026-11-05,J-1319,CU-CPL-075,3/4in copper coupling,6,3.16,18.96
+B-0490,Metro Supply,2026-11-05,J-1319,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0491,Metro Supply,2026-11-08,J-1321,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0491,Metro Supply,2026-11-08,J-1321,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0491,Metro Supply,2026-11-08,J-1321,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0491,Metro Supply,2026-11-08,J-1321,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0492,Metro Supply,2026-11-06,J-1323,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0492,Metro Supply,2026-11-06,J-1323,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0492,Metro Supply,2026-11-06,J-1323,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0492,Metro Supply,2026-11-06,J-1323,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0493,Summit Pipe & Valve,2026-11-08,J-1326,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0493,Summit Pipe & Valve,2026-11-08,J-1326,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0494,Metro Supply,2026-11-06,J-1327,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0494,Metro Supply,2026-11-06,J-1327,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0494,Metro Supply,2026-11-06,J-1327,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0494,Metro Supply,2026-11-06,J-1327,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0495,Metro Supply,2026-11-07,J-1329,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0495,Metro Supply,2026-11-07,J-1329,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0495,Metro Supply,2026-11-07,J-1329,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0495,Metro Supply,2026-11-07,J-1329,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0496,Metro Supply,2026-11-06,J-1330,CU-ELB-075,3/4in copper elbow,20,4.66,93.2
+B-0496,Metro Supply,2026-11-06,J-1330,CU-TEE-075,3/4in copper tee,16,5.66,90.56
+B-0496,Metro Supply,2026-11-06,J-1330,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0496,Metro Supply,2026-11-06,J-1330,CU-PIPE-10,"3/4in type L copper pipe, 10ft",4,42.74,170.96
+B-0497,Metro Supply,2026-11-08,J-1332,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0497,Metro Supply,2026-11-08,J-1332,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0497,Metro Supply,2026-11-08,J-1332,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0497,Metro Supply,2026-11-08,J-1332,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88
+B-0498,Summit Pipe & Valve,2026-11-09,J-1337,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0498,Summit Pipe & Valve,2026-11-09,J-1337,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0499,Summit Pipe & Valve,2026-11-09,J-1344,PEX-075-100,"3/4in PEX, 100ft coil",12,65.72,788.64
+B-0499,Summit Pipe & Valve,2026-11-09,J-1344,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",12,15.37,184.44
+B-0500,Summit Pipe & Valve,2026-11-12,J-1348,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0500,Summit Pipe & Valve,2026-11-12,J-1348,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0501,Metro Supply,2026-11-14,J-1354,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0501,Metro Supply,2026-11-14,J-1354,CU-TEE-075,3/4in copper tee,5,5.66,28.3
+B-0501,Metro Supply,2026-11-14,J-1354,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0501,Metro Supply,2026-11-14,J-1354,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0502,Metro Supply,2026-11-15,J-1356,CU-ELB-075,3/4in copper elbow,24,4.66,111.84
+B-0502,Metro Supply,2026-11-15,J-1356,CU-TEE-075,3/4in copper tee,8,5.66,45.28
+B-0502,Metro Supply,2026-11-15,J-1356,CU-CPL-075,3/4in copper coupling,24,3.16,75.84
+B-0502,Metro Supply,2026-11-15,J-1356,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0503,Metro Supply,2026-11-14,J-1360,CU-ELB-075,3/4in copper elbow,16,4.66,74.56
+B-0503,Metro Supply,2026-11-14,J-1360,CU-TEE-075,3/4in copper tee,16,5.66,90.56
+B-0503,Metro Supply,2026-11-14,J-1360,CU-CPL-075,3/4in copper coupling,20,3.16,63.2
+B-0503,Metro Supply,2026-11-14,J-1360,CU-PIPE-10,"3/4in type L copper pipe, 10ft",8,42.74,341.92
+B-0504,Metro Supply,2026-11-15,J-1362,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0504,Metro Supply,2026-11-15,J-1362,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0504,Metro Supply,2026-11-15,J-1362,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0504,Metro Supply,2026-11-15,J-1362,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0505,Summit Pipe & Valve,2026-11-16,J-1368,PEX-075-100,"3/4in PEX, 100ft coil",8,65.72,525.76
+B-0505,Summit Pipe & Valve,2026-11-16,J-1368,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,15.37,61.48
+B-0506,Summit Pipe & Valve,2026-11-14,J-1369,PEX-075-100,"3/4in PEX, 100ft coil",8,65.72,525.76
+B-0506,Summit Pipe & Valve,2026-11-14,J-1369,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",4,15.37,61.48
+B-0507,Metro Supply,2026-11-15,J-1373,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0507,Metro Supply,2026-11-15,J-1373,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0507,Metro Supply,2026-11-15,J-1373,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0507,Metro Supply,2026-11-15,J-1373,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0508,Metro Supply,2026-11-15,J-1374,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0508,Metro Supply,2026-11-15,J-1374,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0508,Metro Supply,2026-11-15,J-1374,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0508,Metro Supply,2026-11-15,J-1374,CU-PIPE-10,"3/4in type L copper pipe, 10ft",1,42.74,42.74
+B-0509,Summit Pipe & Valve,2026-11-16,J-1382,PEX-075-100,"3/4in PEX, 100ft coil",12,65.72,788.64
+B-0509,Summit Pipe & Valve,2026-11-16,J-1382,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",8,15.37,122.96
+B-0510,Summit Pipe & Valve,2026-11-19,J-1384,PEX-075-100,"3/4in PEX, 100ft coil",3,65.72,197.16
+B-0510,Summit Pipe & Valve,2026-11-19,J-1384,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",1,15.37,15.37
+B-0511,Metro Supply,2026-11-19,J-1386,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0511,Metro Supply,2026-11-19,J-1386,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0511,Metro Supply,2026-11-19,J-1386,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0511,Metro Supply,2026-11-19,J-1386,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0512,Metro Supply,2026-11-19,J-1388,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0512,Metro Supply,2026-11-19,J-1388,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0512,Metro Supply,2026-11-19,J-1388,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0512,Metro Supply,2026-11-19,J-1388,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0513,Summit Pipe & Valve,2026-11-21,J-1390,PEX-075-100,"3/4in PEX, 100ft coil",2,65.72,131.44
+B-0513,Summit Pipe & Valve,2026-11-21,J-1390,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0514,Metro Supply,2026-11-20,J-1393,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0514,Metro Supply,2026-11-20,J-1393,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0514,Metro Supply,2026-11-20,J-1393,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0514,Metro Supply,2026-11-20,J-1393,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0515,Metro Supply,2026-11-23,J-1402,CU-ELB-075,3/4in copper elbow,5,4.66,23.3
+B-0515,Metro Supply,2026-11-23,J-1402,CU-TEE-075,3/4in copper tee,3,5.66,16.98
+B-0515,Metro Supply,2026-11-23,J-1402,CU-CPL-075,3/4in copper coupling,3,3.16,9.48
+B-0515,Metro Supply,2026-11-23,J-1402,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0516,Metro Supply,2026-11-23,J-1404,CU-ELB-075,3/4in copper elbow,6,4.66,27.96
+B-0516,Metro Supply,2026-11-23,J-1404,CU-TEE-075,3/4in copper tee,2,5.66,11.32
+B-0516,Metro Supply,2026-11-23,J-1404,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0516,Metro Supply,2026-11-23,J-1404,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0517,Metro Supply,2026-11-23,J-1405,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0517,Metro Supply,2026-11-23,J-1405,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0517,Metro Supply,2026-11-23,J-1405,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0517,Metro Supply,2026-11-23,J-1405,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0518,Summit Pipe & Valve,2026-11-26,J-1410,PEX-075-100,"3/4in PEX, 100ft coil",1,65.72,65.72
+B-0518,Summit Pipe & Valve,2026-11-26,J-1410,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",3,15.37,46.11
+B-0519,Metro Supply,2026-11-26,J-1413,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0519,Metro Supply,2026-11-26,J-1413,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0519,Metro Supply,2026-11-26,J-1413,CU-CPL-075,3/4in copper coupling,5,3.16,15.8
+B-0519,Metro Supply,2026-11-26,J-1413,CU-PIPE-10,"3/4in type L copper pipe, 10ft",3,42.74,128.22
+B-0520,Metro Supply,2026-11-26,J-1414,CU-ELB-075,3/4in copper elbow,4,4.66,18.64
+B-0520,Metro Supply,2026-11-26,J-1414,CU-TEE-075,3/4in copper tee,6,5.66,33.96
+B-0520,Metro Supply,2026-11-26,J-1414,CU-CPL-075,3/4in copper coupling,2,3.16,6.32
+B-0520,Metro Supply,2026-11-26,J-1414,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0521,Metro Supply,2026-11-26,J-1415,CU-ELB-075,3/4in copper elbow,3,4.66,13.98
+B-0521,Metro Supply,2026-11-26,J-1415,CU-TEE-075,3/4in copper tee,4,5.66,22.64
+B-0521,Metro Supply,2026-11-26,J-1415,CU-CPL-075,3/4in copper coupling,4,3.16,12.64
+B-0521,Metro Supply,2026-11-26,J-1415,CU-PIPE-10,"3/4in type L copper pipe, 10ft",2,42.74,85.48
+B-0522,Metro Supply,2026-11-28,J-1418,CU-ELB-075,3/4in copper elbow,8,4.66,37.28
+B-0522,Metro Supply,2026-11-28,J-1418,CU-TEE-075,3/4in copper tee,12,5.66,67.92
+B-0522,Metro Supply,2026-11-28,J-1418,CU-CPL-075,3/4in copper coupling,12,3.16,37.92
+B-0522,Metro Supply,2026-11-28,J-1418,CU-PIPE-10,"3/4in type L copper pipe, 10ft",12,42.74,512.88

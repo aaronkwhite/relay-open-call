@@ -1,0 +1,13 @@
+month,gross_card_sales,fees,effective_rate,new_fee_lines
+2025-12,59406.23,1544.56,0.026,
+2026-01,76587.78,1991.26,0.026,
+2026-02,93503.9,2431.1,0.026,
+2026-03,64515.85,1677.39,0.026,
+2026-04,44434.26,1155.28,0.026,
+2026-05,45064.09,1171.67,0.026,
+2026-06,54578.29,1691.93,0.031,network access fee 0.35%; platform fee; PCI fee
+2026-07,52732.75,1634.73,0.031,network access fee 0.35%; platform fee; PCI fee
+2026-08,46259.95,1434.03,0.031,network access fee 0.35%; platform fee; PCI fee
+2026-09,59411.42,1841.77,0.031,network access fee 0.35%; platform fee; PCI fee
+2026-10,49055.31,1520.72,0.031,network access fee 0.35%; platform fee; PCI fee
+2026-11,57677.06,1788.0,0.031,network access fee 0.35%; platform fee; PCI fee

@@ -1,0 +1,706 @@
+//! Leak detectors. Plain rules over the records, so every finding has exact
+//! math behind it. No model decides whether a leak exists.
+
+use crate::data::Records;
+use crate::model::*;
+use chrono::{Datelike, Duration, NaiveDate};
+use std::collections::{BTreeMap, HashMap};
+
+/// Sources the owner has connected beyond what the bank already sees.
+#[derive(Debug, Clone, Default)]
+pub struct Connected {
+    pub processor: bool,
+}
+
+pub fn scan(r: &Records, c: &Connected) -> Vec<Leak> {
+    let mut leaks: Vec<Leak> = [
+        supplier_creep(r),
+        card_rate(r, c),
+        overdue(r),
+        stale_pricing(r),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    leaks.extend(recurring(r));
+    leaks.sort_by(|a, b| {
+        // Confirmed first, then by dollars.
+        (b.confidence == Confidence::Confirmed)
+            .cmp(&(a.confidence == Confidence::Confirmed))
+            .then(b.weight().total_cmp(&a.weight()))
+    });
+    leaks
+}
+
+fn month(d: NaiveDate) -> String {
+    format!("{}-{:02}", d.year(), d.month())
+}
+
+fn months_between(a: NaiveDate, b: NaiveDate) -> f64 {
+    ((b - a).num_days() as f64 / 30.44).max(1.0)
+}
+
+// ---------------------------------------------------------------- supplier
+
+/// Billed unit price vs the quoted unit price the job was priced from,
+/// after the quote expired. Fixed-price jobs absorb the difference.
+pub fn supplier_creep(r: &Records) -> Option<Leak> {
+    let quotes: HashMap<(&str, &str, &str), &crate::data::QuoteLine> = r
+        .quotes
+        .iter()
+        .map(|q| ((q.vendor.as_str(), q.sku.as_str(), q.quote_id.as_str()), q))
+        .collect();
+
+    struct Hit<'a> {
+        vendor: &'a str,
+        sku: &'a str,
+        desc: &'a str,
+        quoted: f64,
+        billed: f64,
+        qty: f64,
+        date: NaiveDate,
+        job: &'a str,
+        valid_until: NaiveDate,
+        quote_id: &'a str,
+    }
+    let mut hits = vec![];
+    for b in &r.bills {
+        let Some(job) = r.job(&b.job_id) else { continue };
+        let Some(q) = quotes.get(&(b.vendor.as_str(), b.sku.as_str(), job.quote_id.as_str())) else {
+            continue;
+        };
+        if b.bill_date > q.valid_until && b.unit_price > q.unit_price * 1.01 {
+            hits.push(Hit {
+                vendor: &b.vendor,
+                sku: &b.sku,
+                desc: &b.description,
+                quoted: q.unit_price,
+                billed: b.unit_price,
+                qty: b.qty,
+                date: b.bill_date,
+                job: &b.job_id,
+                valid_until: q.valid_until,
+                quote_id: &q.quote_id,
+            });
+        }
+    }
+    if hits.is_empty() {
+        return None;
+    }
+    // Report the vendor with the most overcharge.
+    let mut by_vendor: HashMap<&str, f64> = HashMap::new();
+    for h in &hits {
+        *by_vendor.entry(h.vendor).or_default() += (h.billed - h.quoted) * h.qty;
+    }
+    let (vendor, total) = by_vendor.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let hits: Vec<_> = hits.into_iter().filter(|h| h.vendor == vendor).collect();
+    let first = hits.iter().map(|h| h.date).min()?;
+    let span = months_between(first, r.business.as_of);
+    let per_month = total / span;
+    let annual = per_month * 12.0;
+    let jobs: std::collections::BTreeSet<&str> = hits.iter().map(|h| h.job).collect();
+    let avg_pct = hits.iter().map(|h| h.billed / h.quoted - 1.0).sum::<f64>() / hits.len() as f64;
+    let q = &hits[0];
+
+    // One evidence row per SKU.
+    let mut per_sku: BTreeMap<&str, (&str, f64, f64, f64, f64)> = BTreeMap::new();
+    for h in &hits {
+        let e = per_sku.entry(h.sku).or_insert((h.desc, h.quoted, h.billed, 0.0, 0.0));
+        e.2 = h.billed;
+        e.3 += h.qty;
+        e.4 += (h.billed - h.quoted) * h.qty;
+    }
+    let sku_rows = per_sku
+        .iter()
+        .map(|(sku, (desc, quoted, billed, qty, over))| {
+            vec![
+                sku.to_string(),
+                desc.to_string(),
+                money(*quoted),
+                money(*billed),
+                pct(billed / quoted - 1.0),
+                format!("{qty:.0}"),
+                money(*over),
+            ]
+        })
+        .collect();
+    let mut recent: Vec<&Hit> = hits.iter().collect();
+    recent.sort_by_key(|h| std::cmp::Reverse(h.date));
+    let shown = 6.min(recent.len());
+    let line_rows = recent[..shown]
+        .iter()
+        .map(|h| {
+            vec![
+                h.date.to_string(),
+                h.job.to_string(),
+                h.sku.to_string(),
+                format!("{:.0} x {}", h.qty, money(h.billed)),
+                format!("quoted {}", money(h.quoted)),
+                money((h.billed - h.quoted) * h.qty),
+            ]
+        })
+        .collect();
+
+    Some(Leak {
+        id: "supplier-creep".into(),
+        kind: Kind::SupplierCreep,
+        title: format!("{vendor} is billing above its quote"),
+        headline: format!(
+            "{vendor} has billed {} above quote {} since {}, across {} jobs.",
+            pct(avg_pct),
+            q.quote_id,
+            first.format("%B"),
+            jobs.len()
+        ),
+        annual,
+        outstanding: None,
+        confidence: Confidence::Confirmed,
+        confidence_reason: format!(
+            "Every line matches a signed quote ({}) and a paid bill. The difference is arithmetic.",
+            q.quote_id
+        ),
+        logic: vec![
+            format!("Matched {} bill lines to the quote each job was priced from.", r.bills.len()),
+            format!("Kept lines billed after the quote expired on {}.", q.valid_until),
+            "Flagged lines where the billed unit price is more than 1% above the quoted price.".into(),
+            "Ignored vendors that sent a new quote before raising prices.".into(),
+        ],
+        evidence: vec![
+            Evidence {
+                title: "Quoted vs billed, by item".into(),
+                headers: ["SKU", "Item", "Quoted", "Billed", "Change", "Qty", "Overcharge"]
+                    .map(String::from)
+                    .to_vec(),
+                rows: sku_rows,
+                more: 0,
+            },
+            Evidence {
+                title: "Most recent bill lines".into(),
+                headers: ["Date", "Job", "SKU", "Billed", "Basis", "Overcharge"].map(String::from).to_vec(),
+                rows: line_rows,
+                more: hits.len() - shown,
+            },
+        ],
+        math: vec![
+            ("Overcharged so far".into(), money(total)),
+            ("Since".into(), first.format("%b %-d, %Y").to_string()),
+            ("Per month".into(), money(per_month)),
+            ("Per year if nothing changes".into(), money(annual)),
+        ],
+        next_steps: vec![
+            format!("Send {vendor} a note asking them to honor quote {} or issue a new one.", q.quote_id),
+            format!("Ask for a credit of {} for lines already billed.", money(total)),
+            "Flag the next bill from them for review before it's paid.".into(),
+        ],
+        fix: Fix::SupplierNote,
+        connect_to_confirm: None,
+        draft_facts: vec![
+            ("vendor".into(), vendor.to_string()),
+            ("quote_id".into(), q.quote_id.to_string()),
+            ("quote_valid_until".into(), q.valid_until.to_string()),
+            ("average_increase".into(), pct(avg_pct)),
+            ("overcharge_total".into(), money(total)),
+            ("jobs_affected".into(), jobs.len().to_string()),
+            ("first_overcharge".into(), first.to_string()),
+        ],
+    })
+}
+
+// ---------------------------------------------------------------- card fees
+
+struct MonthRate {
+    month: String,
+    gross: f64,
+    fees: f64,
+}
+
+/// Effective card rate, month over month. Without the processor connected we
+/// estimate it from card-paid invoices against the net deposits that landed.
+pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
+    let months: Vec<MonthRate> = if c.processor && !r.processor.is_empty() {
+        r.processor
+            .iter()
+            .map(|p| MonthRate { month: p.month.clone(), gross: p.gross_card_sales, fees: p.fees })
+            .collect()
+    } else {
+        // Card payments by day, matched to the settlement deposit the next day.
+        let mut paid: HashMap<NaiveDate, f64> = HashMap::new();
+        for i in r.invoices.iter().filter(|i| i.method == "card") {
+            if let Some(p) = i.paid {
+                *paid.entry(p).or_default() += i.amount;
+            }
+        }
+        let mut by_month: BTreeMap<String, (f64, f64)> = BTreeMap::new();
+        for t in r.transactions.iter().filter(|t| t.category == "card_deposit") {
+            let day = t.date - Duration::days(1);
+            if let Some(g) = paid.get(&day) {
+                let e = by_month.entry(month(day)).or_default();
+                e.0 += g;
+                e.1 += t.amount;
+            }
+        }
+        by_month
+            .into_iter()
+            .map(|(m, (g, net))| MonthRate { month: m, gross: g, fees: g - net })
+            .collect()
+    };
+    if months.len() < 6 {
+        return None;
+    }
+    let rate = |m: &MonthRate| m.fees / m.gross;
+    let early = &months[..months.len() / 2];
+    let late = &months[months.len() - 3..];
+    let base = early.iter().map(rate).sum::<f64>() / early.len() as f64;
+    let now = late.iter().map(rate).sum::<f64>() / late.len() as f64;
+    let delta = now - base;
+    if delta < 0.0025 {
+        return None;
+    }
+    let monthly_gross = late.iter().map(|m| m.gross).sum::<f64>() / late.len() as f64;
+    let annual = delta * monthly_gross * 12.0;
+    let jump = months.windows(2).find(|w| rate(&w[1]) - rate(&w[0]) > 0.0025).map(|w| w[1].month.clone());
+    let since = jump.clone().unwrap_or_else(|| late[0].month.clone());
+    let confirmed = c.processor && !r.processor.is_empty();
+    let new_lines = r
+        .processor
+        .iter()
+        .find(|p| !p.new_fee_lines.is_empty())
+        .map(|p| p.new_fee_lines.clone())
+        .unwrap_or_default();
+
+    let rows = months
+        .iter()
+        .map(|m| {
+            let bar = "█".repeat(((rate(m) - 0.02) * 1000.0).max(0.0).round() as usize);
+            vec![m.month.clone(), money(m.gross), money(m.fees), pct(rate(m)), bar]
+        })
+        .collect();
+
+    let mut logic = vec![];
+    if confirmed {
+        logic.push("Read monthly processor statements: gross card sales and total fees.".into());
+    } else {
+        logic.push("Matched card-paid invoices to the settlement deposit that landed the next day.".into());
+        logic.push("Fees = invoice total minus deposit. Rate = fees / invoice total.".into());
+    }
+    logic.push(format!("Compared the first half of the year ({}) with the last 3 months ({}).", pct(base), pct(now)));
+    logic.push("Flagged because the rate rose more than 0.25 points.".into());
+
+    Some(Leak {
+        id: "card-rate".into(),
+        kind: Kind::CardRate,
+        title: "Your card processing rate went up".into(),
+        headline: format!("Your effective card rate rose from {} to {} starting {since}.", pct(base), pct(now)),
+        annual,
+        outstanding: None,
+        confidence: if confirmed { Confidence::Confirmed } else { Confidence::WorthALook },
+        confidence_reason: if confirmed {
+            format!("Confirmed from processor statements. New fee lines from {since}: {new_lines}.")
+        } else {
+            "Estimated from deposits. Refunds or timing could shift it slightly. Connect your processor to confirm the exact rate and see which fees changed.".into()
+        },
+        logic,
+        evidence: vec![Evidence {
+            title: if confirmed { "Effective rate by month (processor statements)".into() } else { "Effective rate by month (estimated from deposits)".into() },
+            headers: ["Month", "Card sales", "Fees", "Rate", ""].map(String::from).to_vec(),
+            rows,
+            more: 0,
+        }],
+        math: vec![
+            ("Rate before".into(), pct(base)),
+            ("Rate now".into(), pct(now)),
+            ("Card sales per month".into(), money(monthly_gross)),
+            ("Extra fees per year".into(), money(annual)),
+        ],
+        next_steps: if confirmed {
+            vec![
+                "Ask your processor to remove the new fee lines or return you to your old rate.".into(),
+                "If they won't, compare two processors priced for your card mix.".into(),
+            ]
+        } else {
+            vec!["Connect your processor (read-only) to confirm the rate and see which fees changed.".into()]
+        },
+        fix: Fix::ProcessorReview,
+        connect_to_confirm: if confirmed { None } else { Some("processor".into()) },
+        draft_facts: vec![
+            ("rate_before".into(), pct(base)),
+            ("rate_now".into(), pct(now)),
+            ("since".into(), since),
+            ("extra_per_year".into(), money(annual)),
+            ("new_fee_lines".into(), if confirmed { new_lines } else { "unknown until processor is connected".into() }),
+        ],
+    })
+}
+
+// ---------------------------------------------------------------- overdue
+
+pub fn overdue(r: &Records) -> Option<Leak> {
+    let as_of = r.business.as_of;
+    let mut late: Vec<_> = r
+        .invoices
+        .iter()
+        .filter(|i| i.paid.is_none() && (as_of - i.due).num_days() >= 30)
+        .collect();
+    if late.is_empty() {
+        return None;
+    }
+    late.sort_by_key(|i| i.due);
+    let total: f64 = late.iter().map(|i| i.amount).sum();
+    let watching = r
+        .invoices
+        .iter()
+        .filter(|i| i.paid.is_none() && (as_of - i.due).num_days() < 30)
+        .count();
+    let rows = late
+        .iter()
+        .map(|i| {
+            vec![
+                i.invoice_id.clone(),
+                i.customer.clone(),
+                i.issued.to_string(),
+                i.due.to_string(),
+                format!("{} days", (as_of - i.due).num_days()),
+                money(i.amount),
+            ]
+        })
+        .collect();
+    let oldest = (as_of - late[0].due).num_days();
+    Some(Leak {
+        id: "overdue".into(),
+        kind: Kind::Overdue,
+        title: format!("{} invoices are more than 30 days late", late.len()),
+        headline: format!("{} is tied up in {} invoices, the oldest {oldest} days past due.", money(total), late.len()),
+        annual: 0.0,
+        outstanding: Some(total),
+        confidence: Confidence::Confirmed,
+        confidence_reason: "Each invoice was sent and no matching payment has arrived in the account.".into(),
+        logic: vec![
+            "Matched every invoice to incoming payments by amount and customer.".into(),
+            "Kept invoices still unpaid 30 or more days after their due date.".into(),
+            format!("Left {watching} newer unpaid invoices alone. They're not late enough to chase yet."),
+        ],
+        evidence: vec![Evidence {
+            title: "Unpaid more than 30 days".into(),
+            headers: ["Invoice", "Customer", "Sent", "Due", "Late", "Amount"].map(String::from).to_vec(),
+            rows,
+            more: 0,
+        }],
+        math: vec![
+            ("Invoices".into(), late.len().to_string()),
+            ("Outstanding".into(), money(total)),
+            ("Oldest".into(), format!("{oldest} days past due")),
+        ],
+        next_steps: vec![
+            "Send each customer a friendly reminder with the invoice and a pay link.".into(),
+            "Follow up in 7 days on any that stay unpaid.".into(),
+        ],
+        fix: Fix::PaymentReminders,
+        connect_to_confirm: None,
+        draft_facts: late
+            .iter()
+            .map(|i| (i.customer.clone(), format!("{} {} due {}", i.invoice_id, money(i.amount), i.due)))
+            .collect(),
+    })
+}
+
+// ---------------------------------------------------------------- pricing
+
+/// A fee that hasn't moved while the cost of delivering it has.
+pub fn stale_pricing(r: &Records) -> Option<Leak> {
+    let last = r.fee_history.iter().filter(|f| f.fee_name == "service_call").max_by_key(|f| f.effective_date)?;
+    let months_since = months_between(last.effective_date, r.business.as_of);
+    if months_since < 18.0 {
+        return None;
+    }
+    let service: Vec<_> = r.jobs.iter().filter(|j| j.kind == "service").collect();
+    let start = r.jobs.iter().map(|j| j.date).min()?;
+    let end = r.business.as_of;
+    let cost = |j: &&crate::data::Job| (j.labor_cost + j.materials_cost) / j.labor_hours.max(0.5);
+    let window = |from: NaiveDate, to: NaiveDate| {
+        let v: Vec<f64> = service.iter().filter(|j| j.date >= from && j.date < to).map(cost).collect();
+        v.iter().sum::<f64>() / v.len().max(1) as f64
+    };
+    let before = window(start, start + Duration::days(91));
+    let after = window(end - Duration::days(91), end);
+    let rise = after / before - 1.0;
+    if rise < 0.05 {
+        return None;
+    }
+    let fee_jobs = r.jobs.iter().filter(|j| j.service_fee > 0.0).count() as f64;
+    let suggested = ((last.amount * (1.0 + rise)) / 5.0).round() * 5.0;
+    let annual = (suggested - last.amount) * fee_jobs;
+    Some(Leak {
+        id: "service-fee".into(),
+        kind: Kind::StalePricing,
+        title: "Your service call fee hasn't kept up with costs".into(),
+        headline: format!(
+            "Your {} service call fee hasn't changed in {:.0} months. Cost per service hour is up {}.",
+            money(last.amount),
+            months_since,
+            pct(rise)
+        ),
+        annual,
+        outstanding: None,
+        confidence: Confidence::WorthALook,
+        confidence_reason: "The cost increase is measured from your own jobs, but raising a price is a judgment call. Some customers may push back, and there's no local benchmark yet.".into(),
+        logic: vec![
+            format!("Found the last service call fee change: {} on {}.", money(last.amount), last.effective_date),
+            "Measured labor and materials cost per hour on service calls.".into(),
+            format!("Compared the first 3 months of the year ({}/hr) with the last 3 ({}/hr).", money(before), money(after)),
+            format!("Suggested fee keeps the same margin: {} rounded to the nearest $5.", money(suggested)),
+        ],
+        evidence: vec![Evidence {
+            title: "Service call cost per hour".into(),
+            headers: ["Period", "Service calls", "Cost per hour"].map(String::from).to_vec(),
+            rows: vec![
+                vec![
+                    format!("{} to {}", start, start + Duration::days(90)),
+                    service.iter().filter(|j| j.date < start + Duration::days(91)).count().to_string(),
+                    money(before),
+                ],
+                vec![
+                    format!("{} to {}", end - Duration::days(91), end - Duration::days(1)),
+                    service.iter().filter(|j| j.date >= end - Duration::days(91)).count().to_string(),
+                    money(after),
+                ],
+            ],
+            more: 0,
+        }],
+        math: vec![
+            ("Current fee".into(), money(last.amount)),
+            ("Suggested fee".into(), money(suggested)),
+            ("Jobs with the fee per year".into(), format!("{fee_jobs:.0}")),
+            ("Added per year".into(), money(annual)),
+        ],
+        next_steps: vec![
+            format!("Send customers a short notice that the service call fee moves to {} next month.", money(suggested)),
+            "Update the fee in your booking and invoicing tools on that date.".into(),
+        ],
+        fix: Fix::PriceNotice,
+        connect_to_confirm: None,
+        draft_facts: vec![
+            ("current_fee".into(), money(last.amount)),
+            ("new_fee".into(), money(suggested)),
+            ("months_unchanged".into(), format!("{months_since:.0}")),
+            ("cost_increase".into(), pct(rise)),
+        ],
+    })
+}
+
+// ---------------------------------------------------------------- recurring
+
+pub fn recurring(r: &Records) -> Vec<Leak> {
+    let mut by_merchant: BTreeMap<&str, Vec<&crate::data::Transaction>> = BTreeMap::new();
+    for t in r.transactions.iter().filter(|t| t.category.starts_with("subscription:")) {
+        by_merchant.entry(t.counterparty.as_str()).or_default().push(t);
+    }
+    let mut out = vec![];
+
+    // Price creep: a step up that held for 3+ months, not normal wobble.
+    for (name, txns) in &by_merchant {
+        let amounts: Vec<f64> = txns.iter().map(|t| -t.amount).collect();
+        if amounts.len() < 6 {
+            continue;
+        }
+        let first = amounts[0];
+        let Some(step) = amounts.iter().position(|a| *a > first * 1.05) else { continue };
+        let after = &amounts[step..];
+        let stable = after.len() >= 3 && after.iter().all(|a| (a - after[0]).abs() < 0.01);
+        if !stable {
+            continue;
+        }
+        let new = after[0];
+        let annual = (new - first) * 12.0;
+        let since = txns[step].date;
+        out.push(Leak {
+            id: format!("price-{}", name.to_lowercase().replace(' ', "-")),
+            kind: Kind::RecurringCreep,
+            title: format!("{name} raised its price"),
+            headline: format!("{name} went from {} to {} a month in {}.", money(first), money(new), since.format("%B")),
+            annual,
+            outstanding: None,
+            confidence: Confidence::Confirmed,
+            confidence_reason: "Same merchant, same billing date, a higher amount every month since.".into(),
+            logic: vec![
+                "Grouped recurring charges by merchant.".into(),
+                "Flagged a step up of more than 5% that held for at least 3 months.".into(),
+                "Ignored charges that only wobble month to month, like a phone bill.".into(),
+            ],
+            evidence: vec![Evidence {
+                title: format!("{name} charges"),
+                headers: ["Date", "Amount"].map(String::from).to_vec(),
+                rows: txns.iter().map(|t| vec![t.date.to_string(), money(-t.amount)]).collect(),
+                more: 0,
+            }],
+            math: vec![
+                ("Was".into(), money(first)),
+                ("Now".into(), money(new)),
+                ("Extra per year".into(), money(annual)),
+            ],
+            next_steps: vec![format!("Ask {name} to restore the old price, or compare alternatives before renewal.")],
+            fix: Fix::CancelOrRenegotiate,
+            connect_to_confirm: None,
+            draft_facts: vec![
+                ("merchant".into(), name.to_string()),
+                ("old_price".into(), money(first)),
+                ("new_price".into(), money(new)),
+                ("since".into(), since.to_string()),
+            ],
+        });
+    }
+
+    // Two active tools in the same category.
+    let mut by_cat: BTreeMap<String, Vec<(&str, f64)>> = BTreeMap::new();
+    for (name, txns) in &by_merchant {
+        let last = txns.last().unwrap();
+        if (r.business.as_of - last.date).num_days() > 40 {
+            continue; // no longer billing
+        }
+        by_cat.entry(last.category.clone()).or_default().push((name, -last.amount));
+    }
+    for (cat, tools) in by_cat {
+        if tools.len() < 2 {
+            continue;
+        }
+        let label = cat.trim_start_matches("subscription:").to_string();
+        let cheapest = tools.iter().min_by(|a, b| a.1.total_cmp(&b.1)).unwrap();
+        let names: Vec<&str> = tools.iter().map(|t| t.0).collect();
+        out.push(Leak {
+            id: format!("duplicate-{label}"),
+            kind: Kind::DuplicateTool,
+            title: format!("You're paying for two {label} tools"),
+            headline: format!("You pay for both {} for {label}.", names.join(" and ")),
+            annual: cheapest.1 * 12.0,
+            outstanding: None,
+            confidence: Confidence::WorthALook,
+            confidence_reason: "Both are billing every month, but only you know if both are in use.".into(),
+            logic: vec![
+                "Grouped recurring charges by what the merchant does.".into(),
+                format!("Found {} active tools in the same category: {label}.", tools.len()),
+                "Savings assume you keep the more expensive one.".into(),
+            ],
+            evidence: vec![Evidence {
+                title: format!("Active {label} subscriptions"),
+                headers: ["Tool", "Per month"].map(String::from).to_vec(),
+                rows: tools.iter().map(|t| vec![t.0.to_string(), money(t.1)]).collect(),
+                more: 0,
+            }],
+            math: vec![("If you cancel".into(), cheapest.0.to_string()), ("Saved per year".into(), money(cheapest.1 * 12.0))],
+            next_steps: vec![format!("Confirm which tool the team uses, then cancel {}.", cheapest.0)],
+            fix: Fix::CancelOrRenegotiate,
+            connect_to_confirm: None,
+            draft_facts: vec![("tools".into(), names.join(", ")), ("cancel".into(), cheapest.0.to_string())],
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    //! Checks against the sample business. Expected figures were worked out by
+    //! hand from the CSVs (see README), not copied from this code's output.
+    use super::*;
+    use std::path::Path;
+
+    fn records() -> Records {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        Records::load(&dir).expect("sample data loads")
+    }
+
+    fn find<'a>(leaks: &'a [Leak], id: &str) -> &'a Leak {
+        leaks.iter().find(|l| l.id == id).unwrap_or_else(|| panic!("missing leak {id}"))
+    }
+
+    fn close(a: f64, b: f64, tol: f64) -> bool {
+        (a - b).abs() <= tol
+    }
+
+    #[test]
+    fn finds_every_planted_leak_and_nothing_else() {
+        let leaks = scan(&records(), &Connected::default());
+        let mut ids: Vec<&str> = leaks.iter().map(|l| l.id.as_str()).collect();
+        ids.sort();
+        assert_eq!(
+            ids,
+            [
+                "card-rate",
+                "duplicate-scheduling",
+                "overdue",
+                "price-trackfleet-gps",
+                "service-fee",
+                "supplier-creep",
+            ]
+        );
+    }
+
+    #[test]
+    fn supplier_creep_matches_hand_math() {
+        let l = supplier_creep(&records()).expect("Metro Supply flagged");
+        assert_eq!(l.confidence, Confidence::Confirmed);
+        assert!(l.headline.contains("Metro Supply"));
+        // 736 bill lines on 184 jobs, $4,089.08 over quote Q-2026-031.
+        assert!(l.headline.contains("184 jobs"));
+        let so_far = l.draft_facts.iter().find(|(k, _)| k == "overcharge_total").map(|(_, v)| v.clone());
+        assert_eq!(so_far.as_deref(), Some("$4,089"));
+    }
+
+    #[test]
+    fn supplier_with_new_quote_is_not_flagged() {
+        // Summit raised PEX 6% but sent quote Q-2026-077 first. That's fair.
+        let l = supplier_creep(&records()).unwrap();
+        assert!(!l.headline.contains("Summit"));
+        assert!(l.evidence.iter().all(|e| e.rows.iter().all(|r| !r.iter().any(|c| c.starts_with("PEX")))));
+    }
+
+    #[test]
+    fn overdue_is_the_three_planted_invoices() {
+        let l = overdue(&records()).unwrap();
+        assert_eq!(l.outstanding, Some(14_100.0));
+        let names: Vec<&str> = l.evidence[0].rows.iter().map(|r| r[1].as_str()).collect();
+        for who in ["Greenleaf Apartments", "Sterling Gym", "Delmont Dental"] {
+            assert!(names.iter().any(|n| n.contains(who)), "{who} missing");
+        }
+        assert_eq!(l.evidence[0].rows.len() + l.evidence[0].more, 3, "recent unpaid invoices must not count");
+    }
+
+    #[test]
+    fn card_rate_needs_processor_to_confirm() {
+        let r = records();
+        let est = card_rate(&r, &Connected::default()).unwrap();
+        assert_eq!(est.confidence, Confidence::WorthALook);
+        assert!(est.connect_to_confirm.is_some());
+
+        let con = card_rate(&r, &Connected { processor: true }).unwrap();
+        assert_eq!(con.confidence, Confidence::Confirmed);
+        // 0.5 points on the last 3 months of card sales, annualized:
+        // (59,411.42 + 49,055.31 + 57,677.06) x 4 x 0.005 = $3,322.88
+        assert!(close(con.annual, 3_322.88, 5.0), "got {}", con.annual);
+    }
+
+    #[test]
+    fn stable_subscriptions_are_not_flagged() {
+        let leaks = recurring(&records());
+        let ids: Vec<&str> = leaks.iter().map(|l| l.id.as_str()).collect();
+        assert_eq!(ids.len(), 2, "got {ids:?}");
+        let gps = find(&leaks, "price-trackfleet-gps");
+        // $36 a month more, 12 months.
+        assert!(close(gps.annual, 432.0, 0.01));
+        let dup = find(&leaks, "duplicate-scheduling");
+        // Keep one tool; the cheaper one, DispatchPro at $79, is the one to cut.
+        assert!(close(dup.annual, 79.0 * 12.0, 0.01));
+    }
+
+    #[test]
+    fn service_fee_is_a_judgment_call() {
+        let l = stale_pricing(&records()).unwrap();
+        assert_eq!(l.confidence, Confidence::WorthALook);
+        assert!(l.annual > 0.0);
+    }
+
+    #[test]
+    fn confirmed_leaks_rank_first() {
+        let leaks = scan(&records(), &Connected::default());
+        let first_maybe = leaks.iter().position(|l| l.confidence == Confidence::WorthALook).unwrap();
+        assert!(leaks[first_maybe..].iter().all(|l| l.confidence == Confidence::WorthALook));
+    }
+}
