@@ -4,7 +4,7 @@
 use crate::data::Records;
 use crate::draft::Draft;
 use crate::model::*;
-use crate::state::{State, Status};
+use crate::state::{EventKind, State, Status};
 use comfy_table::{LineStyle, TableStyle, Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
 use owo_colors::OwoColorize;
 use std::io::{IsTerminal, Write};
@@ -132,8 +132,14 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     for (i, l) in leaks.iter().enumerate() {
         if s.status(&l.id) == Some(&Status::Dismissed) {
             let why = &s.actions[&l.id].note;
-            let txt = if why.is_empty() { format!("#{} dismissed", i + 1) } else { format!("#{} dismissed: {why}", i + 1) };
-            println!("  {}", txt.dimmed());
+            let lines = if why.is_empty() {
+                vec![format!("#{} dismissed", i + 1)]
+            } else {
+                wrapped_note(&format!("#{} dismissed: ", i + 1), why)
+            };
+            for line in lines {
+                println!("  {}", line.dimmed());
+            }
         }
     }
     println!();
@@ -319,6 +325,96 @@ pub fn draft(n: usize, l: &Leak, d: &Draft) {
     println!();
 }
 
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// Counts every event on record, not unique leaks. Factual only.
+pub fn log_summary(st: &State) -> String {
+    let n = |k: EventKind| st.log.iter().filter(|e| e.kind == k).count();
+    format!(
+        "{} approved, {} dismissed, {} connected.",
+        plural(n(EventKind::Approved), "fix", "fixes"),
+        n(EventKind::Dismissed),
+        plural(n(EventKind::Connected), "source", "sources"),
+    )
+}
+
+/// `prefix` then `text`, wrapped so every printed line (2-space indent included) stays within
+/// 100 columns. Continuation lines align under the start of the text.
+fn wrapped_note(prefix: &str, text: &str) -> Vec<String> {
+    let lead = prefix.chars().count();
+    let pad = " ".repeat(lead);
+    wrap(text, 98usize.saturating_sub(lead).max(20))
+        .into_iter()
+        .enumerate()
+        .map(|(i, chunk)| if i == 0 { format!("{prefix}{chunk}") } else { format!("{pad}{chunk}") })
+        .collect()
+}
+
+/// Plain lines printed under the table (all of them when the log is empty).
+/// Pure so the wording can be tested.
+fn log_lines(st: &State) -> Vec<String> {
+    if st.log.is_empty() {
+        return vec!["Nothing on record yet.".into()];
+    }
+    let mut out: Vec<String> = Vec::new();
+    for e in st.log.iter().filter(|e| !e.reason.is_empty()) {
+        let verb = match e.kind {
+            EventKind::Approved => "approved",
+            EventKind::Dismissed => "dismissed",
+            EventKind::Connected => "connected",
+        };
+        out.extend(wrapped_note(&format!("{}  {verb}: ", e.at.format("%b %-d %H:%M")), &e.reason));
+    }
+    if !out.is_empty() {
+        out.push(String::new());
+    }
+    out.push(log_summary(st));
+    out
+}
+
+pub fn log(st: &State) {
+    if !st.log.is_empty() {
+        let mut t = Table::new();
+        t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
+        t.set_header(["When", "What", "Leak", "Amount"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+        for e in &st.log {
+            let (what, tone) = match e.kind {
+                EventKind::Approved => ("Approved", Color::Green),
+                EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
+                EventKind::Connected => ("Connected", Color::Cyan),
+            };
+            // The log stores the source id ("processor"); show its name.
+            let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
+            let amount = match (e.collect > 0.0, e.per_year > 0.0) {
+                (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
+                (true, false) => money_round(e.collect),
+                (false, true) => format!("{}/yr", money_round(e.per_year)),
+                (false, false) => String::new(),
+            };
+            t.add_row(vec![
+                Cell::new(e.at.format("%b %-d %H:%M")).add_attribute(Attribute::Dim),
+                Cell::new(what).fg(tone),
+                Cell::new(leak),
+                Cell::new(amount).set_alignment(CellAlignment::Right),
+            ]);
+        }
+        for line in t.to_string().lines() {
+            println!("  {}", line.trim_end());
+        }
+        println!();
+    }
+    for line in log_lines(st) {
+        if line.is_empty() {
+            println!();
+        } else {
+            println!("  {}", line.dimmed());
+        }
+    }
+    println!();
+}
+
 pub fn ok(msg: &str) {
     println!("  {} {msg}", "✓".green());
 }
@@ -341,5 +437,49 @@ mod tests {
         assert_eq!(impact(get("supplier-creep")), "$4,090 + $6,470/yr");
         assert_eq!(impact(get("overdue")), "$14,100 owed");
         assert_eq!(impact(get("duplicate-scheduling")), "$950/yr");
+    }
+
+    fn ev(kind: EventKind, title: &str) -> crate::state::Event {
+        crate::state::Event { at: chrono::Local::now(), kind, leak_id: None, title: title.into(), collect: 0.0, per_year: 0.0, reason: String::new() }
+    }
+
+    #[test]
+    fn log_summary_counts_and_pluralizes() {
+        let st = State { log: vec![ev(EventKind::Approved, "a"), ev(EventKind::Connected, "processor")], ..Default::default() };
+        assert_eq!(log_summary(&st), "1 fix approved, 0 dismissed, 1 source connected.");
+        let st = State { log: vec![ev(EventKind::Approved, "a"), ev(EventKind::Approved, "b"), ev(EventKind::Dismissed, "c"), ev(EventKind::Connected, "x")], ..Default::default() };
+        assert_eq!(log_summary(&st), "2 fixes approved, 1 dismissed, 1 source connected.");
+    }
+
+    #[test]
+    fn long_reason_wraps_within_100_columns_and_survives() {
+        let reason = "We use both scheduling tools on purpose because the field crew lives in one and the office lives in the other, and the owner wants the old calendar kept until the spring season is over for good.";
+        assert!(reason.len() > 190);
+        let mut e = ev(EventKind::Dismissed, "dup");
+        e.reason = reason.into();
+        let lines = log_lines(&State { log: vec![e], ..Default::default() });
+        assert!(lines.iter().all(|l| l.chars().count() + 2 <= 100), "{lines:?}");
+        let joined = lines.iter().take_while(|l| !l.is_empty()).map(|l| l.trim()).collect::<Vec<_>>().join(" ");
+        assert!(joined.contains(reason.split_whitespace().last().unwrap()));
+        let words: Vec<&str> = reason.split_whitespace().collect();
+        assert!(joined.ends_with(&words[words.len() - 6..].join(" ")));
+        for w in words {
+            assert!(joined.contains(w));
+        }
+    }
+
+    #[test]
+    fn empty_log_says_so() {
+        assert_eq!(log_lines(&State::default()), vec!["Nothing on record yet."]);
+    }
+
+    #[test]
+    fn reasons_listed_under_the_table() {
+        let mut e = ev(EventKind::Dismissed, "dup");
+        e.reason = "On purpose.".into();
+        let st = State { log: vec![ev(EventKind::Approved, "a"), e.clone()], ..Default::default() };
+        let lines = log_lines(&st);
+        assert_eq!(lines[0], format!("{}  dismissed: On purpose.", e.at.format("%b %-d %H:%M")));
+        assert_eq!(lines.last().unwrap(), "1 fix approved, 1 dismissed, 0 sources connected.");
     }
 }

@@ -57,6 +57,8 @@ enum Cmd {
         #[arg(value_parser = ["processor"])]
         source: String,
     },
+    /// Everything approved, dismissed and connected, on record
+    Log,
     /// Clear connections and actions
     Reset,
     /// Work through the leaks in an interactive view
@@ -145,6 +147,10 @@ fn run() -> Result<()> {
                 std::process::exit(1);
             }
             tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
+        }
+        Cmd::Log => {
+            ui::header(&records);
+            ui::log(&st);
         }
         Cmd::Reset => {
             actions::reset(&mut st);
