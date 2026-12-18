@@ -32,7 +32,7 @@ Rules:
 From:    Profit check <check@yourbank.com>
 Subject: $18,190 to collect, $6,900 a year to stop
 
-Hi Dana,
+Hi Dan,
 
 Three things this week.
 
@@ -151,7 +151,7 @@ Crates: `ratatui` and `crossterm` for the ui, the alert and the email card. `tui
 
 ## Data changes
 
-- Add an `owner` column to `business.csv`. Use "Dana" (already in the code).
+- Add an `owner` column to `business.csv`. Use "Dan" (already in the code).
 - Extend `scripts/generate_data.py` so a second week can be applied, either as a `next_week/` overlay or as rows dated after Dec 1. It needs:
   - a December Metro Supply bill (B-1802), still above the quote, with a payment scheduled for Friday of that week, for the alert
   - Greenleaf Apartments paying its $6,200 invoice
