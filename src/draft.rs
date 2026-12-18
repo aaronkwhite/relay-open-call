@@ -7,21 +7,36 @@ use crate::model::{Fix, Leak};
 use anyhow::{bail, Result};
 use serde_json::json;
 
+#[derive(Clone)]
 pub struct Draft {
     pub to: String,
     pub subject: String,
     pub body: String,
     pub source: String,
+    /// Why the template is showing instead of Claude's draft, when it is.
+    pub note: Option<String>,
 }
 
 pub fn draft(r: &Records, leak: &Leak) -> Draft {
     let base = template(r, leak);
     match std::env::var("ANTHROPIC_API_KEY") {
-        Ok(key) if !key.trim().is_empty() => match with_claude(&key, r, leak, &base) {
-            Ok(body) => Draft { body, source: format!("Claude ({})", model()), ..base },
-            Err(e) => Draft { source: format!("template (Claude unavailable: {e})"), ..base },
-        },
+        Ok(key) if !key.trim().is_empty() => {
+            let claude = with_claude(&key, r, leak, &base);
+            finish(base, claude, leak)
+        }
         _ => base,
+    }
+}
+
+/// Keeps Claude's text only if every figure in it is in the records.
+fn finish(base: Draft, claude: Result<String>, leak: &Leak) -> Draft {
+    match claude {
+        // The error text is dropped on purpose, so nothing from the call reaches the screen.
+        Err(_) => Draft { source: "template (Claude unavailable)".into(), ..base },
+        Ok(body) => match crate::verify::check(&body, &leak.draft_facts) {
+            Ok(()) => Draft { body, source: format!("Claude ({})", model()), ..base },
+            Err(note) => Draft { source: "template".into(), note: Some(note), ..base },
+        },
     }
 }
 
@@ -37,7 +52,7 @@ fn owner(r: &Records) -> String {
     format!("{} team", r.business.name)
 }
 
-fn template(r: &Records, leak: &Leak) -> Draft {
+pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
     let sign = format!("Thanks,\n{}", owner(r));
     let (to, subject, body) = match leak.fix {
         Fix::SupplierNote => (
@@ -99,7 +114,7 @@ fn template(r: &Records, leak: &Leak) -> Draft {
             },
         ),
     };
-    Draft { to, subject, body, source: "template (set ANTHROPIC_API_KEY to draft with Claude)".into() }
+    Draft { to, subject, body, source: "template (set ANTHROPIC_API_KEY to draft with Claude)".into(), note: None }
 }
 
 fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<String> {
@@ -140,5 +155,67 @@ fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<Stri
     match v["content"][0]["text"].as_str() {
         Some(t) => Ok(t.trim().to_string()),
         None => bail!("unexpected response"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::detect::{scan, Connected};
+    use std::path::Path;
+
+    fn records() -> Records {
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).expect("sample data loads")
+    }
+
+    fn supplier(r: &Records) -> Leak {
+        scan(r, &Connected { processor: false }).into_iter().find(|l| l.id == "supplier-creep").unwrap()
+    }
+
+    #[test]
+    fn every_template_passes_its_own_check() {
+        let r = records();
+        for processor in [false, true] {
+            for leak in scan(&r, &Connected { processor }) {
+                let d = template(&r, &leak);
+                assert_eq!(crate::verify::check(&d.body, &leak.draft_facts), Ok(()), "{} (processor {processor})", leak.id);
+            }
+        }
+    }
+
+    #[test]
+    fn good_claude_text_is_used() {
+        let r = records();
+        let leak = supplier(&r);
+        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nRidgeline team";
+        let d = finish(template(&r, &leak), Ok(text.into()), &leak);
+        assert_eq!(d.body, text);
+        assert!(d.source.starts_with("Claude ("), "{}", d.source);
+        assert_eq!(d.note, None);
+    }
+
+    #[test]
+    fn invented_number_falls_back_with_the_note() {
+        let r = records();
+        let leak = supplier(&r);
+        let base = template(&r, &leak);
+        let d = finish(base.clone(), Ok("We were overcharged $4,200 so far.".into()), &leak);
+        assert_eq!(d.body, base.body);
+        assert_eq!(d.source, "template");
+        assert_eq!(
+            d.note.as_deref(),
+            Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.")
+        );
+    }
+
+    #[test]
+    fn failed_call_falls_back_without_leaking_the_error() {
+        let r = records();
+        let leak = supplier(&r);
+        let base = template(&r, &leak);
+        let d = finish(base.clone(), Err(anyhow::anyhow!("boom sk-ant-secret-123")), &leak);
+        assert_eq!(d.body, base.body);
+        assert_eq!(d.source, "template (Claude unavailable)");
+        assert!(!format!("{} {:?}", d.source, d.note).contains("sk-ant"));
     }
 }

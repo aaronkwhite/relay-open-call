@@ -290,6 +290,9 @@ pub fn show(n: usize, l: &Leak, s: &State) {
 pub fn draft(n: usize, l: &Leak, d: &Draft) {
     println!("  {} {}", format!("#{n}").dimmed(), format!("Draft: {}", l.title).bold());
     println!("  {}", format!("Written by {}", d.source).dimmed());
+    if let Some(n) = &d.note {
+        println!("  {}", n.dimmed());
+    }
     println!();
     let w = 70;
     println!("  {}", format!("┌{}┐", "─".repeat(w)).dimmed());
