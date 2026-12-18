@@ -37,7 +37,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     ui::caption(&format!("Scan a year of records for {}.", r.business.name));
     ui::scanning(r, &st);
     ui::scan_table(&leaks, &st);
-    ui::hold(5000);
+    ui::hold(6000);
 
     ui::caption("The weekly brief: the top three leaks, in dollars.");
     ui::brief(r, &leaks, &st);
@@ -56,6 +56,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     actions::approve(&mut st, l);
     st.save(data)?;
     ui::approved(n, l);
+    println!();
     ui::hold(3500);
 
     ui::caption("Connect the card processor to confirm the card rate.");
@@ -63,6 +64,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     st.save(data)?;
     leaks = detect::scan(r, &Connected { processor: true });
     ui::connected("processor", r.processor.len(), &leaks);
+    println!();
     ui::hold(4500);
 
     ui::caption("The shop uses both scheduling tools on purpose. Dismiss that one, with a reason.");
@@ -70,6 +72,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     actions::dismiss(&mut st, l, "We use both on purpose.");
     st.save(data)?;
     ui::dismissed(n, l);
+    println!();
     ui::hold(3500);
 
     ui::caption("The brief again, with what's been recovered.");

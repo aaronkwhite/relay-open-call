@@ -285,7 +285,7 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
         println!("  {} {step}", format!("{}.", i + 1).dimmed());
         pause(60);
     }
-    beat(2500);
+    beat(3500);
 
     for e in l.evidence.iter().take(if demo { 1 } else { usize::MAX }) {
         section(&e.title);
