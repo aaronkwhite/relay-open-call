@@ -33,7 +33,7 @@ Sleep 400ms
 Screenshot runs/ui/02-metro-supply.png
 
 Enter
-Down 9
+Down 14
 Sleep 400ms
 Screenshot runs/ui/03-detail-scrolled.png
 

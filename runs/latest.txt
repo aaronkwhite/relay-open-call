@@ -83,6 +83,15 @@ $ leaks show supplier-creep
   Metro Supply has billed 11.0% above quote Q-2026-031 since April, across 184
   jobs.
 
+  3/4in type L copper pipe, price per 10ft length (the largest of 4 items over quote)
+  $42.74 ┤                              ⣶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶ billed
+         │                              ⣿
+         │                              ⣿ quote expired Apr 1 · +11.0% from Apr 14
+         │                              ⣿
+  $38.50 ┤⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠿⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ quoted
+         └┴─────────────┴────────────┴────────────┴────────────┴─────────────┴────────────
+          Dec           Feb          Apr          Jun          Aug           Oct
+
   HOW IT WAS FOUND
   1. Matched 1,730 bill lines to the quote each job was priced from.
   2. Kept lines billed after the quote expired on April 1.
@@ -209,7 +218,7 @@ $ leaks log
 
    When           What       Leak                                      Amount
   ────────────────────────────────────────────────────────────────────────────────────────
-   Dec 18 13:19   Approved   Metro Supply is billing above its quote   $4,090 + $6,470/yr
+   Dec 18 13:29   Approved   Metro Supply is billing above its quote   $4,090 + $6,470/yr
   ────────────────────────────────────────────────────────────────────────────────────────
 
   1 fix approved, 0 dismissed, 0 sources connected.

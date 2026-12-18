@@ -362,7 +362,8 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
             println!("  {line}");
         }
     }
-    beat(1500);
+    // The chart is the point of this step, so it gets a longer look.
+    beat(if l.chart.is_some() { 4000 } else { 1500 });
 
     section("How it was found");
     for (i, step) in l.logic.iter().enumerate() {
