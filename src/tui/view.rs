@@ -1,6 +1,7 @@
 //! Draws the interactive view. Reads the App, never changes what it means.
 
 use super::app::{App, Focus, Mode};
+use super::story::{Show, FADED};
 use crate::cards;
 use crate::draft::Draft;
 use crate::model::{Confidence, Evidence, Leak};
@@ -71,13 +72,15 @@ fn spaced(pairs: &[(&str, &str)], gap: usize) -> Line<'static> {
 }
 
 pub fn draw(f: &mut Frame, app: &App) {
-    let area = f.area();
-    if area.width < MIN_W || area.height < MIN_H {
+    let full = f.area();
+    if full.width < MIN_W || full.height < MIN_H {
+        let area = full;
         let y = area.y + area.height / 2;
         let line = Line::from("Make the window at least 100 by 30.").centered();
         f.render_widget(Paragraph::new(line), Rect { y, height: 1.min(area.height), ..area });
         return;
     }
+    let area = screen(f, app);
     let list_h = app.leaks.len() as u16 + 3;
     let [top, _, list, detail, foot] = Layout::vertical([
         Constraint::Length(1),
@@ -94,33 +97,65 @@ pub fn draw(f: &mut Frame, app: &App) {
     match &app.mode {
         Mode::Normal => alert(f, app),
         Mode::Brief => brief(f, app),
-        Mode::Drafting => popup(f, "Draft", 40, vec![Line::styled("Drafting...", dim())]),
+        Mode::Drafting => popup(f, area, "Draft", 40, vec![Line::styled("Drafting...", dim())]),
         Mode::Email(e) => email(f, app, e),
         Mode::Log => log(f, app),
         _ => {}
     }
-    let Some(l) = app.leak() else { return };
-    match &app.mode {
-        Mode::ConfirmApprove => confirm(f, l),
-        Mode::DismissReason(reason) => dismiss(f, l, reason),
-        Mode::Draft(d) => draft(f, app, l, d),
-        _ => {}
+    if let Some(l) = app.leak() {
+        match &app.mode {
+            Mode::ConfirmApprove => confirm(f, area, l),
+            Mode::DismissReason(reason) => dismiss(f, area, l, reason),
+            Mode::Draft(d) => draft(f, app, l, d),
+            _ => {}
+        }
+    }
+    if let Some(show) = &app.show {
+        story_layers(f, app, show, area);
+    }
+}
+
+/// Where the view draws: the whole window, less the caption bar's row when the story
+/// shows captions.
+fn screen(f: &Frame, app: &App) -> Rect {
+    let a = f.area();
+    match &app.show {
+        Some(s) if s.captions => Rect { height: a.height.saturating_sub(1), ..a },
+        _ => a,
     }
 }
 
 fn top_bar(f: &mut Frame, app: &App, area: Rect) {
     let b = &app.business;
+    let chapter = app.show.as_ref().and_then(|s| s.chapter).map(chapter_chip);
+    let mut about = format!("  {} · {} people · 12 months to {}", b.trade, b.employees, b.as_of.format("%b %-d, %Y"));
+    let room = area.width as usize - chapter.as_ref().map_or(0, |c| c.width() + 3);
+    if 2 + 14 + 3 + b.name.chars().count() + about.chars().count() > room {
+        // The story's day and time take the right end; the trade and head count give way.
+        about = format!("  12 months to {}", b.as_of.format("%b %-d, %Y"));
+    }
     let line = Line::from(vec![
         Span::styled(" ▍", Style::new().fg(Color::Green)),
         Span::styled(" PROFIT LEAKS ", Style::new().bg(DIM).bold()),
         Span::raw("   "),
         Span::styled(b.name.clone(), Style::new().bold()),
-        Span::styled(
-            format!("  {} · {} people · 12 months to {}", b.trade, b.employees, b.as_of.format("%b %-d, %Y")),
-            dim(),
-        ),
+        Span::styled(about, dim()),
     ]);
     f.render_widget(Paragraph::new(line), area);
+    if let Some(c) = chapter {
+        let right = Rect { width: area.width.saturating_sub(1), ..area };
+        f.render_widget(Paragraph::new(c.right_aligned()), right);
+    }
+}
+
+/// "Monday 7:02 AM": the day bold, the time dim.
+fn chapter_chip(c: &'static str) -> Line<'static> {
+    let words: Vec<&str> = c.split(' ').collect();
+    let cut = words.len().saturating_sub(2);
+    Line::from(vec![
+        Span::styled(words[..cut].join(" "), Style::new().fg(Color::White).bold()),
+        Span::styled(format!(" {}", words[cut..].join(" ")), dim()),
+    ])
 }
 
 fn pane(title: &str, focused: bool) -> Block<'static> {
@@ -396,9 +431,14 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
 
 /// "Recovered so far: $10,289 · In progress: $7,900". Money back is green.
 fn recovered_line(app: &App) -> Line<'static> {
-    let parts = app.books.parts();
+    // While the story counts up, so does this.
+    let books = match app.show.as_ref().and_then(|s| s.count) {
+        Some(v) => crate::ledger::Ledger { recovered: v, ..app.books },
+        None => app.books,
+    };
+    let parts = books.parts();
     if parts.is_empty() {
-        return Line::styled(app.books.line(), dim());
+        return Line::styled(books.line(), dim());
     }
     let mut spans = Vec::new();
     for (i, (txt, back)) in parts.into_iter().enumerate() {
@@ -453,7 +493,7 @@ fn lift(cell: &mut ratatui::buffer::Cell) {
 /// `offset` columns right of where it rests, and whatever passes the edge is cut off.
 fn alert(f: &mut Frame, app: &App) {
     let (Some(a), Some(offset)) = (&app.alert, app.alert_offset()) else { return };
-    let area = f.area();
+    let area = screen(f, app);
     let w = cards::ALERT_W.min(area.width);
     let h = a.height(w).min(area.height);
     let mut card = Buffer::empty(Rect::new(0, 0, w, h));
@@ -481,7 +521,7 @@ fn alert(f: &mut Frame, app: &App) {
 /// The Monday email, the same card `leaks email` prints, centered over the view. The
 /// key line stays below it; a card taller than the room scrolls.
 fn email(f: &mut Frame, app: &App, e: &cards::Email) {
-    let area = f.area();
+    let area = screen(f, app);
     let w = cards::EMAIL_W.min(area.width);
     let full = e.height(w);
     let room = area.height.saturating_sub(1);
@@ -552,13 +592,14 @@ fn log(f: &mut Frame, app: &App) {
         })
         .collect();
     let foot = vec![Line::default(), hints(&[("↑↓", "scroll"), ("esc", "close")])];
-    let room = f.area().height.saturating_sub(2 + POPUP_CHROME) as usize;
+    let area = screen(f, app);
+    let room = area.height.saturating_sub(2 + POPUP_CHROME) as usize;
     let body_h = body.len().min(room.saturating_sub(foot.len()));
     let max = body.len() - body_h;
     app.overlay_scroll_max.set(max as u16);
     let top = app.overlay_scroll.min(max as u16);
     let foot = if max > 0 { foot } else { vec![Line::default(), hints(&[("esc", "close")])] };
-    let (rect, inner) = popup_frame(f, "Log", LOG_W, (body_h + foot.len()) as u16);
+    let (rect, inner) = popup_frame(f, area, "Log", LOG_W, (body_h + foot.len()) as u16);
     let [b, ft] = Layout::vertical([Constraint::Length(body_h as u16), Constraint::Length(foot.len() as u16)]).areas(inner);
     f.render_widget(Paragraph::new(body).scroll((top, 0)), b);
     f.render_widget(Paragraph::new(foot), ft);
@@ -578,8 +619,7 @@ fn log(f: &mut Frame, app: &App) {
 const POPUP_CHROME: u16 = 4;
 
 /// Clears a centered box, draws its border, and returns the box and the area inside.
-fn popup_frame(f: &mut Frame, title: &str, width: u16, content_h: u16) -> (Rect, Rect) {
-    let area = f.area();
+fn popup_frame(f: &mut Frame, area: Rect, title: &str, width: u16, content_h: u16) -> (Rect, Rect) {
     let height = (content_h + POPUP_CHROME).min(area.height.saturating_sub(2));
     let width = width.min(area.width);
     let x = area.x + (area.width - width) / 2;
@@ -597,22 +637,22 @@ fn popup_frame(f: &mut Frame, title: &str, width: u16, content_h: u16) -> (Rect,
 }
 
 /// A centered box of short text with whatever was under it cleared away.
-fn popup(f: &mut Frame, title: &str, width: u16, lines: Vec<Line<'static>>) {
-    let (_, inner) = popup_frame(f, title, width, lines.len() as u16);
+fn popup(f: &mut Frame, area: Rect, title: &str, width: u16, lines: Vec<Line<'static>>) {
+    let (_, inner) = popup_frame(f, area, title, width, lines.len() as u16);
     f.render_widget(Paragraph::new(lines), inner);
 }
 
-fn confirm(f: &mut Frame, l: &Leak) {
+fn confirm(f: &mut Frame, area: Rect, l: &Leak) {
     let width = 76;
     let mut lines = Vec::new();
     plain(&mut lines, &format!("Approve the fix for {}?", l.title), width - 6, Style::new().bold());
     lines.push(Line::styled("Nothing is sent.", dim()));
     lines.push(Line::default());
     lines.push(hints(&[("y", "yes"), ("esc", "no")]));
-    popup(f, "Approve", width as u16, lines);
+    popup(f, area, "Approve", width as u16, lines);
 }
 
-fn dismiss(f: &mut Frame, l: &Leak, reason: &str) {
+fn dismiss(f: &mut Frame, area: Rect, l: &Leak, reason: &str) {
     let width: u16 = 64;
     let field = (width - 8) as usize;
     let shown: String = {
@@ -635,7 +675,7 @@ fn dismiss(f: &mut Frame, l: &Leak, reason: &str) {
     lines.push(Line::styled(format!("╰{}╯", "─".repeat(field)), Style::new().fg(DIM)));
     lines.push(Line::default());
     lines.push(hints(&[("enter", "save"), ("esc", "cancel")]));
-    popup(f, "Dismiss", width, lines);
+    popup(f, area, "Dismiss", width, lines);
 }
 
 /// To and Subject stay on top, the approve line stays at the bottom, and the body
@@ -649,17 +689,24 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
         Line::from(vec![Span::styled("Subject:  ", dim()), Span::raw(d.subject.clone()).bold()]),
         rule(),
     ];
-    let mut body = Vec::new();
+    let mut text = Vec::new();
     for para in d.body.lines() {
         if para.trim().is_empty() {
-            body.push(Line::default());
+            text.push(String::new());
         } else {
             let indent = para.len() - para.trim_start().len();
             for chunk in wrap(para, w - indent) {
-                body.push(Line::raw(format!("{}{chunk}", " ".repeat(indent))));
+                text.push(format!("{}{chunk}", " ".repeat(indent)));
             }
         }
     }
+    // In the story the body types itself out, laid out as it will end so no word moves.
+    let reveal = app.show.as_ref().and_then(|s| s.reveal);
+    let (text, typed) = match reveal {
+        Some(r) => typed(&text, r.words),
+        None => (text, usize::MAX),
+    };
+    let body: Vec<Line<'static>> = text.into_iter().map(Line::raw).collect();
     let mut foot = vec![rule()];
     if !d.goes_to.is_empty() {
         foot.push(Line::from(vec![
@@ -676,15 +723,17 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     if let Some(n) = &d.note {
         plain(&mut foot, n, w, dim());
     }
-    checked_lines(&mut foot, &crate::draft::checks(d, l), w);
+    checked_lines(&mut foot, &crate::draft::checks(d, l), w, reveal.map_or(usize::MAX, |r| r.lit));
     foot.push(Line::styled("Nothing is sent until you approve it.", dim()));
     foot.push(Line::default());
 
-    let room = f.area().height.saturating_sub(2 + POPUP_CHROME) as usize;
+    let area = screen(f, app);
+    let room = area.height.saturating_sub(2 + POPUP_CHROME) as usize;
     let body_h = body.len().min(room.saturating_sub(head.len() + foot.len() + 1));
     let max = body.len() - body_h;
     app.overlay_scroll_max.set(max as u16);
-    let top = app.overlay_scroll.min(max as u16);
+    // While it types, the body keeps its newest line in view.
+    let top = if reveal.is_some() { typed.saturating_sub(body_h).min(max) as u16 } else { app.overlay_scroll.min(max as u16) };
     let keys: &[(&str, &str)] = if max > 0 {
         &[("a", "approve"), ("↑↓", "scroll"), ("esc", "close")]
     } else {
@@ -693,7 +742,7 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     foot.push(hints(keys));
 
     let content_h = (head.len() + body_h + foot.len()) as u16;
-    let (rect, inner) = popup_frame(f, &format!("Draft: {}", l.title), width, content_h);
+    let (rect, inner) = popup_frame(f, area, &format!("Draft: {}", l.title), width, content_h);
     let [h, b, ft] = Layout::vertical([
         Constraint::Length(head.len() as u16),
         Constraint::Length(body_h as u16),
@@ -717,7 +766,8 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
 
 /// The same check list `leaks draft` prints: each figure with a green check, or an
 /// amber cross when the records don't back it, wrapped under the label.
-fn checked_lines(out: &mut Vec<Line<'static>>, groups: &[Vec<crate::verify::Checked>], width: usize) {
+/// In the story, figures past `lit` wait dim until their check comes.
+fn checked_lines(out: &mut Vec<Line<'static>>, groups: &[Vec<crate::verify::Checked>], width: usize, lit: usize) {
     use crate::ui::{check_rows, CHECK_GAP, CHECK_LABEL, CHECK_LEAD};
     let rows = check_rows(groups, width.saturating_sub(CHECK_LEAD));
     if rows.is_empty() {
@@ -727,6 +777,7 @@ fn checked_lines(out: &mut Vec<Line<'static>>, groups: &[Vec<crate::verify::Chec
         ]));
         return;
     }
+    let mut n = 0;
     for (r, row) in rows.iter().enumerate() {
         let lead = if r == 0 { format!("{CHECK_LABEL:<CHECK_LEAD$}") } else { " ".repeat(CHECK_LEAD) };
         let mut spans = vec![Span::styled(lead, Style::new().bold())];
@@ -734,7 +785,10 @@ fn checked_lines(out: &mut Vec<Line<'static>>, groups: &[Vec<crate::verify::Chec
             if i > 0 {
                 spans.push(Span::raw(" ".repeat(CHECK_GAP)));
             }
-            spans.push(if c.ok {
+            n += 1;
+            spans.push(if n > lit {
+                Span::styled(format!("· {}", c.text), dim())
+            } else if c.ok {
                 Span::styled(format!("✓ {}", c.text), Style::new().fg(Color::Green))
             } else {
                 Span::styled(format!("✗ {}", c.text), Style::new().fg(Color::Yellow))
@@ -768,7 +822,158 @@ fn brief(f: &mut Frame, app: &App) {
     lines.push(recovered_line(app));
     lines.push(Line::default());
     lines.push(hints(&[("esc", "close")]));
-    popup(f, "This week", width, lines);
+    popup(f, screen(f, app), "This week", width, lines);
+}
+
+/// The first `words` words of the body's lines, each where it will end up, and how many
+/// lines down the last one shown is.
+fn typed(lines: &[String], words: usize) -> (Vec<String>, usize) {
+    let mut left = words;
+    let mut last = 0;
+    let out = lines
+        .iter()
+        .enumerate()
+        .map(|(i, line)| {
+            let n = line.split_whitespace().count();
+            if n == 0 || left == 0 {
+                return String::new();
+            }
+            last = i + 1;
+            if left >= n {
+                left -= n;
+                return line.clone();
+            }
+            let (mut count, mut end, mut gap) = (0, 0, true);
+            for (j, ch) in line.char_indices() {
+                let space = ch.is_whitespace();
+                if !space && gap {
+                    count += 1;
+                    if count > left {
+                        break;
+                    }
+                }
+                if !space {
+                    end = j + ch.len_utf8();
+                }
+                gap = space;
+            }
+            left = 0;
+            line[..end].to_string()
+        })
+        .collect();
+    (out, last)
+}
+
+/// What the story draws over the view: the count-up, a card, the key just pressed, and
+/// the caption bar.
+fn story_layers(f: &mut Frame, app: &App, show: &Show, area: Rect) {
+    if let Some(v) = show.count {
+        count_up(f, app, v, area);
+    }
+    if let Some((lines, level)) = show.card {
+        story_card(f, lines, level, area);
+    }
+    if let Some((key, label)) = show.chip {
+        let row = Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1);
+        let chip = Span::styled(format!(" {key} "), Style::new().add_modifier(Modifier::REVERSED | Modifier::BOLD));
+        let mut spans = vec![Span::raw(" "), chip, Span::styled(format!(" {label}"), dim())];
+        if let Some((msg, _)) = &app.toast {
+            let toast = [
+                Span::raw("    "),
+                Span::styled("✓ ", Style::new().fg(Color::Green).bold()),
+                Span::styled(msg.clone(), Style::new().fg(Color::Green)),
+            ];
+            let wide = |spans: &[Span]| spans.iter().map(Span::width).sum::<usize>() + 4 + msg.chars().count();
+            // The toast is what was done, so it never gets cut: the key's label goes first.
+            if wide(&spans) > row.width as usize {
+                spans.pop();
+            }
+            if wide(&spans) > row.width as usize {
+                spans.clear();
+            }
+            spans.extend(toast);
+        }
+        f.render_widget(Clear, row);
+        f.render_widget(Paragraph::new(Line::from(spans)), row);
+    }
+    if show.captions
+        && let Some(c) = show.caption
+    {
+        let full = f.area();
+        let row = Rect::new(full.x, full.bottom() - 1, full.width, 1);
+        let line = Line::from(vec![
+            Span::styled(" ▸ ", Style::new().fg(Color::Cyan).bold()),
+            Span::styled(c, Style::new().bold()),
+        ]);
+        f.render_widget(Clear, row);
+        f.render_widget(Paragraph::new(line), row);
+    }
+}
+
+/// The title or end card: the view dims behind it, and the card brightens a step a frame.
+fn story_card(f: &mut Frame, lines: &[&str], level: u8, area: Rect) {
+    let faint = Color::Indexed(238);
+    let buf = f.buffer_mut();
+    for y in area.top()..area.bottom() {
+        for x in area.left()..area.right() {
+            if let Some(c) = buf.cell_mut((x, y)) {
+                c.set_style(Style::reset().fg(faint));
+            }
+        }
+    }
+    let (title, body) = match level {
+        1 => (Style::new().fg(faint), Style::new().fg(faint)),
+        2 => (Style::new().fg(Color::Gray), Style::new().fg(Color::DarkGray)),
+        _ => (Style::new().fg(Color::White).bold(), Style::new().fg(Color::White)),
+    };
+    let border = if level >= FADED { Style::new().fg(Color::Gray) } else { body };
+    let mut text = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        if i > 0 {
+            text.push(Line::default());
+        }
+        text.push(Line::styled(l.to_string(), if i == 0 { title } else { body }).centered());
+    }
+    let width = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as u16 + 18;
+    let height = text.len() as u16 + 6;
+    let rect = Rect::new(
+        area.x + area.width.saturating_sub(width) / 2,
+        area.y + area.height.saturating_sub(height) / 2,
+        width.min(area.width),
+        height.min(area.height),
+    );
+    let block = Block::bordered().border_type(BorderType::Rounded).border_style(border).padding(Padding::new(1, 1, 2, 2));
+    f.render_widget(Clear, rect);
+    f.render_widget(Paragraph::new(text).block(block), rect);
+}
+
+/// "Recovered so far" in big green digits, counting up to what came back. The digits
+/// stay right-aligned where the final figure ends, so they don't slide as they grow.
+fn count_up(f: &mut Frame, app: &App, v: f64, area: Rect) {
+    use tui_big_text::{BigText, PixelSize};
+    let last = crate::model::dollars(app.books.recovered);
+    let now = crate::model::dollars(v);
+    let digits_w = 8 * last.chars().count().max(now.chars().count()) as u16;
+    let width = digits_w + 16;
+    let lines = vec![Line::styled("RECOVERED SO FAR", dim().bold()).centered(), Line::default()];
+    let height = lines.len() as u16 + 4 + 4;
+    let rect = Rect::new(
+        area.x + area.width.saturating_sub(width) / 2,
+        area.y + area.height.saturating_sub(height) / 2,
+        width.min(area.width),
+        height.min(area.height),
+    );
+    let block = Block::bordered().border_type(BorderType::Rounded).border_style(Style::new().fg(Color::Gray)).padding(Padding::new(2, 2, 1, 1));
+    let inner = block.inner(rect);
+    f.render_widget(Clear, rect);
+    f.render_widget(block, rect);
+    let [label, digits] = Layout::vertical([Constraint::Length(lines.len() as u16), Constraint::Length(4)]).areas(inner);
+    f.render_widget(Paragraph::new(lines), label);
+    let w = 8 * now.chars().count() as u16;
+    let x = digits.x + digits.width.saturating_sub(digits_w) / 2 + digits_w.saturating_sub(w);
+    let at = Rect::new(x, digits.y, w.min(digits.right().saturating_sub(x)), 4);
+    let big = BigText::builder().pixel_size(PixelSize::HalfHeight).style(Style::new().fg(Color::Green)).lines(vec![now.into()]).build();
+    f.render_widget(big, at);
 }
 
 #[cfg(test)]

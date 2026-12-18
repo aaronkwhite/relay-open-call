@@ -110,12 +110,18 @@ enum Cmd {
     /// Work through the leaks in a full-screen view
     #[command(after_help = DRAFTING)]
     Ui,
-    /// Watch the whole loop with captions. Starts and ends on a clean slate
+    /// Watch the whole story play in the full-screen view. Starts and ends on a clean slate
     #[command(after_help = DRAFTING)]
     Demo {
         /// Pause length. 1 is normal, 2 is twice as long, 0 means no pauses
         #[arg(long, default_value_t = 1.0)]
         pace: f64,
+        /// Show a caption bar that tells the story, one line per step
+        #[arg(long)]
+        captions: bool,
+        /// Play the captioned walkthrough as plain terminal output instead. Used when piped
+        #[arg(long)]
+        cli: bool,
     },
 }
 
@@ -142,7 +148,14 @@ fn run() -> Result<()> {
             ui::ok("Cleared connections and actions. Back to the first week.");
             return Ok(());
         }
-        Some(Cmd::Demo { pace }) => return demo::run(&load_records(&cli.data, 1)?, &cli.data, pace),
+        Some(Cmd::Demo { pace, captions, cli: plain }) => {
+            use std::io::IsTerminal;
+            let records = load_records(&cli.data, 1)?;
+            if plain || !std::io::stdout().is_terminal() {
+                return demo::run(&records, &cli.data, pace);
+            }
+            return tui::story::run(&cli.data, pace, captions, draft::draft);
+        }
         _ => {}
     }
     let mut st = State::load(&cli.data)?;

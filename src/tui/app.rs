@@ -71,6 +71,8 @@ pub struct App {
     pub overlay_scroll_max: Cell<u16>,
     /// A short note after an action, with when it was shown.
     pub toast: Option<(String, Instant)>,
+    /// Only `leaks demo` sets this: what the story draws on top of the view.
+    pub show: Option<super::story::Show>,
 }
 
 impl App {
@@ -96,6 +98,7 @@ impl App {
             overlay_scroll: 0,
             overlay_scroll_max: Cell::new(u16::MAX),
             toast: None,
+            show: None,
         }
     }
 
