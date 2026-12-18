@@ -111,7 +111,7 @@ Approving counts toward In progress only. Money moves to Recovered or Stopped on
 
 ## The demo, beat by beat
 
-About 3 minutes. `leaks demo` runs these in order with a caption before each.
+About 3 minutes. `leaks demo` plays the story by itself in the full-screen view, with a caption bar under `--captions`. `leaks demo --cli` plays these beats as a plain walkthrough with a caption before each.
 
 | Beat | Time | Story | On screen | Command |
 |---|---|---|---|---|

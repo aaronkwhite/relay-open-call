@@ -89,7 +89,7 @@ A vertical timeline of every approval, dismissal and connection, with the time, 
 
 ### P1. `leaks demo` and the GIF
 
-Runs the 10 beats in DEMO.md in order, with captions, using `--pace` (default 1.0). It resets state first and leaves things clean afterward. Add a `demo.tape` for VHS that records to `assets/demo.gif`, and embed the GIF at the top of the README.
+Plays Dan's week in the full-screen view (DEMO.md), with `--captions` for a story line and `--cli` for the plain 10-beat walkthrough, using `--pace` (default 1.0). It resets state first and leaves things clean afterward. Add a `story.tape` for VHS that records to `assets/demo.gif`, and embed the GIF at the top of the README.
 
 ### P2. Polish
 
@@ -109,7 +109,7 @@ Runs the 10 beats in DEMO.md in order, with captions, using `--pace` (default 1.
 ## Done means
 
 - Every P0 and P1 item is shipped, tests pass, and clippy is clean.
-- `leaks demo` plays the 10 beats in DEMO.md end to end.
+- `leaks demo` plays Dan's week end to end, and `leaks demo --cli` plays the 10 beats in DEMO.md.
 - A fresh clone runs `cargo run --release -- demo` with nothing else set up.
 - The README has the GIF, the demo steps and the hand-checked figures.
 - The output has been read on screen for typos, alignment and wrapping. Paste a sample into `runs/latest.txt`.

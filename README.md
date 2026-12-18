@@ -22,22 +22,20 @@ You need Rust (https://rustup.rs).
 cargo run --release -- demo
 ```
 
-That plays the whole story on its own, about 3 minutes, and leaves the data clean after. `--pace 0.5` runs it twice as fast, `--pace 2` gives you twice as long on each step. The GIF above is the same demo, sped up.
+That plays Dan's week in the full-screen view, about 3 minutes, with every key press shown at the bottom left. It's the real app running itself. Every number on screen comes from the records. The data is clean again after. `--pace 0.5` runs it twice as fast, `--pace 2` gives you twice as long on each step, `--captions` adds a line of story at the bottom, and `--cli` plays a plain step-by-step version instead. The GIF above is the demo with captions, sped up.
 
-If `ANTHROPIC_API_KEY` is set, the draft step makes one paid Claude call. Without it, the draft comes from a template.
+If `ANTHROPIC_API_KEY` is set, the drafts make paid Claude calls. Without it, they come from templates.
 
-### The demo, beat by beat
+### Dan's week
 
-1. **Meet Ridgeline.** The shop and a year of its records.
-2. **Monday email.** $18,189 to collect, $6,900 a year to stop, and the three things worth Dan's time.
-3. **Why Metro?** The leak in detail, with Metro's copper pipe price jumping above the quote in April.
-4. **Show me.** The bill lines behind the number, and the supplier that was left alone because it re-quoted first.
-5. **Fix it.** The drafted note, each figure checked against the records, then approved (sending is simulated).
-6. **Not sure.** The card rate is a guess from deposits. Connecting the processor's statements confirms it.
-7. **That's wrong.** Dismissing the two scheduling tools, with a reason.
-8. **Midweek alert.** A Metro bill $202 over quote is set to pay Friday. Dan holds it.
-9. **Next Monday.** Greenleaf pays, Metro credits $4,089, and recovered counts up to $10,289.
-10. **The record.** Every action on a timeline, with Dan's reasons.
+1. **The shop.** Ridgeline Plumbing: six people, about $990K a year. Dan knows what he earns, not what he's losing.
+2. **Monday 7:02 AM.** The email: $18,189 to collect, $6,900 a year to stop, and the three things worth his time.
+3. **Why Metro?** Metro's copper pipe price jumps above the quote in April. Below that sit the bill lines behind the number, and the supplier that was left alone because it re-quoted first.
+4. **Fix it.** The reminders and the note to Metro, each figure checked against the records as it's written, then approved. Sending is simulated. In progress climbs to $18,189.
+5. **Not sure, and that's wrong.** The card rate is a guess from deposits until the processor's statements confirm it, and Dan dismisses the two scheduling tools with a reason.
+6. **Wednesday 2:15 PM.** A Metro bill $202 over quote is set to pay Friday. The alert slides in and Dan holds it.
+7. **Next Monday.** Greenleaf pays, Metro credits $4,089, and recovered counts up to $10,289.
+8. **The record.** Every action on a timeline, with Dan's reasons.
 
 ### Poke around
 
@@ -196,8 +194,8 @@ src/state.rs    what the owner did and the log, kept in data/<biz>/.leaks/
 src/cards.rs    the email and the alert
 src/chart.rs    the price chart and the rate bars
 src/ui.rs       terminal output
-src/tui/        leaks ui
-src/demo.rs     leaks demo
+src/tui/        leaks ui, and story.rs: leaks demo, the app playing Dan's week
+src/demo.rs     leaks demo --cli, the plain walkthrough
 src/main.rs     commands and help text
 tests/          runs the built binary
 ```

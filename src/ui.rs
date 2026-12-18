@@ -136,7 +136,7 @@ pub fn welcome() {
     println!("  Finds where the business is losing money, shows the proof, and drafts the fix.");
     println!();
     let try_these = [
-        ("leaks demo", "Watch the whole loop, with captions"),
+        ("leaks demo", "Watch Dan's week, start to finish"),
         ("leaks ui", "Work through the leaks yourself"),
         ("leaks scan", "Every leak found, ranked by dollars"),
         ("leaks brief", "This week's top three"),

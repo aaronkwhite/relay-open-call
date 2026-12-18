@@ -23,9 +23,14 @@ fn data_copy(name: &str) -> PathBuf {
 
 /// The demo, piped, with color allowed: being piped alone must keep it plain.
 fn demo(name: &str) -> String {
+    demo_with(name, &[])
+}
+
+fn demo_with(name: &str, flags: &[&str]) -> String {
     let data = data_copy(name);
     let out = Command::new(env!("CARGO_BIN_EXE_leaks"))
         .args(["demo", "--pace", "0"])
+        .args(flags)
         .env("LEAKS_DATA", &data)
         .env_remove("ANTHROPIC_API_KEY")
         .env_remove("NO_COLOR")
@@ -90,5 +95,16 @@ fn every_beat_fits_a_30_row_screen() {
         let rows = shown.matches('\n').count() + 1;
         assert!(rows <= 29, "{rows} rows:\n{beat}");
         assert!(shown.lines().all(|l| l.chars().count() <= 100), "wider than 100 columns:\n{beat}");
+    }
+}
+
+/// The full-screen story needs a terminal. Piped, whatever the flags, `leaks demo` plays
+/// the plain walkthrough instead, and `--cli` asks for it outright.
+#[test]
+fn piped_demo_falls_back_to_the_walkthrough() {
+    for flags in [&["--captions"][..], &["--cli"][..]] {
+        let out = demo_with(&format!("demo-fallback{}", flags[0]), flags);
+        assert!(out.contains("1 of 10 · Meet Ridgeline") && out.contains("10 of 10 · The record"), "{flags:?}:\n{out}");
+        assert!(!out.contains('\x1b'), "{flags:?}");
     }
 }

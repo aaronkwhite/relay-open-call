@@ -71,6 +71,10 @@ pub struct App {
     pub overlay_scroll_max: Cell<u16>,
     /// A short note after an action, with when it was shown.
     pub toast: Option<(String, Instant)>,
+    /// How long a toast stays up. The story scales it with its pace.
+    pub toast_life: Duration,
+    /// Only `leaks demo` sets this: what the story draws on top of the view.
+    pub show: Option<super::story::Show>,
 }
 
 impl App {
@@ -96,6 +100,8 @@ impl App {
             overlay_scroll: 0,
             overlay_scroll_max: Cell::new(u16::MAX),
             toast: None,
+            toast_life: Duration::from_secs(4),
+            show: None,
         }
     }
 
@@ -166,6 +172,7 @@ impl App {
         }
         let id = self.leak().map(|l| l.id.clone());
         self.leaks = scan(after, &Connected { processor: self.st.is_connected("processor") });
+        self.keep_order();
         self.selected = self.leaks.iter().position(|l| Some(&l.id) == id.as_ref()).unwrap_or(0);
         self.scroll = 0;
         self.business = after.business.clone();
@@ -352,9 +359,18 @@ impl App {
         }
         let id = self.leak().map(|l| l.id.clone());
         self.leaks = scan(records, &Connected { processor: true });
+        self.keep_order();
         self.selected = self.leaks.iter().position(|l| Some(&l.id) == id.as_ref()).unwrap_or(0);
         self.say("Processor connected. Card rate is now confirmed.");
         true
+    }
+
+    /// In the story the list keeps the order it was first shown in, so a row never
+    /// changes its number on screen. `leaks ui` re-ranks after every rescan.
+    fn keep_order(&mut self) {
+        let Some(order) = self.show.as_ref().map(|s| &s.order).filter(|o| !o.is_empty()) else { return };
+        let at = |id: &str| order.iter().position(|o| o == id).unwrap_or(usize::MAX);
+        self.leaks.sort_by_key(|l| at(&l.id));
     }
 
     /// Back to the list, with the detail showing its top again.
@@ -396,7 +412,7 @@ impl App {
     /// Clears the toast once it has been up long enough, and moves the alert's slide on
     /// a frame when one is due.
     pub fn tick(&mut self, now: Instant) {
-        if self.toast.as_ref().is_some_and(|(_, at)| now.duration_since(*at).as_secs() >= 4) {
+        if self.toast.as_ref().is_some_and(|(_, at)| now.duration_since(*at) >= self.toast_life) {
             self.toast = None;
         }
         if self.sliding() && now >= self.next_frame {
