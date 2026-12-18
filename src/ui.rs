@@ -4,7 +4,7 @@
 use crate::data::Records;
 use crate::draft::Draft;
 use crate::model::*;
-use crate::state::{State, Status};
+use crate::state::{EventKind, State, Status};
 use comfy_table::{LineStyle, TableStyle, Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
 use owo_colors::OwoColorize;
 use std::io::{IsTerminal, Write};
@@ -319,6 +319,60 @@ pub fn draft(n: usize, l: &Leak, d: &Draft) {
     println!();
 }
 
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// Counts every event on record, not unique leaks. Factual only.
+pub fn log_summary(st: &State) -> String {
+    let n = |k: EventKind| st.log.iter().filter(|e| e.kind == k).count();
+    format!(
+        "{} approved, {} dismissed, {} connected.",
+        plural(n(EventKind::Approved), "fix", "fixes"),
+        n(EventKind::Dismissed),
+        plural(n(EventKind::Connected), "source", "sources"),
+    )
+}
+
+pub fn log(st: &State) {
+    if st.log.is_empty() {
+        println!("  {}", "Nothing on record yet.".dimmed());
+        println!();
+        return;
+    }
+    let mut t = Table::new();
+    // 98 wide plus the 2-space indent: fits 100 columns, long titles and reasons wrap.
+    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic).set_width(98);
+    t.set_header(["When", "What", "Leak", "Amount", "Reason"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+    for e in &st.log {
+        let (what, tone) = match e.kind {
+            EventKind::Approved => ("Approved", Color::Green),
+            EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
+            EventKind::Connected => ("Connected", Color::Cyan),
+        };
+        let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
+        let amount = match (e.collect > 0.0, e.per_year > 0.0) {
+            (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
+            (true, false) => money_round(e.collect),
+            (false, true) => format!("{}/yr", money_round(e.per_year)),
+            (false, false) => String::new(),
+        };
+        t.add_row(vec![
+            Cell::new(e.at.format("%b %-d %H:%M")).add_attribute(Attribute::Dim),
+            Cell::new(what).fg(tone),
+            Cell::new(leak),
+            Cell::new(amount).set_alignment(CellAlignment::Right),
+            Cell::new(&e.reason),
+        ]);
+    }
+    for line in t.to_string().lines() {
+        println!("  {}", line.trim_end());
+    }
+    println!();
+    println!("  {}", log_summary(st).dimmed());
+    println!();
+}
+
 pub fn ok(msg: &str) {
     println!("  {} {msg}", "✓".green());
 }
@@ -341,5 +395,22 @@ mod tests {
         assert_eq!(impact(get("supplier-creep")), "$4,090 + $6,470/yr");
         assert_eq!(impact(get("overdue")), "$14,100 owed");
         assert_eq!(impact(get("duplicate-scheduling")), "$950/yr");
+    }
+
+    fn ev(kind: EventKind, title: &str) -> crate::state::Event {
+        crate::state::Event { at: chrono::Local::now(), kind, leak_id: None, title: title.into(), collect: 0.0, per_year: 0.0, reason: String::new() }
+    }
+
+    #[test]
+    fn log_summary_counts_and_pluralizes() {
+        let st = State { log: vec![ev(EventKind::Approved, "a"), ev(EventKind::Connected, "processor")], ..Default::default() };
+        assert_eq!(log_summary(&st), "1 fix approved, 0 dismissed, 1 source connected.");
+        let st = State { log: vec![ev(EventKind::Approved, "a"), ev(EventKind::Approved, "b"), ev(EventKind::Dismissed, "c"), ev(EventKind::Connected, "x")], ..Default::default() };
+        assert_eq!(log_summary(&st), "2 fixes approved, 1 dismissed, 1 source connected.");
+    }
+
+    #[test]
+    fn empty_log_says_so() {
+        assert_eq!(log_summary(&State::default()), "0 fixes approved, 0 dismissed, 0 sources connected.");
     }
 }

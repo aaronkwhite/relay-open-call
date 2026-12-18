@@ -1,0 +1,17 @@
+
+  ▍ PROFIT LEAKS 
+  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
+
+   When           What        Leak                              Amount               Reason
+  ──────────────────────────────────────────────────────────────────────────────────────────────────
+   Dec 18 12:23   Approved    3 invoices are more than 30                  $14,100
+                              days late
+   Dec 18 12:23   Approved    Metro Supply is billing above     $4,090 + $6,470/yr
+                              its quote
+   Dec 18 12:23   Connected   Card processor
+   Dec 18 12:23   Dismissed   You're paying for two                        $950/yr   We use both on
+                              scheduling tools                                       purpose.
+  ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 fixes approved, 1 dismissed, 1 source connected.
+
