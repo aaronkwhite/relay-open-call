@@ -47,6 +47,11 @@ mod paint {
     }
 
     impl<T: Display + ?Sized> Paint for T {}
+
+    /// `v` in `s`, only when color is on.
+    pub fn styled<T: Display + ?Sized>(v: &T, s: Style) -> String {
+        paint(v, s)
+    }
 }
 
 /// A table that drops its cell colors when color is off.
@@ -473,25 +478,51 @@ const CHART_W: u16 = 96;
 fn chart_lines(c: &crate::chart::Chart, confidence: Confidence, width: u16) -> Vec<String> {
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
-    use ratatui::style::{Color as Tui, Modifier};
+    use ratatui::style::Color as Tui;
     let tone = if confidence == Confidence::Confirmed { Tui::Green } else { Tui::Yellow };
     let area = Rect::new(0, 0, width, c.height(width));
     let mut buf = Buffer::empty(area);
     c.render(area, &mut buf, tone);
+    buffer_lines(&buf)
+}
+
+/// A drawn buffer as printable rows, trailing spaces trimmed. Green and yellow keep their
+/// color, dark gray and dim print dim, bold stays bold, and reverse video stays reversed.
+/// Colors go through `Paint`, so NO_COLOR and pipes get plain text; there a reversed run
+/// (a button) shows as "[ label ]" in the same width.
+pub(crate) fn buffer_lines(buf: &ratatui::buffer::Buffer) -> Vec<String> {
+    use owo_colors::Style as Owo;
+    use ratatui::style::{Color as Tui, Modifier};
     let paint = |run: &str, fg: Tui, m: Modifier| -> String {
-        match fg {
-            Tui::Green => run.green(),
-            Tui::Yellow => run.yellow(),
-            _ if fg == Tui::DarkGray || m.contains(Modifier::DIM) => run.dimmed(),
-            _ => run.to_string(),
+        if m.contains(Modifier::REVERSED) && !color() {
+            let n = run.chars().count();
+            if n >= 2 && run.starts_with(' ') && run.ends_with(' ') {
+                let inner: String = run.chars().skip(1).take(n - 2).collect();
+                return format!("[{inner}]");
+            }
         }
+        let mut s = Owo::new();
+        match fg {
+            Tui::Green => s = s.green(),
+            Tui::Yellow => s = s.yellow(),
+            _ if fg == Tui::DarkGray || m.contains(Modifier::DIM) => s = s.dimmed(),
+            _ => {}
+        }
+        if m.contains(Modifier::BOLD) {
+            s = s.bold();
+        }
+        if m.contains(Modifier::REVERSED) {
+            s = s.reversed();
+        }
+        if s.is_plain() { run.to_string() } else { paint::styled(run, s) }
     };
-    (0..area.height)
+    let area = buf.area;
+    (area.y..area.y + area.height)
         .map(|y| {
             let mut out = String::new();
             let mut run = String::new();
             let mut style = (Tui::Reset, Modifier::empty());
-            for x in 0..area.width {
+            for x in area.x..area.x + area.width {
                 let cell = &buf[(x, y)];
                 let s = (cell.fg, cell.modifier);
                 if s != style && !run.is_empty() {
@@ -506,6 +537,34 @@ fn chart_lines(c: &crate::chart::Chart, confidence: Confidence, width: u16) -> V
             out.trim_end().to_string()
         })
         .collect()
+}
+
+/// A card drawn at `width` and printed a row at a time under a 2-column indent.
+fn print_card(widget: impl ratatui::widgets::Widget, width: u16, height: u16) {
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
+    let area = Rect::new(0, 0, width, height);
+    let mut buf = Buffer::empty(area);
+    widget.render(area, &mut buf);
+    for line in buffer_lines(&buf) {
+        println!("  {line}");
+    }
+}
+
+/// `leaks email`: the Monday email, as it would look on a phone.
+pub fn email(e: &crate::cards::Email) {
+    println!();
+    print_card(e, crate::cards::EMAIL_W, e.height(crate::cards::EMAIL_W));
+    println!();
+}
+
+/// `leaks alert`: the notification, then how to answer it.
+pub fn alert(a: &crate::cards::Alert) {
+    println!();
+    print_card(a, crate::cards::ALERT_W, a.height(crate::cards::ALERT_W));
+    println!();
+    println!("  {}", "Answer it:  leaks alert --hold    leaks alert --pay    leaks alert --why".dimmed());
+    println!();
 }
 
 /// Writes a draft, calling back with each piece of text as it streams in.
@@ -977,13 +1036,14 @@ fn sender(b: &crate::data::Business) -> String {
 }
 
 /// What approving did, in one line. Nothing is really sent. Who it waits on comes
-/// from `waiting_on`, the same words as the leak's status.
+/// from `waiting_on`, the same words as the leak's status. An internal note has no one
+/// outside to wait on, so it says only where it was saved.
 fn sent_line(r: &Records, l: &Leak) -> String {
-    let done = match l.kind {
-        // A note to the owner's own team, not a message to anyone outside.
-        Kind::DuplicateTool => "Saved for your team (simulated).".to_string(),
-        _ => format!("Sent from {} (simulated).", sender(&r.business)),
-    };
+    // A note to the owner's own team, not a message to anyone outside: nobody to wait on.
+    if l.kind == Kind::DuplicateTool {
+        return "Saved for your team (simulated).".to_string();
+    }
+    let done = format!("Sent from {} (simulated).", sender(&r.business));
     let who = waiting_on(l);
     let mut c = who.chars();
     let who: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
@@ -1194,6 +1254,12 @@ mod tests {
         assert_eq!(action_line(l, &st.actions[&l.id]), format!("Fix approved {when}. Nothing was sent. Waiting on Metro Supply."));
         crate::actions::dismiss(&mut st, l, "Not ours.");
         assert_eq!(action_line(l, &st.actions[&l.id]), format!("Dismissed {when}: Not ours."));
+        // An internal note waits on the owner's own team, in the detail and the scan alike.
+        let dup = leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap();
+        crate::actions::approve(&mut st, dup);
+        let when = st.actions[&dup.id].at.format("%b %-d %H:%M");
+        assert_eq!(action_line(dup, &st.actions[&dup.id]), format!("Fix approved {when}. Nothing was sent. Waiting on your team."));
+        assert_eq!(waiting_on(dup), "waiting on your team");
     }
 
     #[test]
@@ -1443,12 +1509,12 @@ mod tests {
         let get = |id: &str| sent_line(&r, leaks.iter().find(|l| l.id == id).unwrap());
         assert_eq!(get("supplier-creep"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.");
         assert_eq!(get("overdue"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.");
-        assert_eq!(get("duplicate-scheduling"), "Saved for your team (simulated). Waiting on DispatchPro.");
+        assert_eq!(get("duplicate-scheduling"), "Saved for your team (simulated).");
         assert_eq!(get("price-trackfleet-gps"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on TrackFleet GPS.");
         assert_eq!(get("card-rate"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on your processor.");
         assert_eq!(get("service-fee"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.");
         // The send line and the status come from one mapping, so they can't disagree.
-        for l in &leaks {
+        for l in leaks.iter().filter(|l| l.kind != Kind::DuplicateTool) {
             let status = waiting_on(l);
             let tail = format!("{}.", &status[1..]);
             assert!(sent_line(&r, l).ends_with(&format!(" W{tail}")), "{}: {} / {status}", l.id, sent_line(&r, l));

@@ -39,13 +39,19 @@ fn no_color_output_has_no_escapes() {
     let data = data_copy("no-color");
     // An approval first, so the log has a colored table row to strip.
     leaks(&data, &["approve", "supplier-creep"], true);
-    let runs: &[&[&str]] = &[&[], &["scan"], &["brief"], &["show", "supplier-creep"], &["show", "card-rate"], &["log"], &["draft", "supplier-creep"]];
+    let runs: &[&[&str]] = &[&[], &["scan"], &["brief"], &["show", "supplier-creep"], &["show", "card-rate"], &["log"], &["draft", "supplier-creep"], &["email"], &["alert"]];
     let mut outputs = Vec::new();
     for args in runs {
         outputs.push((args.to_vec(), leaks(&data, args, true)));
     }
     let piped = leaks(&data, &["scan"], false);
+    let cards: Vec<String> = [&["email"][..], &["alert"]].iter().map(|a| leaks(&data, a, false)).collect();
     std::fs::remove_dir_all(&data).unwrap();
+    for card in &cards {
+        assert!(card.contains('╭') && !card.contains('\x1b'), "piped card:\n{card}");
+    }
+    // Buttons read as brackets without reverse video.
+    assert!(cards[0].contains("[ Send reminders ]") && cards[1].contains("[ Hold and ask for credit ]"), "{cards:?}");
     for (args, out) in outputs {
         assert!(!out.is_empty(), "leaks {args:?} printed nothing");
         assert!(!out.contains('\x1b'), "leaks {args:?} with NO_COLOR:\n{out}");
@@ -97,4 +103,5 @@ fn draft_lists_its_checks_and_approve_says_where_it_went() {
     assert!(overdue.contains("✓ INV-1420") && overdue.contains("✓ $6,200"), "{overdue}");
     assert!(approve.contains("Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply."), "{approve}");
     assert!(team.contains("Saved for your team (simulated)."), "{team}");
+    assert!(!team.contains("Waiting on"), "an internal note waits on no one: {team}");
 }

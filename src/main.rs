@@ -2,6 +2,7 @@
 //! and draft the fix. The owner approves everything.
 
 mod actions;
+mod cards;
 mod chart;
 mod data;
 mod demo;
@@ -19,7 +20,7 @@ use clap::{Parser, Subcommand};
 use data::Records;
 use detect::Connected;
 use model::Leak;
-use state::State;
+use state::{AlertAction, State};
 use std::path::{Path, PathBuf};
 
 /// Shown under `--help` for every command that can draft a message.
@@ -53,6 +54,20 @@ enum Cmd {
     },
     /// This week's message: the top three open leaks
     Brief,
+    /// The Monday email: what's leaking, what came back, one button each
+    Email,
+    /// A bill about to pay too much, if one is due this week
+    Alert {
+        /// Hold the bill and ask for a credit
+        #[arg(long, group = "answer")]
+        hold: bool,
+        /// Let the bill pay as planned. The leak stays open
+        #[arg(long, group = "answer")]
+        pay: bool,
+        /// Show the finding behind the alert
+        #[arg(long, group = "answer")]
+        why: bool,
+    },
     /// One leak in full: how it was found, the records, the math
     Show {
         /// A number from leaks scan, or a leak id
@@ -153,6 +168,36 @@ fn run() -> Result<()> {
         Cmd::Brief => {
             ui::header(&records);
             ui::brief(&records, &leaks, &st);
+        }
+        Cmd::Email => ui::email(&cards::Email::build(&records, &leaks, &st)),
+        Cmd::Alert { why: true, .. } => {
+            // Worth a second look after the alert is answered, so this doesn't need a live one.
+            let Some(id) = cards::alert_leak(&leaks, &st) else {
+                println!();
+                ui::note(cards::NO_ALERTS);
+                println!();
+                return Ok(());
+            };
+            let (n, l) = find(&leaks, id)?;
+            ui::header(&records);
+            ui::show(n, l, &st, false);
+        }
+        Cmd::Alert { hold, pay, .. } => {
+            let Some(a) = cards::alert(&records, &leaks, &st) else {
+                println!();
+                ui::note(cards::NO_ALERTS);
+                println!();
+                return Ok(());
+            };
+            if hold || pay {
+                actions::alert(&mut st, &a.bill, if hold { AlertAction::Held } else { AlertAction::Paid });
+                st.save(&cli.data)?;
+                println!();
+                ui::ok(&if hold { a.held() } else { a.paid() });
+                println!();
+            } else {
+                ui::alert(&a);
+            }
         }
         Cmd::Show { leak, all } => {
             let (n, l) = find(&leaks, &leak)?;
