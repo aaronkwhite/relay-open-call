@@ -6,9 +6,9 @@ use crate::cards::{self, Alert, Email};
 use crate::data::{Business, Records};
 use crate::detect::{scan, Connected};
 use crate::draft::Draft;
-use crate::ledger::{arrivals_in, ledger, Ledger};
-use crate::model::{dollars, Leak};
-use crate::state::{AlertAction, State};
+use crate::ledger::{arrivals, ledger, Ledger};
+use crate::model::Leak;
+use crate::state::{AlertAction, State, Status};
 use ratatui::crossterm::event::KeyCode;
 use std::cell::Cell;
 use std::time::{Duration, Instant};
@@ -170,7 +170,7 @@ impl App {
         self.scroll = 0;
         self.business = after.business.clone();
         self.recount(after);
-        let arrived = arrivals_in(after, before.business.as_of, dollars);
+        let arrived = arrivals(after, before.business.as_of);
         if arrived.is_empty() {
             self.say("Nothing new came in.");
         } else {
@@ -185,8 +185,8 @@ impl App {
             Mode::ConfirmApprove => match key {
                 KeyCode::Char('y') | KeyCode::Char('Y') => {
                     let Some(l) = self.leak().cloned() else { return false };
-                    actions::approve(&mut self.st, &l);
-                    self.say(&crate::ui::sent_line(records, &l));
+                    actions::approve(&mut self.st, &l, &records.business);
+                    self.say(&actions::sent_line(&records.business, &l));
                     true
                 }
                 KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('q') => false,
@@ -220,7 +220,7 @@ impl App {
             },
             Mode::Draft(d) => match key {
                 KeyCode::Char('a') => {
-                    self.mode = Mode::ConfirmApprove;
+                    self.ask_to_approve();
                     false
                 }
                 KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('d') => false,
@@ -291,7 +291,7 @@ impl App {
             KeyCode::Down | KeyCode::Char('j') => self.select(self.selected + 1),
             KeyCode::Char('d' | 'a' | 'x') if self.leak().is_none() => {}
             KeyCode::Char('d') => self.mode = Mode::Drafting,
-            KeyCode::Char('a') => self.mode = Mode::ConfirmApprove,
+            KeyCode::Char('a') => self.ask_to_approve(),
             KeyCode::Char('x') => self.mode = Mode::DismissReason(String::new()),
             KeyCode::Char('b') => self.mode = Mode::Brief,
             KeyCode::Char('e') => {
@@ -311,13 +311,27 @@ impl App {
         false
     }
 
+    /// Asks to confirm the approval. An approved leak says when it was approved instead,
+    /// since approving again would change nothing.
+    fn ask_to_approve(&mut self) {
+        let Some(l) = self.leak() else { return };
+        match self.st.actions.get(&l.id) {
+            Some(a) if a.status == Status::Approved => {
+                let said = crate::ui::already_approved(l, self.st.week_date(self.business.as_of, a.week));
+                self.say(&said);
+            }
+            _ => self.mode = Mode::ConfirmApprove,
+        }
+    }
+
     /// Holds or pays the bill the alert is about. The alert goes once it's answered.
+    /// Says the same line `leaks alert --hold` or `--pay` prints.
     fn answer_alert(&mut self, act: AlertAction) -> bool {
         let Some(a) = self.alert.clone() else { return false };
         actions::alert(&mut self.st, &a, act);
         self.say(&match act {
-            AlertAction::Held => format!("Held {}. Waiting on {}.", a.bill, a.vendor),
-            AlertAction::Paid => format!("{} will pay {}.", a.bill, a.when),
+            AlertAction::Held => a.held(),
+            AlertAction::Paid => a.paid(),
         });
         true
     }
@@ -434,6 +448,23 @@ mod tests {
         assert!(matches!(app.mode, Mode::Normal));
         assert!(app.st.actions.is_empty());
         assert!(!app.quit);
+    }
+
+    #[test]
+    fn a_on_an_approved_leak_says_when_and_skips_the_confirm() {
+        let r = records();
+        let mut app = App::new(&r, approved_both(&r));
+        select(&mut app, "supplier-creep");
+        let before = app.st.log.len();
+        assert!(!app.on_key(&r, KeyCode::Char('a')));
+        assert!(matches!(app.mode, Mode::Normal), "no confirm");
+        assert_eq!(app.toast.as_ref().unwrap().0, "Already approved in the week of Dec 1. Waiting on Metro Supply.");
+        assert_eq!(app.st.log.len(), before);
+        // From the draft overlay too.
+        app.mode = Mode::Draft(crate::draft::template(&r, app.leak().unwrap()));
+        assert!(!app.on_key(&r, KeyCode::Char('a')));
+        assert!(matches!(app.mode, Mode::Normal));
+        assert_eq!(app.st.log.len(), before);
     }
 
     #[test]
@@ -557,7 +588,7 @@ mod tests {
         let mut st = State::default();
         let leaks = scan(r, &Connected::default());
         for id in ["overdue", "supplier-creep"] {
-            actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap());
+            actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap(), &r.business);
         }
         st
     }
@@ -721,7 +752,7 @@ mod tests {
         assert_eq!(app.st.alerts.get("B-1802"), Some(&AlertAction::Held));
         assert_eq!(app.st.log.last().unwrap().kind, crate::state::EventKind::Held);
         assert_eq!(app.st.log.last().unwrap().title, "Metro Supply bill B-1802, $202 over quote");
-        assert_eq!(app.toast.as_ref().unwrap().0, "Held B-1802. Waiting on Metro Supply.");
+        assert_eq!(app.toast.as_ref().unwrap().0, "Held B-1802 (simulated). It won't pay Friday. Waiting on Metro Supply.");
         assert!(app.alert.is_none() && !app.alert_showing());
         assert!(!app.on_key(&r, KeyCode::Char('h')), "nothing left to hold");
         let dir = std::env::temp_dir().join(format!("leaks-tui-hold-{}", std::process::id()));
@@ -740,7 +771,7 @@ mod tests {
         assert_eq!(app.st.alerts.get("B-1802"), Some(&AlertAction::Paid));
         assert_eq!(app.st.log.last().unwrap().kind, crate::state::EventKind::Paid);
         assert_eq!(app.st.log.last().unwrap().title, "Metro Supply bill B-1802, $202 over quote");
-        assert_eq!(app.toast.as_ref().unwrap().0, "B-1802 will pay Friday.");
+        assert_eq!(app.toast.as_ref().unwrap().0, "B-1802 pays Friday as planned (simulated). The Metro Supply overcharge stays on your list.");
         assert!(app.alert.is_none());
         assert_eq!(app.st.status("supplier-creep"), None, "the leak stays open");
     }

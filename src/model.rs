@@ -125,6 +125,13 @@ pub fn money_round(v: f64) -> String {
     money(round10(v)).trim_end_matches(".00").to_string()
 }
 
+/// A price or amount in the owner's words: whole dollars drop the cents ("$89", "$180"),
+/// and amounts with cents keep them ("$4.66", "$610.50"). Tables of records use `money`.
+pub fn price(v: f64) -> String {
+    let m = money(v);
+    m.strip_suffix(".00").map(String::from).unwrap_or(m)
+}
+
 /// An exact amount owed or paid, to the whole dollar: "$4,089". Estimates use `money_round`.
 pub fn dollars(v: f64) -> String {
     money(v.round()).trim_end_matches(".00").to_string()
@@ -209,6 +216,11 @@ mod tests {
         assert_eq!(dollars(18189.08), "$18,189");
         assert_eq!(count(1730), "1,730");
         assert_eq!(count(12), "12");
+        assert_eq!(price(89.0), "$89");
+        assert_eq!(price(180.0), "$180");
+        assert_eq!(price(4.66), "$4.66");
+        assert_eq!(price(610.5), "$610.50");
+        assert_eq!(price(4089.08), "$4,089");
     }
 
     #[test]

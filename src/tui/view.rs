@@ -3,7 +3,6 @@
 use super::app::{App, Focus, Mode};
 use crate::cards;
 use crate::draft::Draft;
-use crate::ledger::waiting_on;
 use crate::model::{Confidence, Evidence, Leak};
 use crate::state::Status;
 use crate::ui::{brief_title, impact, open_total, wrap};
@@ -174,7 +173,8 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
                     Cell::from(rank.style(dim())),
                     Cell::from(l.title.clone()),
                     Cell::from(Line::from(impact(l)).right_aligned().bold()),
-                    Cell::from(Span::styled(bar(l.weight(), max, 6), Style::new().fg(tone(l.confidence)))),
+                    // A column apart from the amount, though the columns are one apart.
+                    Cell::from(Span::styled(format!(" {}", bar(l.weight(), max, 6)), Style::new().fg(tone(l.confidence)))),
                     Cell::from(word),
                 ])
             }
@@ -191,13 +191,14 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
         [
             Constraint::Length(2),
             Constraint::Fill(1),
-            Constraint::Length(18),
-            Constraint::Length(6),
+            // "$4,089 owed · $6,470/yr", with room left for the longest title at 100 columns.
+            Constraint::Length(23),
+            Constraint::Length(7),
             Constraint::Length(12),
         ],
     )
     .header(header)
-    .column_spacing(2)
+    .column_spacing(1)
     .row_highlight_style(highlight)
     .highlight_symbol(Span::styled("▍", Style::new().fg(Color::Green)))
     .highlight_spacing(HighlightSpacing::Always)
@@ -274,12 +275,6 @@ fn evidence_table(e: &Evidence, rows: &[Vec<String>], width: u16) -> Part {
     Part::Table(Box::new(table), rows.len() as u16, total)
 }
 
-/// "waiting on customers" as the start of a sentence.
-fn capitalized(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
-}
-
 fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     let w = width as usize;
     let Some(l) = app.leak() else { return Vec::new() };
@@ -289,14 +284,11 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
         Line::from(vec![badge(l.confidence), Span::raw("  "), Span::raw(impact(l)).bold()]),
     ];
     if let Some(a) = app.st.actions.get(&l.id) {
-        let when = a.at.format("%b %-d %H:%M");
+        // The same words as `leaks show`, dated by the week it happened in.
+        let said = crate::ui::action_line(l, a, app.st.week_date(app.business.as_of, a.week));
         out.push(match a.status {
-            Status::Approved => Line::styled(
-                format!("✓ Fix approved {when}. Nothing was sent. {}.", capitalized(&waiting_on(l))),
-                Style::new().fg(Color::Green),
-            ),
-            Status::Dismissed if a.note.is_empty() => Line::styled(format!("Dismissed {when}"), dim()),
-            Status::Dismissed => Line::styled(format!("Dismissed {when}: {}", a.note), dim()),
+            Status::Approved => Line::styled(format!("✓ {said}"), Style::new().fg(Color::Green)),
+            Status::Dismissed => Line::styled(said, dim()),
         });
     }
     out.push(Line::default());
@@ -544,7 +536,7 @@ fn log(f: &mut Frame, app: &App) {
         Tone::Bold => Style::new().bold(),
     };
     // Rail and gap take 3 columns.
-    let body: Vec<Line<'static>> = log_lines_at(&app.st, w - 3)
+    let body: Vec<Line<'static>> = log_lines_at(&app.st, app.business.as_of, w - 3)
         .into_iter()
         .map(|l| {
             let mut spans = Vec::new();
@@ -940,7 +932,7 @@ mod tests {
         let mut st = State::default();
         let leaks = app_leaks(&one);
         for id in ["overdue", "supplier-creep"] {
-            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap());
+            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap(), &one.business);
         }
         let mut app = App::new(&one, st);
         app.next_week(&one, &two);
@@ -1038,18 +1030,28 @@ mod tests {
         let mut st = State::default();
         let leaks = crate::detect::scan(&one, &crate::detect::Connected::default());
         for id in ["overdue", "supplier-creep"] {
-            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap());
+            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap(), &one.business);
         }
         crate::actions::next_week(&mut st);
         let two = Records::load(&dir, 2).unwrap();
         let mut app = App::new(&two, st);
         let out = render(&app, 100, 30);
         assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
-        assert!(out.contains("Nothing was sent. Waiting on customers."), "{out}");
+        assert!(out.contains("✓ Fix approved in the week of Dec 1, sent (simulated). Waiting on customers."), "{out}");
         assert!(out.contains("waiting"), "{out}");
         app.mode = Mode::Brief;
         let out = render(&app, 100, 30);
         assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
+    }
+
+    #[test]
+    fn list_shows_owed_and_yearly_apart_without_cutting_titles() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        app.alert_closed = true;
+        let out = render(&app, 100, 30);
+        assert!(out.contains("$4,089 owed · $6,470/yr"), "{out}");
+        assert!(out.contains("Your service call fee hasn't kept up with costs"), "{out}");
     }
 
     /// `cargo test print_screens -- --ignored --nocapture` prints every screen as text.

@@ -282,14 +282,15 @@ impl Alert {
         format!("It's set to pay {}.", self.when)
     }
 
-    /// What holding it says: "Held B-1802. It won't pay Friday. Waiting on Metro Supply."
+    /// What holding it says: "Held B-1802 (simulated). It won't pay Friday. Waiting on
+    /// Metro Supply." Nothing is really held.
     pub fn held(&self) -> String {
-        format!("Held {}. It won't pay {}. Waiting on {}.", self.bill, self.when, self.vendor)
+        format!("Held {} (simulated). It won't pay {}. Waiting on {}.", self.bill, self.when, self.vendor)
     }
 
     /// What letting it pay says. The overcharge is still a leak.
     pub fn paid(&self) -> String {
-        format!("{} pays {} as planned. The {} overcharge stays on your list.", self.bill, self.when, self.vendor)
+        format!("{} pays {} as planned (simulated). The {} overcharge stays on your list.", self.bill, self.when, self.vendor)
     }
 
     pub fn lines(&self, width: usize) -> Vec<Line<'static>> {
@@ -430,7 +431,7 @@ fn fact<'a>(l: &'a Leak, key: &str) -> Option<&'a str> {
     l.draft_facts.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
-fn number_word(n: usize) -> String {
+pub(crate) fn number_word(n: usize) -> String {
     const WORDS: [&str; 11] = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
     WORDS.get(n).map(|w| w.to_string()).unwrap_or_else(|| n.to_string())
 }
@@ -546,6 +547,8 @@ fn button(l: &Leak) -> &'static str {
         Kind::SupplierCreep if l.credit.is_some() => "Ask for a credit",
         Kind::SupplierCreep => "Review the quote",
         Kind::RecurringCreep => "Review",
+        // Once the processor's statements confirm it, the ask is the old rate back.
+        Kind::CardRate if l.confidence == Confidence::Confirmed => "Ask for the old rate",
         Kind::CardRate => "Confirm the rate",
         Kind::StalePricing => "Review the price",
         Kind::DuplicateTool => "Pick one",
@@ -594,7 +597,7 @@ mod tests {
         let leaks = scan(&one, &Connected::default());
         let mut st = State::default();
         for id in ids {
-            actions::approve(&mut st, leaks.iter().find(|l| l.id == *id).unwrap());
+            actions::approve(&mut st, leaks.iter().find(|l| l.id == *id).unwrap(), &one.business);
         }
         if week == 2 {
             actions::next_week(&mut st);
@@ -722,7 +725,8 @@ mod tests {
         assert!((a.over - 202.0).abs() < 0.005, "{}", a.over);
         assert_eq!(a.title(), "Metro Supply bill B-1802 is $202 over quote.");
         assert_eq!(a.body(), "It's set to pay Friday.");
-        assert_eq!(a.held(), "Held B-1802. It won't pay Friday. Waiting on Metro Supply.");
+        assert_eq!(a.held(), "Held B-1802 (simulated). It won't pay Friday. Waiting on Metro Supply.");
+        assert_eq!(a.paid(), "B-1802 pays Friday as planned (simulated). The Metro Supply overcharge stays on your list.");
         let rows = drawn(&a, ALERT_W, a.height(ALERT_W));
         assert!(rows[1].contains("Profit check") && rows[1].ends_with("now │"), "{rows:#?}");
         let buttons = rows.iter().find(|r| r.contains("Hold and ask for credit")).expect("buttons");
@@ -753,7 +757,7 @@ mod tests {
         assert_eq!(alert(&r, &leaks, &st), None);
         // Approving the note doesn't silence it: the bill would still pay too much.
         let mut st = State::default();
-        actions::approve(&mut st, leaks.iter().find(|l| l.id == "supplier-creep").unwrap());
+        actions::approve(&mut st, leaks.iter().find(|l| l.id == "supplier-creep").unwrap(), &r.business);
         assert!(alert(&r, &leaks, &st).is_some());
     }
 
@@ -809,6 +813,16 @@ mod tests {
         }
         let leaks = scan(&r, &Connected::default());
         assert_eq!(alert(&r, &leaks, &State::default()), None);
+    }
+
+    #[test]
+    fn a_confirmed_card_rate_asks_for_the_old_rate() {
+        let r = records(1);
+        let guess = scan(&r, &Connected::default());
+        let sure = scan(&r, &Connected { processor: true });
+        let card = |leaks: &[Leak]| button(leaks.iter().find(|l| l.id == "card-rate").unwrap());
+        assert_eq!(card(&guess), "Confirm the rate");
+        assert_eq!(card(&sure), "Ask for the old rate");
     }
 
     #[test]

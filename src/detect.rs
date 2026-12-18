@@ -195,7 +195,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             q.quote_id,
             first.format("%B"),
             jobs.len(),
-            if credited > 0.0 { format!(" {} has been credited back.", money(credited.min(total))) } else { String::new() },
+            if credited > 0.0 { format!(" {} has been credited back.", price(credited.min(total))) } else { String::new() },
         ),
         annual,
         outstanding: None,
@@ -231,23 +231,23 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             },
         ],
         math: {
-            let mut m = vec![("Overcharged so far".into(), money(total))];
+            let mut m = vec![("Overcharged so far".into(), price(total))];
             if credited > 0.0 {
-                m.push(("Credited back".into(), money(credited.min(total))));
+                m.push(("Credited back".into(), price(credited.min(total))));
                 if let Some(o) = owed {
-                    m.push(("Still owed".into(), money(o)));
+                    m.push(("Still owed".into(), price(o)));
                 }
             }
             m.push(("Since".into(), first.format("%b %-d, %Y").to_string()));
-            m.push(("Per month".into(), money(per_month)));
-            m.push(("Per year if nothing changes".into(), money(annual)));
+            m.push(("Per month".into(), price(per_month)));
+            m.push(("Per year if nothing changes".into(), price(annual)));
             m
         },
         next_steps: {
             let mut steps = vec![format!("Send {vendor} a note asking them to honor quote {} or issue a new one.", q.quote_id)];
             match (owed, credited > 0.0) {
-                (Some(o), false) => steps.push(format!("Ask for a credit of {} for lines already billed.", money(o))),
-                (Some(o), true) => steps.push(format!("Ask for the remaining {} on lines already billed.", money(o))),
+                (Some(o), false) => steps.push(format!("Ask for a credit of {} for lines already billed.", price(o))),
+                (Some(o), true) => steps.push(format!("Ask for the remaining {} on lines already billed.", price(o))),
                 (None, _) => {}
             }
             steps.push("Flag the next bill from them for review before it's paid.".into());
@@ -260,13 +260,13 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             ("quote_id".into(), q.quote_id.to_string()),
             ("quote_valid_until".into(), q.valid_until.to_string()),
             ("average_increase".into(), pct(avg_pct)),
-            ("overcharge_total".into(), money(total)),
+            ("overcharge_total".into(), price(total)),
             ("jobs_affected".into(), jobs.len().to_string()),
             ("first_overcharge".into(), first.to_string()),
         ]
         .into_iter()
-        .chain((credited > 0.0).then(|| ("credited_back".into(), money(credited.min(total)))))
-        .chain(owed.filter(|_| credited > 0.0).map(|o| ("still_owed".into(), money(o))))
+        .chain((credited > 0.0).then(|| ("credited_back".into(), price(credited.min(total)))))
+        .chain(owed.filter(|_| credited > 0.0).map(|o| ("still_owed".into(), price(o))))
         .collect(),
         chart,
     })
@@ -381,8 +381,8 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
         math: vec![
             ("Rate before".into(), pct(base)),
             ("Rate now".into(), pct(now)),
-            ("Card sales per month".into(), money(monthly_gross)),
-            ("Extra fees per year".into(), money(annual)),
+            ("Card sales per month".into(), price(monthly_gross)),
+            ("Extra fees per year".into(), price(annual)),
         ],
         next_steps: if confirmed {
             vec![
@@ -398,7 +398,7 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
             ("rate_before".into(), pct(base)),
             ("rate_now".into(), pct(now)),
             ("since".into(), since),
-            ("extra_per_year".into(), money(annual)),
+            ("extra_per_year".into(), price(annual)),
             ("new_fee_lines".into(), if confirmed { new_lines } else { "unknown until processor is connected".into() }),
         ],
         chart,
@@ -483,7 +483,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
         id: "overdue".into(),
         kind: Kind::Overdue,
         title: format!("{} invoices are more than 30 days late", late.len()),
-        headline: format!("{} is tied up in {} invoices, the oldest {oldest} days past due.", money(total), late.len()),
+        headline: format!("{} is tied up in {} invoices, the oldest {oldest} days past due.", price(total), late.len()),
         annual: 0.0,
         outstanding: Some(total),
         credit: None,
@@ -502,7 +502,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
         }],
         math: vec![
             ("Invoices".into(), late.len().to_string()),
-            ("Outstanding".into(), money(total)),
+            ("Outstanding".into(), price(total)),
             ("Oldest".into(), format!("{oldest} days past due")),
         ],
         next_steps: vec![
@@ -513,7 +513,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
         connect_to_confirm: None,
         draft_facts: late
             .iter()
-            .map(|i| (i.customer.clone(), format!("{} {} due {}", i.invoice_id, money(i.amount), i.due)))
+            .map(|i| (i.customer.clone(), format!("{} {} due {}", i.invoice_id, price(i.amount), i.due)))
             .collect(),
         chart: None,
     })
@@ -551,7 +551,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
         title: "Your service call fee hasn't kept up with costs".into(),
         headline: format!(
             "Your {} service call fee hasn't changed in {:.0} months. Cost per service hour is up {}.",
-            money(last.amount),
+            price(last.amount),
             months_since,
             pct(rise)
         ),
@@ -561,10 +561,10 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
         confidence: Confidence::WorthALook,
         confidence_reason: "The cost increase is measured from your own jobs, but raising a price is a judgment call. Some customers may push back, and there's no local benchmark yet.".into(),
         logic: vec![
-            format!("Found the last service call fee change: {} on {}.", money(last.amount), spoken_date(last.effective_date, r.business.as_of)),
+            format!("Found the last service call fee change: {} on {}.", price(last.amount), spoken_date(last.effective_date, r.business.as_of)),
             "Measured labor and materials cost per hour on service calls.".into(),
-            format!("Compared the first 3 months of the year ({}/hr) with the last 3 ({}/hr).", money(before), money(after)),
-            format!("Suggested fee keeps the same margin: {} rounded to the nearest $5.", money(suggested)),
+            format!("Compared the first 3 months of the year ({}/hr) with the last 3 ({}/hr).", price(before), price(after)),
+            format!("Suggested fee keeps the same margin: {} rounded to the nearest $5.", price(suggested)),
         ],
         evidence: vec![Evidence {
             title: "Service call cost per hour".into(),
@@ -584,20 +584,20 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
             preview: None,
         }],
         math: vec![
-            ("Current fee".into(), money(last.amount)),
-            ("Suggested fee".into(), money(suggested)),
+            ("Current fee".into(), price(last.amount)),
+            ("Suggested fee".into(), price(suggested)),
             ("Jobs with the fee per year".into(), count(fee_jobs as usize)),
-            ("Added per year".into(), money(annual)),
+            ("Added per year".into(), price(annual)),
         ],
         next_steps: vec![
-            format!("Send customers a short notice that the service call fee moves to {} next month.", money(suggested)),
+            format!("Send customers a short notice that the service call fee moves to {} next month.", price(suggested)),
             "Update the fee in your booking and invoicing tools on that date.".into(),
         ],
         fix: Fix::PriceNotice,
         connect_to_confirm: None,
         draft_facts: vec![
-            ("current_fee".into(), money(last.amount)),
-            ("new_fee".into(), money(suggested)),
+            ("current_fee".into(), price(last.amount)),
+            ("new_fee".into(), price(suggested)),
             ("months_unchanged".into(), format!("{months_since:.0}")),
             ("cost_increase".into(), pct(rise)),
         ],
@@ -634,7 +634,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
             id: format!("price-{}", name.to_lowercase().replace(' ', "-")),
             kind: Kind::RecurringCreep,
             title: format!("{name} raised its price"),
-            headline: format!("{name} went from {} to {} a month in {}.", money(first), money(new), since.format("%B")),
+            headline: format!("{name} went from {} to {} a month in {}.", price(first), price(new), since.format("%B")),
             annual,
             outstanding: None,
             credit: None,
@@ -652,17 +652,17 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
                 preview: None,
             }],
             math: vec![
-                ("Was".into(), money(first)),
-                ("Now".into(), money(new)),
-                ("Extra per year".into(), money(annual)),
+                ("Was".into(), price(first)),
+                ("Now".into(), price(new)),
+                ("Extra per year".into(), price(annual)),
             ],
             next_steps: vec![format!("Ask {name} to restore the old price, or compare alternatives before renewal.")],
             fix: Fix::CancelOrRenegotiate,
             connect_to_confirm: None,
             draft_facts: vec![
                 ("merchant".into(), name.to_string()),
-                ("old_price".into(), money(first)),
-                ("new_price".into(), money(new)),
+                ("old_price".into(), price(first)),
+                ("new_price".into(), price(new)),
                 ("since".into(), since.to_string()),
             ],
             chart: None,
@@ -706,7 +706,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
                 rows: tools.iter().map(|t| vec![t.0.to_string(), money(t.1)]).collect(),
                 preview: None,
             }],
-            math: vec![("If you cancel".into(), cheapest.0.to_string()), ("Saved per year".into(), money(cheapest.1 * 12.0))],
+            math: vec![("If you cancel".into(), cheapest.0.to_string()), ("Saved per year".into(), price(cheapest.1 * 12.0))],
             next_steps: vec![format!("Confirm which tool the team uses, then cancel {}.", cheapest.0)],
             fix: Fix::CancelOrRenegotiate,
             connect_to_confirm: None,
@@ -739,6 +739,18 @@ mod tests {
 
     fn close(a: f64, b: f64, tol: f64) -> bool {
         (a - b).abs() <= tol
+    }
+
+    #[test]
+    fn whole_dollar_prices_read_without_cents() {
+        let leaks = scan(&records(), &Connected::default());
+        assert_eq!(find(&leaks, "price-trackfleet-gps").headline, "TrackFleet GPS went from $180 to $216 a month in July.");
+        assert!(find(&leaks, "service-fee").headline.starts_with("Your $89 service call fee"), "{}", find(&leaks, "service-fee").headline);
+        // The records themselves keep their cents, in the tables.
+        let rows = &find(&leaks, "supplier-creep").evidence[0].rows;
+        assert!(rows.iter().any(|r| r.contains(&"$4.66".to_string())), "{rows:?}");
+        let all: Vec<String> = leaks.iter().flat_map(|l| [l.headline.clone()].into_iter().chain(l.logic.clone()).chain(l.next_steps.clone())).collect();
+        assert!(all.iter().all(|t| !t.contains(".00")), "{all:#?}");
     }
 
     #[test]
@@ -862,8 +874,8 @@ mod tests {
         let r = records();
         let leaks = scan(&r, &Connected { processor: false });
         let mut st = crate::state::State::default();
-        crate::actions::approve(&mut st, find(&leaks, "overdue"));
-        crate::actions::approve(&mut st, find(&leaks, "supplier-creep"));
+        crate::actions::approve(&mut st, find(&leaks, "overdue"), &r.business);
+        crate::actions::approve(&mut st, find(&leaks, "supplier-creep"), &r.business);
         let books = crate::ledger::ledger(&r, &leaks, &st);
         assert!(close(books.in_progress, 14_100.0 + 4_089.08, 0.01));
         assert_eq!(books.recovered, 0.0, "approved is not recovered");

@@ -184,7 +184,7 @@ fn badge(c: Confidence) -> String {
 pub(crate) fn impact(l: &Leak) -> String {
     match (l.outstanding, l.credit) {
         (Some(o), _) => format!("{} owed", dollars(o)),
-        (None, Some(c)) if l.annual > 0.0 => format!("{} + {}/yr", dollars(c), money_round(l.annual)),
+        (None, Some(c)) if l.annual > 0.0 => format!("{} owed · {}/yr", dollars(c), money_round(l.annual)),
         _ => format!("{}/yr", money_round(l.annual)),
     }
 }
@@ -231,6 +231,15 @@ pub fn scan_table(leaks: &[Leak], s: &State, books: &Ledger) {
             ],
         };
         t.add_row(row);
+    }
+    // Less padding, so "$4,089 owed · $6,470/yr" fits in 100 columns: none around "#"
+    // (the rows line up with the notes under the table), none before the right-aligned
+    // Impact (the longest title never shares a row with the widest amount) or the bar,
+    // and none after Status. Columns stay at least two apart.
+    for (i, pad) in [(0, (0, 0)), (2, (0, 1)), (3, (0, 1)), (4, (1, 0))] {
+        if let Some(c) = t.column_mut(i) {
+            c.set_padding(pad);
+        }
     }
     for line in t.to_string().lines() {
         println!("  {line}");
@@ -383,26 +392,36 @@ fn section(name: &str) {
     println!("  {}", name.to_uppercase().dimmed().bold());
 }
 
-/// What the owner did with a leak, the way `leaks ui` says it in the detail pane.
-fn action_line(l: &Leak, a: &crate::state::Action) -> String {
-    let when = a.at.format("%b %-d %H:%M");
+/// "the week of Dec 1": when something happened, by the week of records it happened in.
+pub(crate) fn week_of(d: chrono::NaiveDate) -> String {
+    format!("the week of {}", d.format("%b %-d"))
+}
+
+/// What the owner did with a leak, dated by the week it happened in (`week`, that week's
+/// as-of date). `leaks show` and the detail pane in `leaks ui` both say it this way.
+pub(crate) fn action_line(l: &Leak, a: &crate::state::Action, week: chrono::NaiveDate) -> String {
+    let when = week_of(week);
     match a.status {
-        Status::Approved => {
-            let who = waiting_on(l);
-            let mut c = who.chars();
-            let who: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
-            format!("Fix approved {when}. Nothing was sent. {who}.")
-        }
-        Status::Dismissed if a.note.is_empty() => format!("Dismissed {when}"),
-        Status::Dismissed => format!("Dismissed {when}: {}", a.note),
+        // The same words as the send line: the fix went out, simulated, and waits on someone.
+        Status::Approved if l.kind == Kind::DuplicateTool => format!("Fix approved in {when}, saved for your team (simulated)."),
+        Status::Approved => format!("Fix approved in {when}, sent (simulated). {}.", crate::actions::capitalized(&waiting_on(l))),
+        Status::Dismissed if a.note.is_empty() => format!("Dismissed in {when}."),
+        Status::Dismissed => format!("Dismissed in {when}: {}", a.note),
     }
 }
 
-pub fn show(n: usize, l: &Leak, s: &State, all: bool) {
+/// What approving an approved leak says. Nothing changes: "Already approved in the week
+/// of Dec 1. Waiting on Metro Supply."
+pub(crate) fn already_approved(l: &Leak, week: chrono::NaiveDate) -> String {
+    format!("Already approved in {}. {}.", week_of(week), crate::actions::capitalized(&waiting_on(l)))
+}
+
+/// `as_of` is the date of the week showing, for dating what the owner did.
+pub fn show(n: usize, l: &Leak, s: &State, all: bool, as_of: chrono::NaiveDate) {
     println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
     println!("  {}  {}", badge(l.confidence), impact(l).bold());
     if let Some(a) = s.actions.get(&l.id) {
-        println!("  {}", action_line(l, a).dimmed());
+        println!("  {}", action_line(l, a, s.week_date(as_of, a.week)).dimmed());
     }
     println!();
     for chunk in wrap(&l.headline, 76) {
@@ -1129,8 +1148,8 @@ impl TLine {
 
 fn amount_text(e: &crate::state::Event) -> String {
     match (e.collect > 0.0, e.per_year > 0.0) {
-        (true, true) => format!("{} + {}/yr", dollars(e.collect), money_round(e.per_year)),
-        (true, false) => dollars(e.collect),
+        (true, true) => format!("{} owed · {}/yr", dollars(e.collect), money_round(e.per_year)),
+        (true, false) => format!("{} owed", dollars(e.collect)),
         (false, true) => format!("{}/yr", money_round(e.per_year)),
         (false, false) => String::new(),
     }
@@ -1138,13 +1157,14 @@ fn amount_text(e: &crate::state::Event) -> String {
 
 /// The log as a vertical timeline, oldest first. Pure so the wording and layout can be
 /// tested. Every printed line (2-space indent, rail and gap included) fits in 100 columns.
-pub(crate) fn log_lines(st: &State) -> Vec<TLine> {
+/// Each event is dated by its week of records, from `as_of`, the date of the week showing.
+pub(crate) fn log_lines(st: &State, as_of: chrono::NaiveDate) -> Vec<TLine> {
     // 2 indent + rail + 2 gap leaves 95 columns of text.
-    log_lines_at(st, 95)
+    log_lines_at(st, as_of, 95)
 }
 
 /// The timeline with reasons wrapped to `text` columns after the rail and gap.
-pub(crate) fn log_lines_at(st: &State, text: usize) -> Vec<TLine> {
+pub(crate) fn log_lines_at(st: &State, as_of: chrono::NaiveDate, text: usize) -> Vec<TLine> {
     let seg = |t: &str, tone| (t.to_string(), tone);
     let line = |rail, tone, segs| TLine { rail, tone, segs };
     if st.log.is_empty() {
@@ -1163,7 +1183,9 @@ pub(crate) fn log_lines_at(st: &State, text: usize) -> Vec<TLine> {
             EventKind::Held => ("Held", Tone::Plain),
             EventKind::Paid => ("Paid", Tone::Dim),
         };
-        out.push(line(Some('●'), tone, vec![seg(&e.at.format("%b %-d %H:%M").to_string(), Tone::Dim), seg("  ", Tone::Plain), seg(what, tone)]));
+        // Dated by the week of records, never the clock: "Week of Dec 1  Approved".
+        let week = format!("Week of {}", st.week_date(as_of, e.week).format("%b %-d"));
+        out.push(line(Some('●'), tone, vec![seg(&week, Tone::Dim), seg("  ", Tone::Plain), seg(what, tone)]));
         // The log stores the source id ("processor"); show its name.
         let title = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
         let amount = amount_text(e);
@@ -1184,8 +1206,8 @@ pub(crate) fn log_lines_at(st: &State, text: usize) -> Vec<TLine> {
     out
 }
 
-pub fn log(st: &State) {
-    for l in log_lines(st) {
+pub fn log(st: &State, as_of: chrono::NaiveDate) {
+    for l in log_lines(st, as_of) {
         let body: String = l
             .segs
             .iter()
@@ -1214,33 +1236,7 @@ pub fn approved(n: usize, l: &Leak, r: &Records) {
     for step in &l.next_steps {
         note(&format!("  → {step}"));
     }
-    println!("  {}", sent_line(r, l));
-}
-
-/// The owner's address, made from their first name and the business name:
-/// "dan@ridgelineplumbing.com". "office@" when there is no owner on record.
-fn sender(b: &crate::data::Business) -> String {
-    let local = match b.first_name() {
-        "" => "office".to_string(),
-        first => first.to_lowercase(),
-    };
-    let domain: String = b.name.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_lowercase();
-    format!("{local}@{domain}.com")
-}
-
-/// What approving did, in one line. Nothing is really sent. Who it waits on comes
-/// from `waiting_on`, the same words as the leak's status. An internal note has no one
-/// outside to wait on, so it says only where it was saved.
-pub(crate) fn sent_line(r: &Records, l: &Leak) -> String {
-    // A note to the owner's own team, not a message to anyone outside: nobody to wait on.
-    if l.kind == Kind::DuplicateTool {
-        return "Saved for your team (simulated).".to_string();
-    }
-    let done = format!("Sent from {} (simulated).", sender(&r.business));
-    let who = waiting_on(l);
-    let mut c = who.chars();
-    let who: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
-    format!("{done} {who}.")
+    println!("  {}", crate::actions::sent_line(&r.business, l));
 }
 
 pub fn dismissed(n: usize, l: &Leak) {
@@ -1250,14 +1246,16 @@ pub fn dismissed(n: usize, l: &Leak) {
 
 /// `after` is the scan with the source connected.
 pub fn connected(source: &str, statements: usize, after: &[Leak]) {
-    print_lines(&connected_lines(source, statements, after));
+    let card = after.iter().enumerate().find(|(_, l)| l.id == "card-rate").map(|(i, l)| (i + 1, l));
+    print_lines(&connected_lines(source, statements, card));
 }
 
-/// What `connected` prints, as lines.
-pub fn connected_lines(source: &str, statements: usize, after: &[Leak]) -> Vec<String> {
+/// What `connected` prints, as lines. `card` is the card rate leak after connecting and
+/// the number to call it by: its new rank, or in the demo the one still on screen.
+pub fn connected_lines(source: &str, statements: usize, card: Option<(usize, &Leak)>) -> Vec<String> {
     let mut out = vec![format!("{} Connected {source} (read-only). {statements} monthly statements imported.", "✓".green())];
-    if let Some((n, l)) = after.iter().enumerate().find(|(_, l)| l.id == "card-rate") {
-        for chunk in wrap(&connected_note(n + 1, l), 94) {
+    if let Some((n, l)) = card {
+        for chunk in wrap(&connected_note(n, l), 94) {
             out.push(format!("  {chunk}").dimmed());
         }
     }
@@ -1290,13 +1288,13 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
         let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
         let get = |id: &str| leaks.iter().find(|l| l.id == id).unwrap();
-        assert_eq!(impact(get("supplier-creep")), "$4,089 + $6,470/yr");
+        assert_eq!(impact(get("supplier-creep")), "$4,089 owed · $6,470/yr");
         assert_eq!(impact(get("overdue")), "$14,100 owed");
         assert_eq!(impact(get("duplicate-scheduling")), "$950/yr");
     }
 
     fn ev(kind: EventKind, title: &str) -> crate::state::Event {
-        crate::state::Event { at: chrono::Local::now(), kind, leak_id: None, title: title.into(), collect: 0.0, per_year: 0.0, reason: String::new() }
+        crate::state::Event { at: chrono::Local::now(), week: 1, kind, leak_id: None, title: title.into(), collect: 0.0, per_year: 0.0, reason: String::new() }
     }
 
     #[test]
@@ -1308,7 +1306,11 @@ mod tests {
     }
 
     fn plain(st: &State) -> Vec<String> {
-        log_lines(st).iter().map(TLine::plain).collect()
+        log_lines(st, dec(st.week * 7 - 6)).iter().map(TLine::plain).collect()
+    }
+
+    fn dec(day: u8) -> chrono::NaiveDate {
+        chrono::NaiveDate::from_ymd_opt(2026, 12, u32::from(day)).unwrap()
     }
 
     #[test]
@@ -1340,11 +1342,10 @@ mod tests {
 
     #[test]
     fn timeline_has_one_dot_per_event_linked_by_rails() {
-        let at = chrono::Local::now();
-        let stamp = at.format("%b %-d %H:%M");
         let mut a = ev(EventKind::Approved, "Metro Supply is billing above its quote");
         a.collect = 4_089.08;
         a.per_year = 6_470.0;
+        a.reason = "Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.".into();
         let mut c = ev(EventKind::Connected, "processor");
         c.reason = String::new();
         let mut d = ev(EventKind::Dismissed, "Two scheduling tools");
@@ -1352,29 +1353,49 @@ mod tests {
         d.reason = "We use both on purpose.".into();
         let mut o = ev(EventKind::Approved, "3 invoices are more than 30 days late");
         o.collect = 14_100.0;
-        let st = State { log: vec![o, a, c, d], ..Default::default() };
+        let mut n = ev(EventKind::NextWeek, "Week two");
+        n.week = 2;
+        let st = State { log: vec![o, a, c, d, n], week: 2, ..Default::default() };
         let lines = plain(&st);
         assert_eq!(
             lines,
             vec![
-                format!("●  {stamp}  Approved"),
-                "│  3 invoices are more than 30 days late  $14,100".to_string(),
-                "│".to_string(),
-                format!("●  {stamp}  Approved"),
-                "│  Metro Supply is billing above its quote  $4,089 + $6,470/yr".to_string(),
-                "│".to_string(),
-                format!("●  {stamp}  Connected"),
-                "│  Card processor".to_string(),
-                "│".to_string(),
-                format!("●  {stamp}  Dismissed"),
-                "│  Two scheduling tools  $950/yr".to_string(),
-                "│  \"We use both on purpose.\"".to_string(),
-                String::new(),
-                "2 fixes approved, 1 dismissed, 1 source connected.".to_string(),
+                "●  Week of Dec 1  Approved",
+                "│  3 invoices are more than 30 days late  $14,100 owed",
+                "│",
+                "●  Week of Dec 1  Approved",
+                "│  Metro Supply is billing above its quote  $4,089 owed · $6,470/yr",
+                "│  \"Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.\"",
+                "│",
+                "●  Week of Dec 1  Connected",
+                "│  Card processor",
+                "│",
+                "●  Week of Dec 1  Dismissed",
+                "│  Two scheduling tools  $950/yr",
+                "│  \"We use both on purpose.\"",
+                "│",
+                "●  Week of Dec 8  Next week",
+                "│  Week two",
+                "",
+                "2 fixes approved, 1 dismissed, 1 source connected.",
             ]
         );
-        let tones: Vec<Tone> = log_lines(&st).iter().filter(|l| l.rail == Some('●')).map(|l| l.tone).collect();
-        assert_eq!(tones, [Tone::Green, Tone::Green, Tone::Green, Tone::Dim]);
+        let tones: Vec<Tone> = log_lines(&st, dec(8)).iter().filter(|l| l.rail == Some('●')).map(|l| l.tone).collect();
+        assert_eq!(tones, [Tone::Green, Tone::Green, Tone::Green, Tone::Dim, Tone::Dim]);
+    }
+
+    #[test]
+    fn every_approval_in_the_log_has_its_send_line() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected::default());
+        let mut st = State::default();
+        for id in ["supplier-creep", "duplicate-scheduling"] {
+            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap(), &r.business);
+        }
+        let lines = plain(&st);
+        assert_eq!(lines[2], "│  \"Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.\"", "{lines:#?}");
+        assert_eq!(lines[6], "│  \"Saved for your team (simulated).\"", "{lines:#?}");
     }
 
     #[test]
@@ -1388,12 +1409,12 @@ mod tests {
         );
     }
 
-    /// Reads the figures back off a leak's own line: "$4,089 + $6,470/yr" is $4,089 to
+    /// Reads the figures back off a leak's own line: "$4,089 owed · $6,470/yr" is $4,089 to
     /// collect and $6,470 a year. Returns (collect, per year).
     fn shown_parts(l: &Leak) -> (f64, f64) {
         let dollars = |s: &str| s.trim_start_matches('$').replace(',', "").parse::<f64>().unwrap();
         let (mut collect, mut yearly) = (0.0, 0.0);
-        for part in impact(l).split(" + ") {
+        for part in impact(l).split(" · ") {
             if let Some(v) = part.strip_suffix("/yr") {
                 yearly += dollars(v);
             } else {
@@ -1415,7 +1436,7 @@ mod tests {
             let r = Records::load(&dir, week).unwrap();
             let mut st = State::default();
             let before = scan(&r, &Connected::default());
-            crate::actions::approve(&mut st, before.iter().find(|l| l.id == "supplier-creep").unwrap());
+            crate::actions::approve(&mut st, before.iter().find(|l| l.id == "supplier-creep").unwrap(), &r.business);
             crate::actions::connect(&mut st, "processor");
             let leaks = scan(&r, &Connected { processor: true });
             crate::actions::dismiss(&mut st, leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap(), "On purpose.");
@@ -1442,7 +1463,7 @@ mod tests {
         let mut st = State::default();
         let first = scan(&one, &Connected::default());
         for id in ["overdue", "supplier-creep"] {
-            crate::actions::approve(&mut st, first.iter().find(|l| l.id == id).unwrap());
+            crate::actions::approve(&mut st, first.iter().find(|l| l.id == id).unwrap(), &one.business);
         }
         for week in [1, 2] {
             if week == 2 {
@@ -1460,20 +1481,27 @@ mod tests {
     #[test]
     fn approved_show_line_says_who_it_waits_on() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected::default());
         let l = leaks.iter().find(|l| l.id == "supplier-creep").unwrap();
         let mut st = State::default();
-        crate::actions::approve(&mut st, l);
-        let when = st.actions[&l.id].at.format("%b %-d %H:%M");
-        assert_eq!(action_line(l, &st.actions[&l.id]), format!("Fix approved {when}. Nothing was sent. Waiting on Metro Supply."));
+        crate::actions::approve(&mut st, l, &r.business);
+        let week = |st: &State, id: &str| st.week_date(dec(1), st.actions[id].week);
+        let said = action_line(l, &st.actions[&l.id], week(&st, &l.id));
+        // The same words as the send line: sent, simulated, waiting on someone. Dated by the week, not the clock.
+        assert_eq!(said, "Fix approved in the week of Dec 1, sent (simulated). Waiting on Metro Supply.");
+        assert!(!said.contains("Nothing was sent"));
+        assert_eq!(already_approved(l, week(&st, &l.id)), "Already approved in the week of Dec 1. Waiting on Metro Supply.");
         crate::actions::dismiss(&mut st, l, "Not ours.");
-        assert_eq!(action_line(l, &st.actions[&l.id]), format!("Dismissed {when}: Not ours."));
-        // An internal note waits on the owner's own team, in the detail and the scan alike.
+        assert_eq!(action_line(l, &st.actions[&l.id], week(&st, &l.id)), "Dismissed in the week of Dec 1: Not ours.");
+        // An internal note is saved for the team, not sent.
         let dup = leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap();
-        crate::actions::approve(&mut st, dup);
-        let when = st.actions[&dup.id].at.format("%b %-d %H:%M");
-        assert_eq!(action_line(dup, &st.actions[&dup.id]), format!("Fix approved {when}. Nothing was sent. Waiting on your team."));
+        crate::actions::approve(&mut st, dup, &r.business);
+        assert_eq!(action_line(dup, &st.actions[&dup.id], week(&st, &dup.id)), "Fix approved in the week of Dec 1, saved for your team (simulated).");
         assert_eq!(waiting_on(dup), "waiting on your team");
+        // Approved in week one, looked at in week two: still the week of Dec 1.
+        crate::actions::next_week(&mut st);
+        assert_eq!(st.week_date(dec(8), st.actions[&dup.id].week), dec(1));
     }
 
     #[test]
@@ -1481,7 +1509,7 @@ mod tests {
         let mut e = ev(EventKind::Approved, "Metro");
         e.collect = 4_089.08;
         e.per_year = 6_466.4;
-        assert_eq!(amount_text(&e), "$4,089 + $6,470/yr");
+        assert_eq!(amount_text(&e), "$4,089 owed · $6,470/yr");
     }
 
     #[test]
@@ -1720,6 +1748,7 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
         let r = Records::load(&dir, 1).unwrap();
         let leaks = scan(&r, &Connected { processor: true });
+        let sent_line = |_: &Records, l: &Leak| crate::actions::sent_line(&r.business, l);
         let get = |id: &str| sent_line(&r, leaks.iter().find(|l| l.id == id).unwrap());
         assert_eq!(get("supplier-creep"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.");
         assert_eq!(get("overdue"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.");

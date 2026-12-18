@@ -2,7 +2,7 @@
 //! Stored next to the data in `.leaks/state.json`, so every action is on record.
 
 use anyhow::{anyhow, Result};
-use chrono::{DateTime, Local};
+use chrono::{DateTime, Duration, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -60,6 +60,10 @@ pub enum EventKind {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Event {
     pub at: DateTime<Local>,
+    /// The week of records showing when it happened. The log dates it by that week,
+    /// not by the clock. Files from before weeks were kept read as week 1.
+    #[serde(default = "week_one")]
+    pub week: u8,
     pub kind: EventKind,
     pub leak_id: Option<String>,
     pub title: String,
@@ -122,6 +126,12 @@ impl State {
     pub fn status(&self, id: &str) -> Option<&Status> {
         self.actions.get(id).map(|a| &a.status)
     }
+
+    /// The as-of date of `week`, given `as_of`, the date of the week showing now.
+    /// Actions and the log are dated this way: "the week of Dec 1".
+    pub fn week_date(&self, as_of: NaiveDate, week: u8) -> NaiveDate {
+        as_of - Duration::days(7 * i64::from(self.week.saturating_sub(week)))
+    }
 }
 
 #[cfg(test)]
@@ -136,6 +146,10 @@ mod tests {
         let json = r#"{"connected":["processor"],"actions":{"supplier-creep":{"status":"approved","at":"2026-12-18T11:00:00-05:00","note":"","amount":6466.0}}}"#;
         let st: State = serde_json::from_str(json).unwrap();
         assert!(st.log.is_empty());
+        // A log from before events kept their week reads as week one.
+        let json = r#"{"connected":[],"actions":{},"log":[{"at":"2026-12-18T11:00:00-05:00","kind":"connected","leak_id":null,"title":"processor","collect":0.0,"per_year":0.0,"reason":""}]}"#;
+        let old: State = serde_json::from_str(json).unwrap();
+        assert_eq!(old.log[0].week, 1);
         assert_eq!(st.actions["supplier-creep"].per_year, 0.0);
         assert_eq!(st.week, 1);
         assert_eq!(st.actions["supplier-creep"].week, 1);
@@ -180,14 +194,28 @@ mod tests {
     #[test]
     fn approvals_remember_their_week() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected::default());
         let l = leaks.iter().find(|l| l.id == "overdue").unwrap();
         let mut st = State::default();
-        actions::approve(&mut st, l);
-        assert_eq!(st.actions["overdue"].week, 1);
+        assert!(actions::approve(&mut st, l, &r.business));
+        assert_eq!((st.actions["overdue"].week, st.log[0].week), (1, 1));
         actions::next_week(&mut st);
-        actions::approve(&mut st, l);
-        assert_eq!(st.actions["overdue"].week, 2);
+        assert_eq!(st.log.last().unwrap().week, 2, "the move is logged in the week it moved to");
+        // Approving again changes nothing: not the week, not the log.
+        assert!(!actions::approve(&mut st, l, &r.business));
+        assert_eq!(st.actions["overdue"].week, 1);
+        assert_eq!(st.log.len(), 2);
+    }
+
+    #[test]
+    fn weeks_date_by_the_records_not_the_clock() {
+        let mut st = State::default();
+        let d = |day| chrono::NaiveDate::from_ymd_opt(2026, 12, day).unwrap();
+        assert_eq!(st.week_date(d(1), 1), d(1));
+        st.week = 2;
+        assert_eq!(st.week_date(d(8), 1), d(1));
+        assert_eq!(st.week_date(d(8), 2), d(8));
     }
 
     fn tmp_dir(name: &str) -> std::path::PathBuf {
@@ -230,14 +258,14 @@ mod tests {
         let a = leaks.iter().find(|l| l.id == "overdue").unwrap();
         let b = leaks.iter().find(|l| l.id == "supplier-creep").unwrap();
         let mut st = State::default();
-        actions::approve(&mut st, a);
-        actions::approve(&mut st, a);
-        actions::approve(&mut st, b);
+        actions::approve(&mut st, a, &r.business);
+        assert!(!actions::approve(&mut st, a, &r.business), "already approved");
+        actions::approve(&mut st, b, &r.business);
         actions::dismiss(&mut st, b, "wrong");
         let t = crate::ledger::ledger(&r, &leaks, &st);
         assert!((t.in_progress - 14_100.0).abs() < 0.01);
         assert_eq!(t.recovered, 0.0);
         assert_eq!(t.stopped_per_year, 0.0);
-        assert_eq!(st.log.len(), 4);
+        assert_eq!(st.log.len(), 3);
     }
 }
