@@ -51,55 +51,52 @@ Hard rules:
 
 ## Scope for this round
 
-Listed in priority order. Ship each one before starting the next.
+**`docs/DEMO.md` is the spec for what the demo shows and how it looks.** Read it before planning. Everything is demoed in the terminal, and it has to look like a finished product. Motion and color always carry meaning. They're never decoration.
 
-### P0. Fix the brief headline
+These are listed in priority order. If work is already underway, finish the current item, then rebase the plan onto this list.
 
-Today it adds money already owed to yearly leak amounts and calls the total "about $21,000." That mixes two different kinds of money. Show them apart, something like "$14,100 to collect · $6,900 a year to stop." Use the same split in the `scan` footer.
+### P0. Brief headline split
 
-Acceptance: no line anywhere adds outstanding money to annual money. Add a test.
+Money owed and yearly amounts are never added together. The headline reads "$14,100 to collect, $6,900 a year to stop." Use the same split in the `scan` footer. Add a test.
 
-### P0. Recovered so far
+### P0. Approved is not recovered
 
-After approvals, the brief shows what's been addressed: "Recovered so far: $X" for credits and collections, and "$Y a year stopped" for recurring fixes. Each figure comes from the approved leaks' own amounts.
+Replace any "recovered = approved amounts" logic. Track three totals: Recovered so far (money actually back, as the records show), Stopped (recurring costs that no longer appear in transactions), and In progress (approved, waiting on someone else). See "Approved is not recovered" in DEMO.md. Add tests.
 
-Acceptance: approve 2 leaks and the brief shows both totals correctly. Dismissed leaks drop out of the brief and show in `scan` as dismissed, with the reason.
+### P0. Week two data and `leaks next-week`
 
-### P0. Verify Claude's drafts
+Make the data changes listed in DEMO.md: an owner name, a December Metro bill for the alert, Greenleaf paying, and the Metro credit. `next-week` applies them and moves `as_of` forward 7 days. `reset` restores week one. The original tests keep passing against week one.
 
-Trust, but verify, applied to the drafts themselves. Before showing a Claude draft, check that every dollar amount, percentage, date and quote id in it appears in the leak's `draft_facts`. Also check it has no em dashes and is under 120 words. If any check fails, show the template draft instead with a one-line note, like "Claude's draft mentioned $4,200, which isn't in the records. Showing the template."
+### P0. Verify Claude's drafts, live
 
-Acceptance: unit tests use canned LLM output (good and bad). No network calls in tests.
+Stream Claude's draft as it's written. Then check every dollar amount, percentage, date and quote id against the leak's `draft_facts`, turning each one green with a check mark as it passes. Also reject em dashes and drafts over 120 words. If any check fails, show the template draft with a one-line note saying why. Without a key, the template types itself out. Test with canned output. No network calls in tests.
 
-### P1. Interactive view: `leaks ui`
+### P1. `leaks email` and `leaks alert`
 
-A ratatui app, and the centerpiece of the Loom.
-- Left: the list of leaks, with rank, title, impact, confidence badge and status.
-- Right: the selected leak's detail (summary, how it was found, evidence table, math, confidence).
-- Keys: `↑↓` to move, `enter` or `tab` to switch focus, `d` for draft, `a` to approve (with a confirm step), `x` to dismiss (asks for a reason), `c` to connect the processor (the card rate badge changes to confirmed live), `b` for the brief, `q` to quit.
-- The footer always shows the two totals from P0.
-- Same color logic as the current UI: green means confirmed, amber means worth a look, dim for dismissed.
-- Writes to the same state file as the other commands.
+The phone-width email card and the alert card, exactly as mocked in DEMO.md and drawn from live data. The email changes in week two to show the recovered totals. The alert only fires when its three conditions are true.
 
-Acceptance: the whole demo can be done inside `leaks ui` without dropping back to the shell. It looks right at 100 by 30. Split rendering from state so the state changes can be unit tested.
+### P1. Leak detail charts and `--all`
 
-### P1. Scripted demo: `leaks demo`
+The braille price chart for supplier creep, the rate sparkline for card fees, and `show --all` for every line behind the number.
 
-A guided walkthrough that runs on its own for recording. Steps: scanning, the brief, open the Metro Supply leak, show the draft, approve, connect the processor (card rate becomes confirmed), dismiss the duplicate tool with a reason, then the final brief with the recovered totals. A short caption appears before each step. Pauses come from `--pace` (default 1.0). It must reset state first and leave the data clean afterward.
+### P1. `leaks ui`
 
-Also add a `demo.tape` file for VHS (https://github.com/charmbracelet/vhs) that records `leaks demo` to `assets/demo.gif`, and embed the GIF at the top of the README.
+The ratatui app. Leak list on the left, detail on the right, the email and log reachable by key, and the alert sliding in from the top right after `next-week`. Keys: arrows to move, `d` draft, `a` approve, `x` dismiss with a reason, `c` connect, `e` email, `l` log, `n` next week, `q` quit. It has to look right at 100 by 30.
 
-### P1. Activity log: `leaks log`
+### P1. `leaks log`
 
-Shows every approval, dismissal and connection with a timestamp, the amount and the reason. This is how "earn autonomy" shows up in the demo. End it with one line like "3 supplier notes approved, 0 dismissed." Keep it factual and don't suggest auto-approving anything.
+A vertical timeline of every approval, dismissal and connection, with the time, the amount and the reason.
+
+### P1. `leaks demo` and the GIF
+
+Runs the 10 beats in DEMO.md in order, with captions, using `--pace` (default 1.0). It resets state first and leaves things clean afterward. Add a `demo.tape` for VHS that records to `assets/demo.gif`, and embed the GIF at the top of the README.
 
 ### P2. Polish
 
-- `leaks` with no arguments shows a short welcome and the three commands to try.
-- Use the owner name from `business.csv` in the brief greeting and to sign drafts.
-- Use `--help` text in the product's voice.
-- Make sure the output reads fine without color (`NO_COLOR`) and when piped.
-- `cargo clippy -- -D warnings` passes clean.
+- `leaks` with no arguments shows a welcome and three commands to try
+- `--help` text in the product's voice
+- Output reads well with `NO_COLOR` and when piped
+- `cargo clippy -- -D warnings` passes clean
 
 ## Out of scope
 
@@ -111,7 +108,8 @@ Shows every approval, dismissal and connection with a timestamp, the amount and 
 
 ## Done means
 
-- Every item above P2 is shipped, tests pass, and clippy is clean.
+- Every P0 and P1 item is shipped, tests pass, and clippy is clean.
+- `leaks demo` plays the 10 beats in DEMO.md end to end.
 - A fresh clone runs `cargo run --release -- demo` with nothing else set up.
 - The README has the GIF, the demo steps and the hand-checked figures.
 - The output has been read on screen for typos, alignment and wrapping. Paste a sample into `runs/latest.txt`.
