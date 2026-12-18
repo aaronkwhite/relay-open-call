@@ -196,6 +196,7 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
 enum Part {
     Lines(Vec<Line<'static>>),
     Table(Box<Table<'static>>, u16, u16),
+    Chart(Box<crate::chart::Chart>, Color),
 }
 
 impl Part {
@@ -203,6 +204,7 @@ impl Part {
         match self {
             Part::Lines(l) => l.len() as u16,
             Part::Table(_, rows, _) => rows + 3,
+            Part::Chart(c, _) => c.height(),
         }
     }
 }
@@ -279,6 +281,11 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     }
     out.push(Line::default());
     plain(&mut out, &l.headline, w, Style::new());
+    if let Some(chart) = &l.chart {
+        out.push(Line::default());
+        parts.push(Part::Lines(std::mem::take(&mut out)));
+        parts.push(Part::Chart(Box::new(chart.clone()), tone(l.confidence)));
+    }
 
     section(&mut out, "How it was found");
     for (i, step) in l.logic.iter().enumerate() {
@@ -342,6 +349,7 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
                 content.set_string(0, y + 1, &rule, Style::new().fg(DIM));
                 content.set_string(0, y + 2 + rows, &rule, Style::new().fg(DIM));
             }
+            Part::Chart(chart, color) => chart.render(Rect::new(0, y, inner.width, h), &mut content, color),
         }
         y += h;
     }
@@ -737,6 +745,28 @@ mod tests {
             let out = render(&app, 100, 30);
             assert!(out.contains("No leaks found in these records."), "{out}");
         }
+    }
+
+    #[test]
+    fn supplier_creep_detail_draws_the_price_chart() {
+        let mut app = App::new(&records(), State::default());
+        app.selected = app.leaks.iter().position(|l| l.id == "supplier-creep").unwrap();
+        let out = render(&app, 100, 30);
+        let braille = out.chars().filter(|c| ('\u{2800}'..='\u{28FF}').contains(c)).count();
+        assert!(braille > 60, "{out}");
+        for label in ["$42.74", "$38.50", "billed", "quoted", "quote expired Apr 1", "Dec", "Oct"] {
+            assert!(out.contains(label), "{label}:\n{out}");
+        }
+        assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
+    }
+
+    #[test]
+    fn card_rate_detail_draws_the_step() {
+        let mut app = App::new(&records(), State::default());
+        app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
+        let out = render(&app, 100, 30);
+        assert!(out.contains("2.6% ██ ██") && out.contains("██ 3.1%"), "{out}");
+        assert!(out.contains("estimated from deposits"), "{out}");
     }
 
     #[test]

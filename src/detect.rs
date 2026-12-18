@@ -124,6 +124,12 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             ]
         })
         .collect();
+    // The chart follows the item with the most dollars over quote.
+    let top = per_sku.iter().max_by(|a, b| a.1.4.total_cmp(&b.1.4)).map(|(sku, _)| *sku);
+    let chart = top
+        .and_then(|sku| quotes.get(&(vendor, sku, q.quote_id)))
+        .and_then(|quote| crate::chart::price_series(r, quote, per_sku.len()))
+        .map(crate::chart::Chart::Price);
     let mut recent: Vec<&Hit> = hits.iter().collect();
     recent.sort_by_key(|h| std::cmp::Reverse(h.date));
     let shown = 6.min(recent.len());
@@ -204,6 +210,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             ("jobs_affected".into(), jobs.len().to_string()),
             ("first_overcharge".into(), first.to_string()),
         ],
+        chart,
     })
 }
 
@@ -269,6 +276,14 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
         .map(|p| p.new_fee_lines.clone())
         .unwrap_or_default();
 
+    let chart = crate::chart::rate_series(
+        &months.iter().map(|m| (m.month.clone(), rate(m))).collect::<Vec<_>>(),
+        base,
+        now,
+        !confirmed,
+    )
+    .map(crate::chart::Chart::Rate);
+
     let rows = months
         .iter()
         .map(|m| {
@@ -331,6 +346,7 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
             ("extra_per_year".into(), money(annual)),
             ("new_fee_lines".into(), if confirmed { new_lines } else { "unknown until processor is connected".into() }),
         ],
+        chart,
     })
 }
 
@@ -403,6 +419,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
             .iter()
             .map(|i| (i.customer.clone(), format!("{} {} due {}", i.invoice_id, money(i.amount), i.due)))
             .collect(),
+        chart: None,
     })
 }
 
@@ -488,6 +505,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
             ("months_unchanged".into(), format!("{months_since:.0}")),
             ("cost_increase".into(), pct(rise)),
         ],
+        chart: None,
     })
 }
 
@@ -551,6 +569,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
                 ("new_price".into(), money(new)),
                 ("since".into(), since.to_string()),
             ],
+            chart: None,
         });
     }
 
@@ -600,6 +619,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
                 ("cancel".into(), cheapest.0.to_string()),
                 ("category".into(), label.clone()),
             ],
+            chart: None,
         });
     }
     out

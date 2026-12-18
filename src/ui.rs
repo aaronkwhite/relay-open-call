@@ -37,6 +37,7 @@ mod paint {
         fn bold(&self) -> String { paint(self, Style::new().bold()) }
         fn dimmed(&self) -> String { paint(self, Style::new().dimmed()) }
         fn green(&self) -> String { paint(self, Style::new().green()) }
+        fn yellow(&self) -> String { paint(self, Style::new().yellow()) }
         fn cyan(&self) -> String { paint(self, Style::new().cyan()) }
         fn black(&self) -> String { paint(self, Style::new().black()) }
         fn on_green(&self) -> String { paint(self, Style::new().on_green()) }
@@ -355,6 +356,12 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     for chunk in wrap(&l.headline, 76) {
         println!("  {chunk}");
     }
+    if let Some(c) = &l.chart {
+        println!();
+        for line in chart_lines(c, l.confidence) {
+            println!("  {line}");
+        }
+    }
     beat(1500);
 
     section("How it was found");
@@ -409,6 +416,46 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
         println!("  {}", format!("Next:  leaks draft {n}    leaks dismiss {n} --reason \"...\"").cyan());
     }
     println!();
+}
+
+/// The chart drawn the way `leaks ui` draws it, then printed a row at a time.
+/// Colors go through `Paint`, so NO_COLOR and pipes get plain text.
+fn chart_lines(c: &crate::chart::Chart, confidence: Confidence) -> Vec<String> {
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
+    use ratatui::style::{Color as Tui, Modifier};
+    let tone = if confidence == Confidence::Confirmed { Tui::Green } else { Tui::Yellow };
+    let area = Rect::new(0, 0, 96, c.height());
+    let mut buf = Buffer::empty(area);
+    c.render(area, &mut buf, tone);
+    let paint = |run: &str, fg: Tui, m: Modifier| -> String {
+        match fg {
+            Tui::Green => run.green(),
+            Tui::Yellow => run.yellow(),
+            _ if fg == Tui::DarkGray || m.contains(Modifier::DIM) => run.dimmed(),
+            _ => run.to_string(),
+        }
+    };
+    (0..area.height)
+        .map(|y| {
+            let mut out = String::new();
+            let mut run = String::new();
+            let mut style = (Tui::Reset, Modifier::empty());
+            for x in 0..area.width {
+                let cell = &buf[(x, y)];
+                let s = (cell.fg, cell.modifier);
+                if s != style && !run.is_empty() {
+                    out.push_str(&paint(&run, style.0, style.1));
+                    run.clear();
+                }
+                style = s;
+                run.push_str(cell.symbol());
+            }
+            let rest = run.trim_end().to_string();
+            out.push_str(&paint(&rest, style.0, style.1));
+            out.trim_end().to_string()
+        })
+        .collect()
 }
 
 pub fn draft(n: usize, l: &Leak, d: &Draft) {

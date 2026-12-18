@@ -69,6 +69,9 @@ pub struct Leak {
     pub connect_to_confirm: Option<String>,
     /// Facts the draft writer can use. Never shown as evidence.
     pub draft_facts: Vec<(String, String)>,
+    /// A picture of the finding for the detail view. Left out of `scan --json`.
+    #[serde(skip)]
+    pub chart: Option<crate::chart::Chart>,
 }
 
 impl Leak {
@@ -214,6 +217,7 @@ mod tests {
             fix: Fix::PaymentReminders,
             connect_to_confirm: None,
             draft_facts: vec![],
+            chart: None,
         }
     }
 
