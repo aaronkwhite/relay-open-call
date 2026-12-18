@@ -125,7 +125,7 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
     let a = cards::alert(r, &leaks, &st).context("no alert to show: the Metro bill should be due this week")?;
     ui::alert_arrives(&a);
     hold(6000);
-    actions::alert(&mut st, &a.bill, AlertAction::Held);
+    actions::alert(&mut st, &a, AlertAction::Held);
     st.save(data)?;
     println!();
     ui::ok(&a.held());
