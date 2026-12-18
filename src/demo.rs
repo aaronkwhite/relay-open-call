@@ -76,7 +76,7 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     ui::hold(3500);
 
     ui::caption("The brief again, with what's been recovered.");
-    ui::brief(r, &leaks, &st);
+    ui::brief_box(r, &leaks, &st);
     ui::hold(5000);
     Ok(())
 }

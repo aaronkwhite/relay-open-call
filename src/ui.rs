@@ -242,14 +242,20 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     println!();
 }
 
+/// The weekly brief: a greeting, then the box.
 pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
+    println!("  Morning, {}.", r.business.first_name());
+    println!();
+    brief_box(r, leaks, s);
+}
+
+/// The brief without the greeting, for the second look in `leaks demo`.
+pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
     let open: Vec<&Leak> = leaks
         .iter()
         .filter(|l| s.status(&l.id).is_none())
         .take(3)
         .collect();
-    println!("  Morning, {}.", r.business.first_name());
-    println!();
     let w = 64;
     let rule = "─".repeat(w);
     println!("  {}", format!("╭{rule}╮").dimmed());
@@ -537,11 +543,17 @@ pub fn dismissed(n: usize, l: &Leak) {
 pub fn connected(source: &str, statements: usize, after: &[Leak]) {
     ok(&format!("Connected {source} (read-only). {statements} monthly statements imported."));
     if let Some((n, l)) = after.iter().enumerate().find(|(_, l)| l.id == "card-rate") {
-        let text = format!("#{} {} is now {:?}: {}", n + 1, l.title, l.confidence, l.confidence_reason);
-        for chunk in wrap(&text, 94) {
+        for chunk in wrap(&connected_note(n + 1, l), 94) {
             note(&format!("  {chunk}"));
         }
     }
+}
+
+/// "#3 Your card processing rate went up. Now confirmed from processor statements. ..."
+fn connected_note(n: usize, l: &Leak) -> String {
+    let mut reason = l.confidence_reason.chars();
+    let first = reason.next().map(|c| c.to_lowercase().to_string()).unwrap_or_default();
+    format!("#{n} {}. Now {first}{}", l.title, reason.as_str())
 }
 
 pub fn ok(msg: &str) {
@@ -595,6 +607,17 @@ mod tests {
         for w in words {
             assert!(joined.contains(w));
         }
+    }
+
+    #[test]
+    fn connected_note_reads_plainly() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir).unwrap(), &Connected { processor: true });
+        let (n, l) = leaks.iter().enumerate().find(|(_, l)| l.id == "card-rate").unwrap();
+        assert_eq!(
+            connected_note(n + 1, l),
+            "#3 Your card processing rate went up. Now confirmed from processor statements. New fee lines since June: network access fee 0.35%; platform fee; PCI fee."
+        );
     }
 
     #[test]
