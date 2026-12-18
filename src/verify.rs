@@ -188,6 +188,23 @@ fn supported(t: &Token, facts: &[Token]) -> bool {
     }
 }
 
+/// One figure from a draft (an amount, percent, date or id) as written, and
+/// whether the records back it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Checked {
+    pub text: String,
+    pub ok: bool,
+}
+
+/// Every figure in `body`, in the order it appears, each checked against the facts.
+pub fn tokens(body: &str, facts: &[(String, String)]) -> Vec<Checked> {
+    let fact_tokens: Vec<Token> = facts.iter().flat_map(|(_, v)| tokenize(v)).collect();
+    tokenize(body)
+        .into_iter()
+        .map(|t| Checked { ok: supported(&t, &fact_tokens), text: t.text })
+        .collect()
+}
+
 /// Ok when the body is safe to show. Err carries the one-line note for the owner.
 pub fn check(body: &str, facts: &[(String, String)]) -> Result<(), String> {
     if body.contains('—') || body.contains('–') {
@@ -196,14 +213,10 @@ pub fn check(body: &str, facts: &[(String, String)]) -> Result<(), String> {
     if body.split_whitespace().count() > 120 {
         return Err("Claude's draft ran over 120 words. Showing the template.".into());
     }
-    let fact_text: Vec<&str> = facts.iter().map(|(_, v)| v.as_str()).collect();
-    let fact_tokens: Vec<Token> = fact_text.iter().flat_map(|v| tokenize(v)).collect();
-    for t in tokenize(body) {
-        if !supported(&t, &fact_tokens) {
-            return Err(format!("Claude's draft mentioned {}, which isn't in the records. Showing the template.", t.text));
-        }
+    match tokens(body, facts).into_iter().find(|c| !c.ok) {
+        Some(bad) => Err(format!("Claude's draft mentioned {}, which isn't in the records. Showing the template.", bad.text)),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -327,6 +340,35 @@ mod tests {
         let msg = "Claude's draft used a dash we don't allow. Showing the template.";
         assert_eq!(check("Hi — quick note", &supplier()).unwrap_err(), msg);
         assert_eq!(check("Hi – quick note", &supplier()).unwrap_err(), msg);
+    }
+
+    fn list(checked: &[Checked]) -> Vec<(&str, bool)> {
+        checked.iter().map(|c| (c.text.as_str(), c.ok)).collect()
+    }
+
+    #[test]
+    fn tokens_come_in_body_order_with_their_verdict() {
+        let body = "Our bills on quote Q-2026-031 have run about 11.0% higher since Apr 14, 2026. It adds up to $4,089 across 184 jobs.";
+        assert_eq!(
+            list(&tokens(body, &supplier())),
+            vec![("Q-2026-031", true), ("11.0%", true), ("Apr 14, 2026", true), ("$4,089", true)]
+        );
+    }
+
+    #[test]
+    fn bad_draft_marks_only_the_invented_figures() {
+        let body = "Since April 14 we paid 12% over quote Q-2026-031, about $4,200.";
+        assert_eq!(
+            list(&tokens(body, &supplier())),
+            vec![("April 14", true), ("12%", false), ("Q-2026-031", true), ("$4,200", false)]
+        );
+        // check names the first one that failed, as before.
+        assert_eq!(check(body, &supplier()).unwrap_err(), note("12%"));
+    }
+
+    #[test]
+    fn no_figures_means_no_tokens() {
+        assert!(tokens("Which tool do we keep?", &supplier()).is_empty());
     }
 
     #[test]

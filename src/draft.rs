@@ -22,14 +22,41 @@ pub struct Draft {
 }
 
 pub fn draft(r: &Records, leak: &Leak) -> Draft {
+    draft_live(r, leak, &mut |_| {})
+}
+
+/// `draft`, calling `on_text` with each piece of Claude's text as it streams in.
+/// Without a key it never calls back: the template is ready at once.
+pub fn draft_live(r: &Records, leak: &Leak, on_text: &mut dyn FnMut(&str)) -> Draft {
     let base = template(r, leak);
     match std::env::var("ANTHROPIC_API_KEY") {
         Ok(key) if !key.trim().is_empty() => {
-            let claude = with_claude(&key, r, leak, &base);
+            let claude = with_claude(&key, r, leak, &base, on_text);
             finish(base, claude, leak)
         }
         _ => base,
     }
+}
+
+/// Every figure the recipient will read, checked against the records, in groups:
+/// the body, then each customer's own line. A figure is listed once, in the
+/// first group it appears in, and empty groups are left out.
+pub fn checks(d: &Draft, leak: &Leak) -> Vec<Vec<crate::verify::Checked>> {
+    let mut seen: Vec<String> = Vec::new();
+    let texts = std::iter::once(d.body.as_str()).chain(d.goes_to.iter().map(|(_, line)| line.as_str()));
+    texts
+        .map(|t| {
+            crate::verify::tokens(t, &leak.draft_facts)
+                .into_iter()
+                .filter(|c| {
+                    let new = !seen.contains(&c.text);
+                    seen.push(c.text.clone());
+                    new
+                })
+                .collect::<Vec<_>>()
+        })
+        .filter(|g| !g.is_empty())
+        .collect()
 }
 
 /// A non-success reply. Carries only the status code, never the body or headers.
@@ -216,7 +243,7 @@ fn prompt(r: &Records, leak: &Leak, base: &Draft) -> String {
     )
 }
 
-fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<String> {
+fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft, on_text: &mut dyn FnMut(&str)) -> Result<String> {
     let prompt = prompt(r, leak, base);
     let resp = reqwest::blocking::Client::new()
         .post("https://api.anthropic.com/v1/messages")
@@ -226,17 +253,68 @@ fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<Stri
         .json(&json!({
             "model": model(),
             "max_tokens": 400,
+            "stream": true,
             "messages": [{"role": "user", "content": prompt}],
         }))
         .send()?;
     if !resp.status().is_success() {
         return Err(HttpStatus(resp.status().as_u16()).into());
     }
-    let v: serde_json::Value = resp.json()?;
-    match v["content"][0]["text"].as_str() {
-        Some(t) => Ok(t.trim().to_string()),
-        None => bail!("unexpected response"),
+    Ok(read_stream(resp, on_text)?.trim().to_string())
+}
+
+/// Reads a server-sent event stream to its end, handing each piece of text to
+/// `on_text` as it arrives. Returns all of the text.
+fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> Result<String> {
+    let mut pending = Vec::new();
+    let mut text = String::new();
+    let mut buf = [0u8; 4096];
+    loop {
+        let n = body.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        for piece in parse_sse(&mut pending, &buf[..n])? {
+            on_text(&piece);
+            text.push_str(&piece);
+        }
     }
+    if text.trim().is_empty() {
+        bail!("unexpected response");
+    }
+    Ok(text)
+}
+
+/// Adds `chunk` to what is `pending` and returns the text of every
+/// `content_block_delta` that is now complete. An event cut off by the chunk's
+/// end (even mid-character) stays in `pending` for the next call.
+/// An `error` event fails without carrying its text.
+fn parse_sse(pending: &mut Vec<u8>, chunk: &[u8]) -> Result<Vec<String>> {
+    pending.extend(chunk.iter().filter(|b| **b != b'\r'));
+    let mut out = Vec::new();
+    while let Some(end) = pending.windows(2).position(|w| w == b"\n\n") {
+        let event: Vec<u8> = pending.drain(..end + 2).collect();
+        let event = String::from_utf8_lossy(&event);
+        let data: Vec<&str> = event
+            .lines()
+            .filter_map(|l| l.strip_prefix("data:"))
+            .map(|d| d.strip_prefix(' ').unwrap_or(d))
+            .collect();
+        if data.is_empty() {
+            continue;
+        }
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&data.join("\n")) else { continue };
+        match v["type"].as_str() {
+            Some("error") => bail!("the stream stopped with an error"),
+            Some("content_block_delta") if v["delta"]["type"] == "text_delta" => {
+                if let Some(t) = v["delta"]["text"].as_str() {
+                    out.push(t.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -399,6 +477,128 @@ mod tests {
         assert_eq!(byline(&ok), format!("Drafted by Claude ({})", model()));
         let down = finish(base, Err(HttpStatus(529).into()), &leak);
         assert_eq!(byline(&down), "Drafted from a template (Claude unavailable: HTTP 529)");
+    }
+
+    /// What the Messages API sends with "stream": true, trimmed to the events that matter.
+    const SSE: &str = "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\"}}\n\n\
+event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n\
+event: ping\ndata: {\"type\": \"ping\"}\n\n\
+event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Hi,\\n\\nSince April 14 \"}}\n\n\
+event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"we\u{2019}re up 11%.\"}}\n\n\
+event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n\
+event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n\
+event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
+
+    #[test]
+    fn sse_text_deltas_come_out_in_order() {
+        let mut pending = Vec::new();
+        let out = parse_sse(&mut pending, SSE.as_bytes()).unwrap();
+        assert_eq!(out, vec!["Hi,\n\nSince April 14 ", "we\u{2019}re up 11%."]);
+        assert!(pending.is_empty());
+    }
+
+    #[test]
+    fn sse_events_split_anywhere_still_parse() {
+        let bytes = SSE.as_bytes();
+        // Every split point, including inside the three-byte apostrophe.
+        for size in 1..=bytes.len() {
+            let mut pending = Vec::new();
+            let mut out = String::new();
+            for chunk in bytes.chunks(size) {
+                out.extend(parse_sse(&mut pending, chunk).unwrap());
+            }
+            assert_eq!(out, "Hi,\n\nSince April 14 we\u{2019}re up 11%.", "chunk size {size}");
+        }
+    }
+
+    #[test]
+    fn sse_with_crlf_line_endings_parses() {
+        let crlf = SSE.replace('\n', "\r\n");
+        let mut pending = Vec::new();
+        let out = parse_sse(&mut pending, crlf.as_bytes()).unwrap().concat();
+        assert_eq!(out, "Hi,\n\nSince April 14 we\u{2019}re up 11%.");
+    }
+
+    #[test]
+    fn sse_error_event_fails_without_its_text() {
+        let err = "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"secret detail\"}}\n\n";
+        let mut pending = Vec::new();
+        let e = parse_sse(&mut pending, err.as_bytes()).unwrap_err();
+        assert!(!e.to_string().contains("secret detail"), "{e}");
+    }
+
+    /// Hands out a few bytes per read, like a slow connection.
+    struct Trickle<'a>(&'a [u8], usize);
+
+    impl std::io::Read for Trickle<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.1.min(self.0.len()).min(buf.len());
+            buf[..n].copy_from_slice(&self.0[..n]);
+            self.0 = &self.0[n..];
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn stream_calls_back_as_text_arrives_and_returns_all_of_it() {
+        let mut seen = Vec::new();
+        let text = read_stream(Trickle(SSE.as_bytes(), 7), &mut |t| seen.push(t.to_string())).unwrap();
+        assert_eq!(text, "Hi,\n\nSince April 14 we\u{2019}re up 11%.");
+        assert_eq!(seen.concat(), text);
+        assert!(seen.len() >= 2, "{seen:?}");
+    }
+
+    #[test]
+    fn stream_that_ends_without_text_is_an_error() {
+        let only_ping = "event: ping\ndata: {\"type\": \"ping\"}\n\n";
+        assert!(read_stream(Trickle(only_ping.as_bytes(), 5), &mut |_| {}).is_err());
+    }
+
+    #[test]
+    fn no_key_means_the_template_and_no_text_callbacks() {
+        // Run under `env -u ANTHROPIC_API_KEY`, so this never reaches the network.
+        if std::env::var("ANTHROPIC_API_KEY").is_ok_and(|k| !k.trim().is_empty()) {
+            return;
+        }
+        let r = records();
+        let leak = supplier(&r);
+        let mut calls = 0;
+        let d = draft_live(&r, &leak, &mut |_| calls += 1);
+        assert_eq!(d.body, template(&r, &leak).body);
+        assert_eq!(calls, 0);
+    }
+
+    #[test]
+    fn checks_cover_the_body_and_each_customer_line_once() {
+        let r = records();
+        let leaks = scan(&r, &Connected::default());
+        let get = |id: &str| leaks.iter().find(|l| l.id == id).unwrap();
+        let s = get("supplier-creep");
+        let shown: Vec<Vec<String>> = checks(&template(&r, s), s).into_iter().map(|g| g.into_iter().map(|c| c.text).collect()).collect();
+        assert_eq!(shown, vec![vec!["Q-2026-031", "April 14", "11.0%", "$4,089"]]);
+        let o = get("overdue");
+        let d = template(&r, o);
+        let groups = checks(&d, o);
+        assert_eq!(groups.len(), 3, "one row per customer: {groups:?}");
+        let texts: Vec<&str> = groups[0].iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(texts, vec!["INV-1420", "$6,200", "September 17"]);
+        let c = groups.concat();
+        assert!(c.iter().all(|c| c.ok), "{c:?}");
+        assert!(c.iter().any(|c| c.text == "INV-1420") && c.iter().any(|c| c.text == "September 17"), "{c:?}");
+        let unique: std::collections::HashSet<&str> = c.iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(unique.len(), c.len(), "no repeats: {c:?}");
+    }
+
+    #[test]
+    fn every_template_check_is_green() {
+        let r = records();
+        for processor in [false, true] {
+            for leak in scan(&r, &Connected { processor }) {
+                let d = template(&r, &leak);
+                let c = checks(&d, &leak).concat();
+                assert!(c.iter().all(|c| c.ok), "{}: {c:?}", leak.id);
+            }
+        }
     }
 
     #[test]
