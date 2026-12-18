@@ -101,6 +101,16 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
     let jobs: std::collections::BTreeSet<&str> = hits.iter().map(|h| h.job).collect();
     let avg_pct = hits.iter().map(|h| h.billed / h.quoted - 1.0).sum::<f64>() / hits.len() as f64;
     let q = &hits[0];
+    // Credits the vendor has already sent back come off what's owed. The yearly
+    // estimate stays: they're still billing above the quote.
+    let credited: f64 = r
+        .transactions
+        .iter()
+        .filter(|t| t.category == "supplier_credit" && t.counterparty == vendor && t.date <= r.business.as_of)
+        .map(|t| t.amount)
+        .sum();
+    let still = (total - credited).max(0.0);
+    let owed = (still >= 0.005).then_some(still);
 
     // One evidence row per SKU.
     let mut per_sku: BTreeMap<&str, (&str, f64, f64, f64, f64)> = BTreeMap::new();
@@ -152,15 +162,16 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
         kind: Kind::SupplierCreep,
         title: format!("{vendor} is billing above its quote"),
         headline: format!(
-            "{vendor} has billed {} above quote {} since {}, across {} jobs.",
+            "{vendor} has billed {} above quote {} since {}, across {} jobs.{}",
             pct(avg_pct),
             q.quote_id,
             first.format("%B"),
-            jobs.len()
+            jobs.len(),
+            if credited > 0.0 { format!(" {} has been credited back.", money(credited.min(total))) } else { String::new() },
         ),
         annual,
         outstanding: None,
-        credit: Some(total),
+        credit: owed,
         confidence: Confidence::Confirmed,
         confidence_reason: format!(
             "Every line matches a signed quote ({}) and a paid bill. The difference is arithmetic.",
@@ -188,17 +199,27 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
                 more: hits.len() - shown,
             },
         ],
-        math: vec![
-            ("Overcharged so far".into(), money(total)),
-            ("Since".into(), first.format("%b %-d, %Y").to_string()),
-            ("Per month".into(), money(per_month)),
-            ("Per year if nothing changes".into(), money(annual)),
-        ],
-        next_steps: vec![
-            format!("Send {vendor} a note asking them to honor quote {} or issue a new one.", q.quote_id),
-            format!("Ask for a credit of {} for lines already billed.", money(total)),
-            "Flag the next bill from them for review before it's paid.".into(),
-        ],
+        math: {
+            let mut m = vec![("Overcharged so far".into(), money(total))];
+            if credited > 0.0 {
+                m.push(("Credited back".into(), money(credited.min(total))));
+                m.push(("Still owed".into(), money(still)));
+            }
+            m.push(("Since".into(), first.format("%b %-d, %Y").to_string()));
+            m.push(("Per month".into(), money(per_month)));
+            m.push(("Per year if nothing changes".into(), money(annual)));
+            m
+        },
+        next_steps: {
+            let mut steps = vec![format!("Send {vendor} a note asking them to honor quote {} or issue a new one.", q.quote_id)];
+            match (owed, credited > 0.0) {
+                (Some(o), false) => steps.push(format!("Ask for a credit of {} for lines already billed.", money(o))),
+                (Some(o), true) => steps.push(format!("Ask for the remaining {} on lines already billed.", money(o))),
+                (None, _) => {}
+            }
+            steps.push("Flag the next bill from them for review before it's paid.".into());
+            steps
+        },
         fix: Fix::SupplierNote,
         connect_to_confirm: None,
         draft_facts: vec![
@@ -209,7 +230,11 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             ("overcharge_total".into(), money(total)),
             ("jobs_affected".into(), jobs.len().to_string()),
             ("first_overcharge".into(), first.to_string()),
-        ],
+        ]
+        .into_iter()
+        .chain((credited > 0.0).then(|| ("credited_back".into(), money(credited.min(total)))))
+        .chain(owed.filter(|_| credited > 0.0).map(|o| ("still_owed".into(), money(o))))
+        .collect(),
         chart,
     })
 }
@@ -784,6 +809,34 @@ mod tests {
         assert_eq!(l.outstanding, Some(7_900.0));
         let names: Vec<&str> = l.evidence[0].rows.iter().map(|r| r[1].as_str()).collect();
         assert_eq!(names, ["Sterling Gym", "Delmont Dental"]);
+    }
+
+    #[test]
+    fn week_two_supplier_credit_is_settled() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir, 2).unwrap();
+        let l = supplier_creep(&r).unwrap();
+        // Metro credited the whole $4,089.08 on December 7. It's still billing above quote.
+        assert_eq!(l.credit, None);
+        assert!(l.annual > 6_000.0, "{}", l.annual);
+        let math = |k: &str| l.math.iter().find(|(label, _)| label == k).map(|(_, v)| v.clone());
+        assert_eq!(math("Overcharged so far").as_deref(), Some("$4,089"));
+        assert_eq!(math("Credited back").as_deref(), Some("$4,089"));
+        assert_eq!(math("Still owed").as_deref(), Some("$0.00"));
+        assert!(l.headline.contains("credited back"), "{}", l.headline);
+        assert!(l.next_steps.iter().all(|s| !s.contains("Ask for a credit")), "{:?}", l.next_steps);
+        // To collect is only the two late invoices now.
+        let leaks = scan(&r, &Connected::default());
+        assert!(close(crate::model::totals(&leaks).collect, 7_900.0, 0.01));
+        assert_eq!(crate::ui::impact(find(&leaks, "supplier-creep")), "$6,280/yr");
+    }
+
+    #[test]
+    fn week_one_supplier_math_has_no_credit_lines() {
+        let l = supplier_creep(&records()).unwrap();
+        assert!(close(l.credit.unwrap(), 4_089.08, 0.01));
+        assert!(l.math.iter().all(|(k, _)| k != "Credited back" && k != "Still owed"));
+        assert!(l.next_steps.iter().any(|s| s == "Ask for a credit of $4,089 for lines already billed."));
     }
 
     #[test]

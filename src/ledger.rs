@@ -198,7 +198,10 @@ mod tests {
 
     #[test]
     fn week_two_counts_what_arrived() {
-        let (l, _, _) = after_approving(&["overdue", "supplier-creep"], 2);
+        let (l, now, st) = after_approving(&["overdue", "supplier-creep"], 2);
+        // The credit is settled, so the leak asks for nothing more; the approval still counts it as back.
+        assert_eq!(now.iter().find(|l| l.id == "supplier-creep").unwrap().credit, None);
+        assert!(close(st.actions["supplier-creep"].collect, 4_089.08));
         // Greenleaf paid $6,200.00 and Metro credited $4,089.08.
         assert!(close(l.recovered, 10_289.08), "{}", l.recovered);
         // Sterling Gym $4,850 and Delmont Dental $3,050 are still out.
@@ -276,7 +279,8 @@ mod tests {
     fn metro_credit_is_the_overcharge_to_the_cent() {
         let r = records(2);
         let credit = r.transactions.iter().find(|t| t.category == "supplier_credit").unwrap().amount;
-        let leak = crate::detect::supplier_creep(&r).unwrap();
+        // What week one asked for is exactly what came back.
+        let leak = crate::detect::supplier_creep(&records(1)).unwrap();
         assert!(close(credit, leak.credit.unwrap()), "{credit} vs {:?}", leak.credit);
     }
 
