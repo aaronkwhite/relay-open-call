@@ -244,18 +244,12 @@ fn prompt(r: &Records, leak: &Leak, base: &Draft) -> String {
 }
 
 fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft, on_text: &mut dyn FnMut(&str)) -> Result<String> {
-    let prompt = prompt(r, leak, base);
     let resp = reqwest::blocking::Client::new()
         .post("https://api.anthropic.com/v1/messages")
         .header("x-api-key", key)
         .header("anthropic-version", "2023-06-01")
         .timeout(std::time::Duration::from_secs(30))
-        .json(&json!({
-            "model": model(),
-            "max_tokens": 400,
-            "stream": true,
-            "messages": [{"role": "user", "content": prompt}],
-        }))
+        .json(&request_body(&prompt(r, leak, base)))
         .send()?;
     if !resp.status().is_success() {
         return Err(HttpStatus(resp.status().as_u16()).into());
@@ -263,21 +257,52 @@ fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft, on_text: &mut 
     Ok(read_stream(resp, on_text)?.trim().to_string())
 }
 
+/// The Messages API request: one user turn, streamed.
+fn request_body(prompt: &str) -> serde_json::Value {
+    json!({
+        "model": model(),
+        "max_tokens": 400,
+        "stream": true,
+        "messages": [{"role": "user", "content": prompt}],
+    })
+}
+
+/// What a server-sent event means for the draft.
+#[derive(Debug, PartialEq)]
+enum Sse {
+    /// A piece of the draft's text.
+    Text(String),
+    /// `message_stop`: the draft is complete.
+    Stop,
+}
+
 /// Reads a server-sent event stream to its end, handing each piece of text to
-/// `on_text` as it arrives. Returns all of the text.
+/// `on_text` as it arrives. Returns all of the text. Fails unless the stream
+/// says it finished (`message_stop`), so a cut-off draft is never kept.
 fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> Result<String> {
     let mut pending = Vec::new();
     let mut text = String::new();
+    let mut stopped = false;
     let mut buf = [0u8; 4096];
     loop {
         let n = body.read(&mut buf)?;
+        // At the end, a last event with no blank line after it still counts.
+        let chunk: &[u8] = if n == 0 { b"\n\n" } else { &buf[..n] };
+        for event in parse_sse(&mut pending, chunk)? {
+            match event {
+                Sse::Text(piece) => {
+                    on_text(&piece);
+                    text.push_str(&piece);
+                }
+                Sse::Stop => stopped = true,
+            }
+        }
         if n == 0 {
             break;
         }
-        for piece in parse_sse(&mut pending, &buf[..n])? {
-            on_text(&piece);
-            text.push_str(&piece);
-        }
+    }
+    if !stopped {
+        bail!("the stream ended before the draft finished");
     }
     if text.trim().is_empty() {
         bail!("unexpected response");
@@ -285,11 +310,12 @@ fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> R
     Ok(text)
 }
 
-/// Adds `chunk` to what is `pending` and returns the text of every
-/// `content_block_delta` that is now complete. An event cut off by the chunk's
-/// end (even mid-character) stays in `pending` for the next call.
-/// An `error` event fails without carrying its text.
-fn parse_sse(pending: &mut Vec<u8>, chunk: &[u8]) -> Result<Vec<String>> {
+/// Adds `chunk` to what is `pending` and returns every event that is now complete:
+/// the text of each `content_block_delta`, and `message_stop`. An event cut off by
+/// the chunk's end (even mid-character) stays in `pending` for the next call.
+/// An `error` event, or a stop for running out of tokens, fails without carrying
+/// any of the server's text.
+fn parse_sse(pending: &mut Vec<u8>, chunk: &[u8]) -> Result<Vec<Sse>> {
     pending.extend(chunk.iter().filter(|b| **b != b'\r'));
     let mut out = Vec::new();
     while let Some(end) = pending.windows(2).position(|w| w == b"\n\n") {
@@ -306,9 +332,11 @@ fn parse_sse(pending: &mut Vec<u8>, chunk: &[u8]) -> Result<Vec<String>> {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&data.join("\n")) else { continue };
         match v["type"].as_str() {
             Some("error") => bail!("the stream stopped with an error"),
+            Some("message_delta") if v["delta"]["stop_reason"] == "max_tokens" => bail!("the draft ran out of room"),
+            Some("message_stop") => out.push(Sse::Stop),
             Some("content_block_delta") if v["delta"]["type"] == "text_delta" => {
                 if let Some(t) = v["delta"]["text"].as_str() {
-                    out.push(t.to_string());
+                    out.push(Sse::Text(t.to_string()));
                 }
             }
             _ => {}
@@ -493,8 +521,56 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
     fn sse_text_deltas_come_out_in_order() {
         let mut pending = Vec::new();
         let out = parse_sse(&mut pending, SSE.as_bytes()).unwrap();
-        assert_eq!(out, vec!["Hi,\n\nSince April 14 ", "we\u{2019}re up 11%."]);
+        assert_eq!(
+            out,
+            vec![Sse::Text("Hi,\n\nSince April 14 ".into()), Sse::Text("we\u{2019}re up 11%.".into()), Sse::Stop]
+        );
         assert!(pending.is_empty());
+    }
+
+    fn texts(events: &[Sse]) -> String {
+        events.iter().filter_map(|e| if let Sse::Text(t) = e { Some(t.as_str()) } else { None }).collect()
+    }
+
+    #[test]
+    fn stream_without_message_stop_fails() {
+        let cut = SSE.replace("event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n", "");
+        assert!(!cut.contains("message_stop"));
+        let mut seen = String::new();
+        assert!(read_stream(Trickle(cut.as_bytes(), 7), &mut |t| seen.push_str(t)).is_err());
+        assert_eq!(seen, "Hi,\n\nSince April 14 we\u{2019}re up 11%.", "the text still streamed as it came");
+    }
+
+    #[test]
+    fn stream_cut_off_by_max_tokens_fails() {
+        let full = SSE.replace("\"stop_reason\":\"end_turn\"", "\"stop_reason\":\"max_tokens\"");
+        assert!(full.contains("max_tokens"));
+        assert!(read_stream(Trickle(full.as_bytes(), 7), &mut |_| {}).is_err());
+    }
+
+    #[test]
+    fn last_event_without_a_blank_line_still_counts() {
+        let tail = SSE.trim_end();
+        assert!(!tail.ends_with("\n\n"));
+        let text = read_stream(Trickle(tail.as_bytes(), 9), &mut |_| {}).unwrap();
+        assert_eq!(text, "Hi,\n\nSince April 14 we\u{2019}re up 11%.");
+    }
+
+    #[test]
+    fn data_split_over_lines_is_joined() {
+        let two = "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\ndata: \"delta\":{\"type\":\"text_delta\",\"text\":\"Hi\"}}\n\n";
+        let mut pending = Vec::new();
+        assert_eq!(parse_sse(&mut pending, two.as_bytes()).unwrap(), vec![Sse::Text("Hi".into())]);
+    }
+
+    #[test]
+    fn request_asks_for_a_stream() {
+        let v = request_body("Write it.");
+        assert_eq!(v["model"], model());
+        assert_eq!(v["stream"], true);
+        assert_eq!(v["max_tokens"], 400);
+        assert_eq!(v["messages"][0]["role"], "user");
+        assert_eq!(v["messages"][0]["content"], "Write it.");
     }
 
     #[test]
@@ -505,7 +581,7 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
             let mut pending = Vec::new();
             let mut out = String::new();
             for chunk in bytes.chunks(size) {
-                out.extend(parse_sse(&mut pending, chunk).unwrap());
+                out.push_str(&texts(&parse_sse(&mut pending, chunk).unwrap()));
             }
             assert_eq!(out, "Hi,\n\nSince April 14 we\u{2019}re up 11%.", "chunk size {size}");
         }
@@ -515,7 +591,7 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
     fn sse_with_crlf_line_endings_parses() {
         let crlf = SSE.replace('\n', "\r\n");
         let mut pending = Vec::new();
-        let out = parse_sse(&mut pending, crlf.as_bytes()).unwrap().concat();
+        let out = texts(&parse_sse(&mut pending, crlf.as_bytes()).unwrap());
         assert_eq!(out, "Hi,\n\nSince April 14 we\u{2019}re up 11%.");
     }
 
