@@ -196,6 +196,8 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
 enum Part {
     Lines(Vec<Line<'static>>),
     Table(Box<Table<'static>>, u16, u16),
+    /// A chart, its color, and the rows it takes.
+    Chart(Box<crate::chart::Chart>, Color, u16),
 }
 
 impl Part {
@@ -203,6 +205,7 @@ impl Part {
         match self {
             Part::Lines(l) => l.len() as u16,
             Part::Table(_, rows, _) => rows + 3,
+            Part::Chart(_, _, h) => *h,
         }
     }
 }
@@ -231,7 +234,7 @@ fn numeric(c: &str) -> bool {
     c.starts_with('$') || c.ends_with('%') || (!c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit() || ch == ','))
 }
 
-fn evidence_table(e: &Evidence, width: u16, bar_color: Color) -> Part {
+fn evidence_table(e: &Evidence, width: u16) -> Part {
     let n = e.headers.len();
     let mut widths: Vec<u16> = (0..n)
         .map(|i| {
@@ -247,10 +250,6 @@ fn evidence_table(e: &Evidence, width: u16, bar_color: Color) -> Part {
     }
     let right: Vec<bool> = (0..n).map(|i| e.rows.first().and_then(|r| r.get(i)).is_some_and(|c| numeric(c))).collect();
     let cell = |txt: &str, i: usize| {
-        // A bar of full blocks reads as a solid slab; draw it as a thin rule instead.
-        if !txt.is_empty() && txt.chars().all(|c| c == '█') {
-            return Cell::from(Span::styled("━".repeat(txt.chars().count()), Style::new().fg(bar_color)));
-        }
         let line = Line::from(txt.to_string());
         Cell::from(if right[i] { line.right_aligned() } else { line })
     };
@@ -279,6 +278,14 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     }
     out.push(Line::default());
     plain(&mut out, &l.headline, w, Style::new());
+    // Too narrow to draw, the chart is left out and takes no rows.
+    if let Some(chart) = &l.chart
+        && let h @ 1.. = chart.height(width)
+    {
+        out.push(Line::default());
+        parts.push(Part::Lines(std::mem::take(&mut out)));
+        parts.push(Part::Chart(Box::new(chart.clone()), tone(l.confidence), h));
+    }
 
     section(&mut out, "How it was found");
     for (i, step) in l.logic.iter().enumerate() {
@@ -287,7 +294,7 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     for e in &l.evidence {
         section(&mut out, &e.title);
         parts.push(Part::Lines(std::mem::take(&mut out)));
-        parts.push(evidence_table(e, width, tone(l.confidence)));
+        parts.push(evidence_table(e, width));
         if e.more > 0 {
             out.push(Line::styled(format!("+ {} more lines, all counted in the math below", e.more), dim()));
         }
@@ -342,6 +349,7 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
                 content.set_string(0, y + 1, &rule, Style::new().fg(DIM));
                 content.set_string(0, y + 2 + rows, &rule, Style::new().fg(DIM));
             }
+            Part::Chart(chart, color, _) => chart.render(Rect::new(0, y, inner.width, h), &mut content, color),
         }
         y += h;
     }
@@ -740,12 +748,71 @@ mod tests {
     }
 
     #[test]
-    fn rate_bars_are_drawn_thin() {
+    fn supplier_creep_detail_draws_the_price_chart() {
+        let mut app = App::new(&records(), State::default());
+        app.selected = app.leaks.iter().position(|l| l.id == "supplier-creep").unwrap();
+        let out = render(&app, 100, 30);
+        let braille = out.chars().filter(|c| ('\u{2800}'..='\u{28FF}').contains(c)).count();
+        assert!(braille > 60, "{out}");
+        for label in ["$42.74", "$38.50", "billed", "quoted", "quote expired Apr 1", "Dec", "Oct"] {
+            assert!(out.contains(label), "{label}:\n{out}");
+        }
+        assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
+    }
+
+    #[test]
+    fn a_chart_too_wide_for_the_pane_takes_no_rows() {
+        let mut app = App::new(&records(), State::default());
+        for id in ["supplier-creep", "card-rate"] {
+            app.selected = app.leaks.iter().position(|l| l.id == id).unwrap();
+            assert!(detail_parts(&app, 96).iter().any(|p| matches!(p, Part::Chart(..))), "{id}");
+            let narrow = detail_parts(&app, 20);
+            assert!(!narrow.iter().any(|p| matches!(p, Part::Chart(..))), "{id}");
+            // No blank line left where the chart would have gone: the headline runs
+            // straight into the next section's blank line and heading.
+            let Part::Lines(lines) = &narrow[0] else { panic!("lines first") };
+            let text: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            let at = text.iter().position(|t| t == "HOW IT WAS FOUND").unwrap();
+            assert!(text[at - 1].is_empty() && !text[at - 2].is_empty(), "{id}: {text:?}");
+        }
+    }
+
+    #[test]
+    fn card_rate_detail_draws_the_step() {
         let mut app = App::new(&records(), State::default());
         app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
-        app.scroll = 9;
         let out = render(&app, 100, 30);
+        assert!(out.contains("2.6% ██ ██") && out.contains("██ 3.1%"), "{out}");
+        assert!(out.contains("estimated from deposits"), "{out}");
+    }
+
+    /// The sparkline shows the rate's shape, so the evidence is numbers only.
+    #[test]
+    fn rate_evidence_has_no_bar_column() {
+        let r = records();
+        for processor in [false, true] {
+            let leaks = crate::detect::scan(&r, &crate::detect::Connected { processor });
+            for l in &leaks {
+                for e in &l.evidence {
+                    assert!(e.headers.iter().all(|h| !h.is_empty()), "{}: {:?}", l.id, e.headers);
+                    assert!(e.rows.iter().flatten().all(|c| !c.contains('█')), "{}: {}", l.id, e.title);
+                }
+            }
+            let rate = leaks.iter().find(|l| l.id == "card-rate").unwrap();
+            assert_eq!(rate.evidence[0].headers, ["Month", "Card sales", "Fees", "Rate"]);
+        }
+        // Scrolled so the evidence heading is the pane's first line, wherever the
+        // chart above it ends, the table itself draws no blocks.
+        let mut app = App::new(&r, State::default());
+        app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
+        let l = app.leak().unwrap();
+        let (heading, top) = (l.evidence[0].title.to_uppercase(), format!("#{} {}", app.selected + 1, l.title));
+        let tall = render(&app, 100, 120);
+        let row = |needle: &str| tall.lines().position(|l| l.contains(needle)).unwrap_or_else(|| panic!("{needle}:\n{tall}"));
+        app.scroll = (row(&heading) - row(&top)) as u16;
+        let out = render(&app, 100, 30);
+        let first = out.lines().position(|l| l.contains("Details")).unwrap() + 1;
+        assert!(out.lines().nth(first).unwrap().contains(&heading), "{out}");
         assert!(out.contains("2025-12") && !out.contains('█'), "{out}");
-        assert!(out.contains("━━━━━━"), "{out}");
     }
 }

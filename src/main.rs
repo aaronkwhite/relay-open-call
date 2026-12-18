@@ -2,6 +2,7 @@
 //! and draft the fix. The owner approves everything.
 
 mod actions;
+mod chart;
 mod data;
 mod demo;
 mod detect;

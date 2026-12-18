@@ -39,7 +39,7 @@ fn no_color_output_has_no_escapes() {
     let data = data_copy("no-color");
     // An approval first, so the log has a colored table row to strip.
     leaks(&data, &["approve", "supplier-creep"], true);
-    let runs: &[&[&str]] = &[&[], &["scan"], &["brief"], &["show", "supplier-creep"], &["log"], &["draft", "supplier-creep"]];
+    let runs: &[&[&str]] = &[&[], &["scan"], &["brief"], &["show", "supplier-creep"], &["show", "card-rate"], &["log"], &["draft", "supplier-creep"]];
     let mut outputs = Vec::new();
     for args in runs {
         outputs.push((args.to_vec(), leaks(&data, args, true)));

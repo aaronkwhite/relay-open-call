@@ -37,6 +37,7 @@ mod paint {
         fn bold(&self) -> String { paint(self, Style::new().bold()) }
         fn dimmed(&self) -> String { paint(self, Style::new().dimmed()) }
         fn green(&self) -> String { paint(self, Style::new().green()) }
+        fn yellow(&self) -> String { paint(self, Style::new().yellow()) }
         fn cyan(&self) -> String { paint(self, Style::new().cyan()) }
         fn black(&self) -> String { paint(self, Style::new().black()) }
         fn on_green(&self) -> String { paint(self, Style::new().on_green()) }
@@ -355,7 +356,15 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     for chunk in wrap(&l.headline, 76) {
         println!("  {chunk}");
     }
-    beat(1500);
+    let chart = l.chart.as_ref().map(|c| chart_lines(c, l.confidence, CHART_W)).unwrap_or_default();
+    if !chart.is_empty() {
+        println!();
+        for line in chart {
+            println!("  {line}");
+        }
+    }
+    // The chart is the point of this step, so it gets a longer look.
+    beat(if l.chart.is_some() { 4000 } else { 1500 });
 
     section("How it was found");
     for (i, step) in l.logic.iter().enumerate() {
@@ -409,6 +418,50 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
         println!("  {}", format!("Next:  leaks draft {n}    leaks dismiss {n} --reason \"...\"").cyan());
     }
     println!();
+}
+
+/// Chart width in `leaks show`, the same as the detail pane in `leaks ui`.
+const CHART_W: u16 = 96;
+
+/// The chart drawn the way `leaks ui` draws it, then printed a row at a time.
+/// Colors go through `Paint`, so NO_COLOR and pipes get plain text. Empty when
+/// `width` is too narrow to draw it.
+fn chart_lines(c: &crate::chart::Chart, confidence: Confidence, width: u16) -> Vec<String> {
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
+    use ratatui::style::{Color as Tui, Modifier};
+    let tone = if confidence == Confidence::Confirmed { Tui::Green } else { Tui::Yellow };
+    let area = Rect::new(0, 0, width, c.height(width));
+    let mut buf = Buffer::empty(area);
+    c.render(area, &mut buf, tone);
+    let paint = |run: &str, fg: Tui, m: Modifier| -> String {
+        match fg {
+            Tui::Green => run.green(),
+            Tui::Yellow => run.yellow(),
+            _ if fg == Tui::DarkGray || m.contains(Modifier::DIM) => run.dimmed(),
+            _ => run.to_string(),
+        }
+    };
+    (0..area.height)
+        .map(|y| {
+            let mut out = String::new();
+            let mut run = String::new();
+            let mut style = (Tui::Reset, Modifier::empty());
+            for x in 0..area.width {
+                let cell = &buf[(x, y)];
+                let s = (cell.fg, cell.modifier);
+                if s != style && !run.is_empty() {
+                    out.push_str(&paint(&run, style.0, style.1));
+                    run.clear();
+                }
+                style = s;
+                run.push_str(cell.symbol());
+            }
+            let rest = run.trim_end().to_string();
+            out.push_str(&paint(&rest, style.0, style.1));
+            out.trim_end().to_string()
+        })
+        .collect()
 }
 
 pub fn draft(n: usize, l: &Leak, d: &Draft) {
@@ -696,6 +749,37 @@ mod tests {
         let logged_y: f64 = st.log.iter().map(|e| round10(e.per_year)).sum();
         assert_eq!((r.collect, r.per_year), (logged_c, logged_y));
         assert_eq!(money_round(r.per_year), money_round(leaks.iter().map(|l| round10(l.annual)).sum()));
+    }
+
+    #[test]
+    fn chart_colors_follow_the_gate_and_the_confidence() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir).unwrap();
+        let get = |processor: bool, id: &str| {
+            let leaks = scan(&r, &Connected { processor });
+            let l = leaks.into_iter().find(|l| l.id == id).unwrap();
+            (l.chart.clone().unwrap(), l.confidence)
+        };
+        let (price, price_c) = get(false, "supplier-creep");
+        let (before, before_c) = get(false, "card-rate");
+        let (after, after_c) = get(true, "card-rate");
+        let joined = |c, conf| chart_lines(c, conf, CHART_W).join("\n");
+        // Only this test changes the color switch, and it leaves it on, as it starts.
+        COLOR.store(false, Ordering::Relaxed);
+        for (c, conf) in [(&price, price_c), (&before, before_c), (&after, after_c)] {
+            let out = joined(c, conf);
+            assert!(!out.is_empty() && !out.contains('\x1b'), "{out}");
+        }
+        COLOR.store(true, Ordering::Relaxed);
+        let (yellow, green) = ("\x1b[33m", "\x1b[32m");
+        let out = joined(&before, before_c);
+        assert!(out.contains(yellow) && !out.contains(green), "estimated rate is amber: {out:?}");
+        let out = joined(&after, after_c);
+        assert!(out.contains(green) && !out.contains(yellow), "confirmed rate is green: {out:?}");
+        assert!(joined(&price, price_c).contains(green));
+        // Too narrow to draw: no lines at all, not blank ones.
+        assert!(chart_lines(&price, price_c, 20).is_empty());
+        assert!(chart_lines(&before, before_c, 20).is_empty());
     }
 
     #[test]
