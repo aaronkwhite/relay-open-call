@@ -4,7 +4,7 @@
 
 A tiny weekly profit check for small businesses. It reads the records a business already has and finds where money is quietly leaking out, shows the proof, and drafts the fix. The owner decides what gets sent.
 
-It runs in the terminal on a year of sample records for Ridgeline Plumbing, a made-up six-person shop owned by Dan Ortiz (also made up). The brief greets Dan, and the drafts sign off as Dan.
+It runs in the terminal on a year of sample records for Ridgeline Plumbing, a made-up six-person shop owned by Dan Ortiz (also made up). The email greets Dan, and the drafts sign off as Dan.
 
 ## Why
 
@@ -22,9 +22,24 @@ You need Rust (https://rustup.rs).
 cargo run --release -- demo
 ```
 
-That walks through the whole loop with a caption before each step, about a minute, and leaves the data clean after. If `ANTHROPIC_API_KEY` is set, the draft step makes one paid Claude call. Without it, the draft comes from a template.
+That plays the whole story on its own, about 3 minutes, and leaves the data clean after. `--pace 0.5` runs it twice as fast, `--pace 2` gives you twice as long on each step. The GIF above is the same demo, sped up.
 
-To poke around yourself:
+If `ANTHROPIC_API_KEY` is set, the draft step makes one paid Claude call. Without it, the draft comes from a template.
+
+### The demo, beat by beat
+
+1. **Meet Ridgeline.** The shop and a year of its records.
+2. **Monday email.** $18,189 to collect, $6,900 a year to stop, and the three things worth Dan's time.
+3. **Why Metro?** The leak in detail, with Metro's copper pipe price jumping above the quote in April.
+4. **Show me.** The bill lines behind the number, and the supplier that was left alone because it re-quoted first.
+5. **Fix it.** The drafted note, each figure checked against the records, then approved (sending is simulated).
+6. **Not sure.** The card rate is a guess from deposits. Connecting the processor's statements confirms it.
+7. **That's wrong.** Dismissing the two scheduling tools, with a reason.
+8. **Midweek alert.** A Metro bill $202 over quote is set to pay Friday. Dan holds it.
+9. **Next Monday.** Greenleaf pays, Metro credits $4,089, and recovered counts up to $10,289.
+10. **The record.** Every action on a timeline, with Dan's reasons.
+
+### Poke around
 
 ```sh
 cargo install --path .
@@ -37,26 +52,35 @@ It reads the sample records from this repo, so keep the folder where it is, or p
 | Key | Does |
 |---|---|
 | `↑` `↓` | move between leaks |
-| `enter` | read the details |
+| `enter` | open the details |
 | `d` | draft the fix |
 | `a` | approve it (asks first) |
 | `x` | dismiss it, with a reason |
 | `c` | connect the card processor |
+| `e` | the Monday email |
 | `b` | the weekly brief |
+| `l` | the log |
+| `n` | jump to next week |
+| `h` `p` `w` | answer the bill alert: hold it, pay it, or see why |
 | `q` | quit |
 
 Or one command at a time:
 
 ```sh
+leaks email                    # the Monday email
 leaks scan                     # everything found, ranked
-leaks brief                    # the weekly message an owner would get
+leaks brief                    # this week's top three
 leaks show supplier-creep      # one leak: how it was found, the records, the math
-leaks draft supplier-creep     # the drafted fix
-leaks approve supplier-creep   # the owner says yes
+leaks show supplier-creep --all  # every record behind the number
+leaks draft supplier-creep     # the drafted fix, checked against the records
+leaks approve supplier-creep   # the owner says yes (sending is simulated)
 leaks connect processor        # adds processor statements, card rate becomes confirmed
 leaks dismiss duplicate-scheduling --reason "We use both on purpose."
-leaks log                      # everything the owner has done, with times and reasons
-leaks reset                    # back to a clean slate
+leaks alert                    # a bill about to pay too much, if there is one
+leaks alert --hold             # hold it (also --pay, --why)
+leaks next-week                # a week later: payments and credits arrive
+leaks log                      # everything that happened, on a timeline
+leaks reset                    # back to week one, a clean slate
 leaks scan --json              # the same findings, machine readable
 ```
 
@@ -75,26 +99,37 @@ Plain rules, not a model. Every finding comes from comparing two things in the r
 | Subscription price rises | same merchant, same cadence, higher amount | always |
 | Duplicate tools | two active tools in the same category | never, the owner may want both |
 
-Confirmed findings rank above judgment calls. The brief shows the top three open ones.
+Confirmed findings rank above judgment calls. The email shows the top three open ones.
 
-Money owed back ("to collect") is kept apart from money lost every year ("a year to stop") and never added to it.
+Money owed back ("to collect") and money lost every year ("a year to stop") are never added together. Money owed shows to the dollar. Yearly figures are estimates, so they round to $10.
+
+## Approved isn't recovered
+
+Approving a fix doesn't count as money back. Three numbers stay apart:
+
+- **Recovered so far:** money that actually came back, as the records show it. A late invoice paid, a credit from a supplier.
+- **In progress:** fixes approved and waiting on someone else.
+- **Stopped:** recurring costs cut, once the charge stops showing up.
+
+So in week one, approving the reminders and the Metro note puts $18,189 in progress and nothing in recovered. After `leaks next-week`, Greenleaf has paid $6,200 and Metro has credited $4,089, so recovered is $10,289 and $7,900 is still in progress.
 
 ## Rules it follows
 
-- **Show the work.** Every finding comes with the logic, the records and the math.
+- **Show the work.** Every finding comes with the logic, the records and the math, and a chart where one helps.
 - **Say how sure it is, and why.** "Confirmed" or "worth a look", with the reason and what would confirm it.
-- **Never act alone.** Approving records the owner's yes. Nothing is sent, no money moves.
+- **Never act alone.** Nothing goes out and no money moves until the owner approves. In this prototype, sending is simulated.
 - **Dismissing is as easy as approving,** and the reason is kept.
 - **Ask for more data only when there's a dollar reason.** The card rate finding names the one connection that would confirm it, and what it's worth.
-- **Everything is on record.** `leaks log` lists every approval, dismissal and connection.
+- **Interrupt only when it's worth it.** The alert fires only for a confirmed leak, a payment due within a week, and money that waiting would lose.
+- **Everything is on record.** `leaks log` shows every approval, dismissal, connection and alert answer.
 
 ## Where Claude comes in
 
 Claude only writes the drafts, like the note to a supplier or a payment reminder. It never decides whether a leak exists.
 
-Every Claude draft is checked before the owner sees it. Each dollar amount (written with a $), percentage, specific date and quote or invoice number in it has to match the records, it has to be 120 words or fewer, with no em or en dashes. If anything fails, the owner gets the template instead, with a one-line note saying why.
+The draft streams onto the screen as Claude writes it. Then each dollar amount (written with a $), percentage, specific date and quote or invoice number in it is checked against the records, one at a time, and turns green when it matches. It also has to be 120 words or fewer, with no em or en dashes, and Claude can't stop partway or refuse. If anything fails, the owner gets the template with a one-line note saying why. A draft cut off partway is wiped first.
 
-With no key set, drafts come from templates and nothing goes over the network. To use Claude (a paid API call per draft):
+With no key set, the template appears word by word and nothing goes over the network. To use Claude (a paid API call per draft):
 
 ```sh
 export ANTHROPIC_API_KEY=...
@@ -105,11 +140,11 @@ The key is read from the environment only. It's never written to disk or printed
 
 ## The sample business
 
-`data/ridgeline` holds 12 months of records: about $990K in revenue, 1,424 jobs, 1,578 bank transactions and 1,730 supplier bill lines. `scripts/generate_data.py` builds it from a fixed seed. Every name in it, suppliers included, is invented.
+`data/ridgeline` holds 12 months of records: about $990K in revenue, 1,424 jobs, 1,578 bank transactions and 1,730 supplier bill lines. `scheduled.csv` holds bills waiting to pay, and `week2/` holds the next week's transactions. `scripts/generate_data.py` builds all of it from a fixed seed. Every name in it, suppliers included, is invented.
 
 Planted leaks, and the figures the tests check against:
 
-| Leak | What happened | Hand-checked figure |
+| Leak | What happened | Figure |
 |---|---|---|
 | Supplier creep | Metro Supply billed 11% over quote Q-2026-031 after it expired | $4,089.08 over 736 lines, 184 jobs |
 | Card rate | Processor rate went from 2.6% to 3.1% in June | $3,322.88/yr at current volume |
@@ -117,8 +152,11 @@ Planted leaks, and the figures the tests check against:
 | Stale pricing | $89 service fee unchanged since Dec 2024 while costs rose | judgment call |
 | Price increase | TrackFleet GPS went from $180 to $216 a month | $432/yr |
 | Duplicate tools | Paying for DispatchPro and JobFlow | $948/yr |
+| The alert | Metro bill B-1802, set to pay Friday Dec 4 | $202.00 over quote |
 
-"To collect" is the $14,100 in late invoices plus the $4,089.08 supplier credit.
+On screen the yearly ones show as $3,320, $430 and $950. "To collect" in week one is $18,189: the $14,100 in late invoices plus the $4,089 supplier credit.
+
+`week2/` adds Greenleaf Apartments paying its $6,200 invoice and a $4,089.08 credit from Metro Supply.
 
 Planted noise that must not be flagged: Summit Pipe raised PEX 6% but sent a new quote first, the phone bill moves a little each month, and some invoices are unpaid but not late yet.
 
@@ -128,22 +166,35 @@ Planted noise that must not be flagged: Summit Pipe raised PEX 6% but sent a new
 cargo test
 ```
 
-They check that every planted leak is found and nothing else is, that the dollar figures match the table above, that owed and yearly money never mix, that bad Claude drafts fall back to the template, that keys in the full-screen view do the right thing on each screen, and that output piped to a file or run with `NO_COLOR` has no color codes. No test calls the network.
+They check that every planted leak is found and nothing else is, and that the figures match the table above. They also cover:
+
+- owed and yearly money never mixing, and every headline adding up to the lines under it, in both weeks
+- recovered counting only money that came back on approved fixes
+- the alert firing only for a bill over quote that's due within a week, and not once it's answered or dismissed
+- partial, refused or wrong Claude drafts falling back to the template, using sample streams
+- the full-screen view's keys on each screen, and no crashes in tiny or oversized windows
+- every demo screen fitting in 100 by 30
+- output piped to a file, or run with `NO_COLOR`, having no color codes
+
+No test calls the network.
 
 ## What's not real
 
-No real bank, processor or accounting connection. "Connect processor" switches on the sample processor statements already in the folder. Nothing is ever sent.
+No real bank, processor or accounting connection. "Connect processor" switches on the sample processor statements already in the folder. "Next week" swaps in a second week of sample records. Nothing is ever sent.
 
 ## Layout
 
 ```
-src/data.rs     load the CSVs
+src/data.rs     load the CSVs, week one or two
 src/detect.rs   the rules, plus tests
 src/model.rs    what a leak is, and the totals
+src/ledger.rs   recovered, in progress and stopped, from the records
 src/verify.rs   checks Claude's drafts against the records
-src/draft.rs    template or Claude drafts
-src/actions.rs  approve, dismiss, connect, reset (shared by every screen)
-src/state.rs    approvals, dismissals and the log, kept in data/<biz>/.leaks/
+src/draft.rs    template or streamed Claude drafts
+src/actions.rs  approve, dismiss, connect, alerts, next week, reset
+src/state.rs    what the owner did and the log, kept in data/<biz>/.leaks/
+src/cards.rs    the email and the alert
+src/chart.rs    the price chart and the rate bars
 src/ui.rs       terminal output
 src/tui/        leaks ui
 src/demo.rs     leaks demo
