@@ -3,8 +3,8 @@
 //! and a yearly cost counts as stopped when its charge stops showing up.
 
 use crate::data::Records;
-use crate::detect::{late_invoices, paid_on};
-use crate::model::{count, money, money_round, Kind, Leak};
+use crate::detect::{late_invoices, paid_by};
+use crate::model::{count, dollars, money_round, Kind, Leak};
 use crate::state::{State, Status};
 use chrono::{Duration, Months, NaiveDate};
 
@@ -24,6 +24,7 @@ pub struct Ledger {
 pub fn ledger(r: &Records, leaks: &[Leak], st: &State) -> Ledger {
     let as_of = r.business.as_of;
     let mut books = Ledger::default();
+    let paid_now = paid_by(r, as_of);
     for (id, a) in st.actions.iter().filter(|(_, a)| a.status == Status::Approved) {
         books.approved = true;
         // The as-of date of the week the owner approved in. Only money after it counts.
@@ -34,7 +35,7 @@ pub fn ledger(r: &Records, leaks: &[Leak], st: &State) -> Ledger {
         let back = match kind {
             Some(Kind::Overdue) => late_invoices(r, approved_on)
                 .into_iter()
-                .filter(|i| paid_on(r, i, as_of).is_some())
+                .filter(|i| paid_now.contains_key(i.invoice_id.as_str()))
                 .map(|i| i.amount)
                 .sum(),
             Some(Kind::SupplierCreep) => {
@@ -83,14 +84,14 @@ fn fact<'a>(l: &'a Leak, key: &str) -> Option<&'a str> {
 
 impl Ledger {
     /// Each figure with whether it is money back (shown green). Zero figures are left out.
-    /// Actual money shows exact dollars; the yearly figure is an estimate, rounded to $10.
+    /// Actual money shows whole dollars; the yearly figure is an estimate, rounded to $10.
     pub fn parts(&self) -> Vec<(String, bool)> {
         let mut parts = Vec::new();
         if self.recovered >= 0.005 {
-            parts.push((format!("Recovered so far: {}", money(self.recovered)), true));
+            parts.push((format!("Recovered so far: {}", dollars(self.recovered)), true));
         }
         if self.in_progress >= 0.005 {
-            parts.push((format!("In progress: {}", money(self.in_progress)), false));
+            parts.push((format!("In progress: {}", dollars(self.in_progress)), false));
         }
         if self.stopped_per_year >= 0.005 {
             parts.push((format!("{} a year stopped", money_round(self.stopped_per_year)), true));
@@ -111,17 +112,18 @@ impl Ledger {
 
 /// What came in after `since` that a leak was waiting for: late invoices paid and vendor credits.
 pub fn arrivals(r: &Records, since: NaiveDate) -> Vec<String> {
-    let late = late_invoices(r, since);
-    let mut out = Vec::new();
-    for t in r.transactions.iter().filter(|t| t.date > since && t.date <= r.business.as_of) {
-        let paid_late = || late.iter().any(|i| i.customer == t.counterparty && (i.amount - t.amount).abs() < 0.005);
-        if t.category == "customer_payment" && paid_late() {
-            out.push(format!("{} paid {}.", t.counterparty, cents(t.amount)));
-        } else if t.category == "supplier_credit" {
-            out.push(format!("{} credited {}.", t.counterparty, cents(t.amount)));
-        }
+    let as_of = r.business.as_of;
+    let paid = paid_by(r, as_of);
+    let mut out: Vec<(NaiveDate, String)> = late_invoices(r, since)
+        .into_iter()
+        .filter_map(|i| paid.get(i.invoice_id.as_str()).map(|d| (*d, format!("{} paid {}.", i.customer, cents(i.amount)))))
+        .filter(|(d, _)| *d > since)
+        .collect();
+    for t in r.transactions.iter().filter(|t| t.category == "supplier_credit" && t.date > since && t.date <= as_of) {
+        out.push((t.date, format!("{} credited {}.", t.counterparty, cents(t.amount))));
     }
-    out
+    out.sort_by_key(|(d, _)| *d);
+    out.into_iter().map(|(_, s)| s).collect()
 }
 
 /// "$6,200.00": dollars and cents, with commas.

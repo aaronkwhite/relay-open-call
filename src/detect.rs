@@ -203,7 +203,9 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
             let mut m = vec![("Overcharged so far".into(), money(total))];
             if credited > 0.0 {
                 m.push(("Credited back".into(), money(credited.min(total))));
-                m.push(("Still owed".into(), money(still)));
+                if let Some(o) = owed {
+                    m.push(("Still owed".into(), money(o)));
+                }
             }
             m.push(("Since".into(), first.format("%b %-d, %Y").to_string()));
             m.push(("Per month".into(), money(per_month)));
@@ -374,29 +376,46 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
 
 // ---------------------------------------------------------------- overdue
 
-/// When the invoice was paid, if by `day`: the paid date on the invoice, or a deposit
-/// from the same customer for the same amount after it was sent.
-pub fn paid_on(r: &Records, i: &crate::data::Invoice, day: NaiveDate) -> Option<NaiveDate> {
-    i.paid.filter(|p| *p <= day).or_else(|| {
-        r.transactions
-            .iter()
-            .find(|t| {
-                t.category == "customer_payment"
-                    && t.counterparty == i.customer
-                    && (t.amount - i.amount).abs() < 0.005
-                    && t.date >= i.issued
-                    && t.date <= day
-            })
-            .map(|t| t.date)
-    })
+/// Every invoice paid by `day`, by id, with the day it was paid: the paid date on the
+/// invoice, or a deposit from the same customer for the same amount after it was sent.
+/// Each deposit pays one invoice at most, oldest invoice first.
+pub fn paid_by(r: &Records, day: NaiveDate) -> HashMap<&str, NaiveDate> {
+    let mut paid: HashMap<&str, NaiveDate> = HashMap::new();
+    let mut open = Vec::new();
+    for i in &r.invoices {
+        match i.paid.filter(|p| *p <= day) {
+            Some(p) => {
+                paid.insert(&i.invoice_id, p);
+            }
+            None => open.push(i),
+        }
+    }
+    open.sort_by_key(|i| (i.issued, i.invoice_id.as_str()));
+    let mut used = vec![false; r.transactions.len()];
+    for i in open {
+        let hit = r.transactions.iter().enumerate().position(|(n, t)| {
+            !used[n]
+                && t.category == "customer_payment"
+                && t.counterparty == i.customer
+                && (t.amount - i.amount).abs() < 0.005
+                && t.date >= i.issued
+                && t.date <= day
+        });
+        if let Some(n) = hit {
+            used[n] = true;
+            paid.insert(&i.invoice_id, r.transactions[n].date);
+        }
+    }
+    paid
 }
 
 /// Invoices unpaid on `day` and 30 or more days past due then, oldest first.
 pub fn late_invoices(r: &Records, day: NaiveDate) -> Vec<&crate::data::Invoice> {
+    let paid = paid_by(r, day);
     let mut late: Vec<_> = r
         .invoices
         .iter()
-        .filter(|i| (day - i.due).num_days() >= 30 && paid_on(r, i, day).is_none())
+        .filter(|i| (day - i.due).num_days() >= 30 && !paid.contains_key(i.invoice_id.as_str()))
         .collect();
     late.sort_by_key(|i| i.due);
     late
@@ -405,6 +424,7 @@ pub fn late_invoices(r: &Records, day: NaiveDate) -> Vec<&crate::data::Invoice> 
 pub fn overdue(r: &Records) -> Option<Leak> {
     let as_of = r.business.as_of;
     let late = late_invoices(r, as_of);
+    let paid = paid_by(r, as_of);
     if late.is_empty() {
         return None;
     }
@@ -412,7 +432,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
     let watching = r
         .invoices
         .iter()
-        .filter(|i| (as_of - i.due).num_days() < 30 && paid_on(r, i, as_of).is_none())
+        .filter(|i| (as_of - i.due).num_days() < 30 && !paid.contains_key(i.invoice_id.as_str()))
         .count();
     let rows = late
         .iter()
@@ -822,7 +842,7 @@ mod tests {
         let math = |k: &str| l.math.iter().find(|(label, _)| label == k).map(|(_, v)| v.clone());
         assert_eq!(math("Overcharged so far").as_deref(), Some("$4,089"));
         assert_eq!(math("Credited back").as_deref(), Some("$4,089"));
-        assert_eq!(math("Still owed").as_deref(), Some("$0.00"));
+        assert_eq!(math("Still owed"), None, "nothing left owed, so no line for it");
         assert!(l.headline.contains("credited back"), "{}", l.headline);
         assert!(l.next_steps.iter().all(|s| !s.contains("Ask for a credit")), "{:?}", l.next_steps);
         // To collect is only the two late invoices now.
@@ -837,6 +857,19 @@ mod tests {
         assert!(close(l.credit.unwrap(), 4_089.08, 0.01));
         assert!(l.math.iter().all(|(k, _)| k != "Credited back" && k != "Still owed"));
         assert!(l.next_steps.iter().any(|s| s == "Ask for a credit of $4,089 for lines already billed."));
+    }
+
+    #[test]
+    fn one_payment_pays_one_invoice() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let mut r = Records::load(&dir, 2).unwrap();
+        // A second Greenleaf invoice for the same $6,200, also unpaid. Its one deposit pays only one.
+        let mut twin = r.invoices.iter().find(|i| i.customer == "Greenleaf Apartments" && i.paid.is_none()).unwrap().clone();
+        twin.invoice_id = "INV-9999".into();
+        r.invoices.push(twin);
+        let l = overdue(&r).unwrap();
+        assert_eq!(l.outstanding, Some(7_900.0 + 6_200.0));
+        assert_eq!(l.evidence[0].rows.len(), 3);
     }
 
     #[test]

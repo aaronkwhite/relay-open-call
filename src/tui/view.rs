@@ -155,7 +155,7 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
             status => {
                 let word = match status {
                     // The detail pane names who it waits on; the full name won't fit here.
-                    Some(_) => Span::styled("waiting", Style::new().fg(Color::Green)),
+                    Some(_) => Span::raw("waiting"),
                     None => Span::styled(confidence_word(l.confidence), Style::new().fg(tone(l.confidence))),
                 };
                 Row::new([
