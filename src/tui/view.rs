@@ -1,6 +1,7 @@
 //! Draws the interactive view. Reads the App, never changes what it means.
 
 use super::app::{App, Focus, Mode};
+use crate::cards;
 use crate::draft::Draft;
 use crate::ledger::waiting_on;
 use crate::model::{Confidence, Evidence, Leak};
@@ -50,10 +51,19 @@ fn confidence_word(c: Confidence) -> &'static str {
 
 /// Keys bright, labels dim: `[("a", "approve"), ("esc", "close")]`.
 fn hints(pairs: &[(&str, &str)]) -> Line<'static> {
+    spaced(pairs, 3)
+}
+
+/// The main key line: every key at once, a little closer together so it fits 100 columns.
+fn keys(pairs: &[(&str, &str)]) -> Line<'static> {
+    spaced(pairs, 2)
+}
+
+fn spaced(pairs: &[(&str, &str)], gap: usize) -> Line<'static> {
     let mut spans = Vec::new();
     for (i, (k, label)) in pairs.iter().enumerate() {
         if i > 0 {
-            spans.push(Span::raw("   "));
+            spans.push(Span::raw(" ".repeat(gap)));
         }
         spans.push(Span::styled(k.to_string(), Style::new().fg(Color::Gray).bold()));
         spans.push(Span::styled(format!(" {label}"), dim()));
@@ -83,9 +93,11 @@ pub fn draw(f: &mut Frame, app: &App) {
     detail_pane(f, app, detail);
     footer(f, app, foot);
     match &app.mode {
-        Mode::Normal => {}
+        Mode::Normal => alert(f, app),
         Mode::Brief => brief(f, app),
         Mode::Drafting => popup(f, "Draft", 40, vec![Line::styled("Drafting...", dim())]),
+        Mode::Email(e) => email(f, app, e),
+        Mode::Log => log(f, app),
         _ => {}
     }
     let Some(l) = app.leak() else { return };
@@ -420,18 +432,154 @@ fn footer(f: &mut Frame, app: &App, area: Rect) {
             Span::styled("✓ ", Style::new().fg(Color::Green).bold()),
             Span::styled(msg.clone(), Style::new().fg(Color::Green)),
         ]),
-        None => hints(&[
-            ("↑↓", "move"),
-            ("enter", "details"),
+        None if app.alert_showing() => hints(&[("h", "hold and ask for credit"), ("p", "pay it"), ("w", "why"), ("esc", "close")]),
+        // The email draws its own keys once it knows whether it scrolls.
+        None if matches!(app.mode, Mode::Email(_)) => Line::default(),
+        None => keys(&[
+            ("enter", "open"),
             ("d", "draft"),
             ("a", "approve"),
             ("x", "dismiss"),
             ("c", "connect"),
+            ("e", "email"),
+            ("l", "log"),
+            ("n", "next week"),
             ("b", "brief"),
             ("q", "quit"),
         ]),
     };
     f.render_widget(Paragraph::new(bottom), second);
+}
+
+/// A card's border drawn in the view is as bright as the other overlays', so it reads
+/// as lying on top of the panes. Printed on its own it stays dim.
+fn lift(cell: &mut ratatui::buffer::Cell) {
+    cell.set_fg(Color::Gray);
+}
+
+/// The bill alert, over the top right of the screen. While it slides in it is drawn
+/// `offset` columns right of where it rests, and whatever passes the edge is cut off.
+fn alert(f: &mut Frame, app: &App) {
+    let (Some(a), Some(offset)) = (&app.alert, app.alert_offset()) else { return };
+    let area = f.area();
+    let w = cards::ALERT_W.min(area.width);
+    let h = a.height(w).min(area.height);
+    let mut card = Buffer::empty(Rect::new(0, 0, w, h));
+    Widget::render(a, card.area, &mut card);
+    // At rest: one column in from the right edge, one row down from the top bar.
+    let x0 = area.right().saturating_sub(w + 1) + offset;
+    let y0 = area.y + 1;
+    let buf = f.buffer_mut();
+    for row in 0..h {
+        for col in 0..w {
+            let x = x0 + col;
+            if x >= area.right() || y0 + row >= area.bottom() {
+                break;
+            }
+            if let (Some(src), Some(dst)) = (card.cell((col, row)), buf.cell_mut((x, y0 + row))) {
+                *dst = src.clone();
+                if row == 0 || row == h - 1 || col == 0 || col == w - 1 {
+                    lift(dst);
+                }
+            }
+        }
+    }
+}
+
+/// The Monday email, the same card `leaks email` prints, centered over the view. The
+/// key line stays below it; a card taller than the room scrolls.
+fn email(f: &mut Frame, app: &App, e: &cards::Email) {
+    let area = f.area();
+    let w = cards::EMAIL_W.min(area.width);
+    let full = e.height(w);
+    let room = area.height.saturating_sub(1);
+    let h = full.min(room);
+    let max = full - h;
+    app.overlay_scroll_max.set(max);
+    let top = app.overlay_scroll.min(max);
+    let mut card = Buffer::empty(Rect::new(0, 0, w, full));
+    Widget::render(e, card.area, &mut card);
+    let rect = Rect::new(area.x + (area.width - w) / 2, area.y + (room - h) / 2, w, h);
+    f.render_widget(Clear, rect);
+    let buf = f.buffer_mut();
+    for row in 0..h {
+        for col in 0..w {
+            if let (Some(src), Some(dst)) = (card.cell((col, top + row)), buf.cell_mut((rect.x + col, rect.y + row))) {
+                *dst = src.clone();
+                if top + row == 0 || top + row == full - 1 || col == 0 || col == w - 1 {
+                    lift(dst);
+                }
+            }
+        }
+    }
+    if app.toast.is_none() {
+        let keys = if max > 0 { hints(&[("↑↓", "scroll"), ("esc", "close")]) } else { hints(&[("esc", "close")]) };
+        let line = Rect::new(area.x + 1, area.bottom() - 1, area.width.saturating_sub(2), 1);
+        f.render_widget(Paragraph::new(keys), line);
+    }
+    if max > 0 {
+        let mut state = ScrollbarState::new(max as usize).position(top as usize);
+        let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+            .begin_symbol(None)
+            .end_symbol(None)
+            .track_symbol(None)
+            .thumb_symbol("┃")
+            .thumb_style(Style::new().fg(Color::Gray));
+        f.render_stateful_widget(bar, rect.inner(ratatui::layout::Margin::new(0, 1)), &mut state);
+    }
+}
+
+/// Width of the log box.
+const LOG_W: u16 = 84;
+
+/// The timeline `leaks log` prints, in a box. The newest events are at the bottom, so it
+/// opens scrolled there once it's longer than the room.
+fn log(f: &mut Frame, app: &App) {
+    use crate::ui::{log_lines_at, Tone};
+    let w = (LOG_W - 6) as usize;
+    let style = |t: Tone| match t {
+        Tone::Plain => Style::new(),
+        Tone::Dim => dim(),
+        Tone::Green => Style::new().fg(Color::Green),
+        Tone::Bold => Style::new().bold(),
+    };
+    // Rail and gap take 3 columns.
+    let body: Vec<Line<'static>> = log_lines_at(&app.st, w - 3)
+        .into_iter()
+        .map(|l| {
+            let mut spans = Vec::new();
+            if let Some(c) = l.rail {
+                let mark = if l.tone == Tone::Green { Style::new().fg(Color::Green) } else { Style::new().fg(DIM) };
+                spans.push(Span::styled(c.to_string(), mark));
+                if !l.segs.is_empty() {
+                    spans.push(Span::raw("  "));
+                }
+            }
+            spans.extend(l.segs.into_iter().map(|(t, tone)| Span::styled(t, style(tone))));
+            Line::from(spans)
+        })
+        .collect();
+    let foot = vec![Line::default(), hints(&[("↑↓", "scroll"), ("esc", "close")])];
+    let room = f.area().height.saturating_sub(2 + POPUP_CHROME) as usize;
+    let body_h = body.len().min(room.saturating_sub(foot.len()));
+    let max = body.len() - body_h;
+    app.overlay_scroll_max.set(max as u16);
+    let top = app.overlay_scroll.min(max as u16);
+    let foot = if max > 0 { foot } else { vec![Line::default(), hints(&[("esc", "close")])] };
+    let (rect, inner) = popup_frame(f, "Log", LOG_W, (body_h + foot.len()) as u16);
+    let [b, ft] = Layout::vertical([Constraint::Length(body_h as u16), Constraint::Length(foot.len() as u16)]).areas(inner);
+    f.render_widget(Paragraph::new(body).scroll((top, 0)), b);
+    f.render_widget(Paragraph::new(foot), ft);
+    if max > 0 {
+        let mut state = ScrollbarState::new(max).position(top as usize);
+        let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+            .begin_symbol(None)
+            .end_symbol(None)
+            .track_symbol(None)
+            .thumb_symbol("┃")
+            .thumb_style(Style::new().fg(Color::Gray));
+        f.render_stateful_widget(bar, Rect { y: b.y, height: b.height, ..rect }, &mut state);
+    }
 }
 
 /// Rows a popup spends on its border and padding.
@@ -543,8 +691,8 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     let room = f.area().height.saturating_sub(2 + POPUP_CHROME) as usize;
     let body_h = body.len().min(room.saturating_sub(head.len() + foot.len() + 1));
     let max = body.len() - body_h;
-    app.draft_scroll_max.set(max as u16);
-    let top = app.draft_scroll.min(max as u16);
+    app.overlay_scroll_max.set(max as u16);
+    let top = app.overlay_scroll.min(max as u16);
     let keys: &[(&str, &str)] = if max > 0 {
         &[("a", "approve"), ("↑↓", "scroll"), ("esc", "close")]
     } else {
@@ -666,11 +814,193 @@ mod tests {
 
     #[test]
     fn tiny_terminal_does_not_panic() {
-        let app = App::new(&records(), State::default());
-        for (w, h) in [(40, 10), (99, 30), (100, 29), (1, 1)] {
-            let out = render(&app, w, h);
-            assert!(w < 20 || out.contains("Make the window"), "{w}x{h}: {out}");
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        let e = || Mode::Email(Box::new(crate::cards::Email::build(&r, &app_leaks(&r), &State::default())));
+        for mode in [Mode::Normal, e(), Mode::Log, Mode::Brief] {
+            app.mode = mode;
+            for (w, h) in [(40, 10), (99, 30), (100, 29), (1, 1)] {
+                let out = render(&app, w, h);
+                assert!(w < 20 || out.contains("Make the window"), "{w}x{h}: {out}");
+            }
+            // Bigger than designed for: the alert still sits top right, nothing panics.
+            render(&app, 160, 50);
         }
+        app.mode = Mode::Normal;
+        app.start_slide(true);
+        for _ in 0..30 {
+            render(&app, 100, 30);
+            render(&app, 1, 1);
+            app.step_slide();
+        }
+    }
+
+    fn app_leaks(r: &Records) -> Vec<crate::model::Leak> {
+        crate::detect::scan(r, &crate::detect::Connected::default())
+    }
+
+    fn row_of<'a>(out: &'a str, needle: &str) -> (usize, &'a str) {
+        out.lines().enumerate().find(|(_, l)| l.contains(needle)).unwrap_or_else(|| panic!("{needle}:\n{out}"))
+    }
+
+    #[test]
+    fn alert_rests_top_right_with_its_keys_below() {
+        let app = App::new(&records(), State::default());
+        let out = render(&app, 100, 30);
+        let (y, line) = row_of(&out, "Metro Supply bill B-1802 is $202 over quote.");
+        let chars: Vec<char> = line.chars().collect();
+        assert_eq!((chars[98], chars[99]), ('│', '│'), "card edge, then the list's border: {line:?}");
+        let (top, corner) = row_of(&out, "╭");
+        assert_eq!(top, 1, "just under the top bar");
+        assert!(corner.chars().nth(45) == Some('╭'), "{corner:?}");
+        assert!(y > top && out.contains("It's set to pay Friday.") && out.contains("Hold and ask for credit"), "{out}");
+        assert!(out.lines().last().unwrap().contains("h hold and ask for credit   p pay it   w why   esc close"), "{out}");
+    }
+
+    #[test]
+    fn alert_slides_in_from_past_the_right_edge() {
+        let mut app = App::new(&records(), State::default());
+        app.start_slide(true);
+        let out = render(&app, 100, 30);
+        assert!(!out.contains("Profit check"), "waits first:\n{out}");
+        assert!(out.lines().last().unwrap().contains("n next week"), "{out}");
+        app.slide = crate::tui::app::ALERT_WAIT + 1;
+        let out = render(&app, 100, 30);
+        let offset = crate::tui::app::SLIDE[1] as usize;
+        let (_, line) = row_of(&out, "Profit check");
+        assert!(!line.contains("now") && !out.contains("Why?"), "the right part is still off screen:\n{out}");
+        let (_, top) = row_of(&out, "╭");
+        assert_eq!(top.chars().position(|c| c == '╭'), Some(45 + offset), "{out}");
+        assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
+    }
+
+    #[test]
+    fn alert_stays_under_other_overlays() {
+        let mut app = App::new(&records(), State::default());
+        app.mode = Mode::Brief;
+        assert!(!render(&app, 100, 30).contains("B-1802"));
+        app.mode = Mode::Normal;
+        app.alert_closed = true;
+        let out = render(&app, 100, 30);
+        assert!(!out.contains("B-1802"), "{out}");
+        assert!(out.lines().last().unwrap().contains("q quit"), "{out}");
+    }
+
+    #[test]
+    fn key_line_fits_every_key() {
+        let mut app = App::new(&records(), State::default());
+        app.alert_closed = true;
+        let out = render(&app, 100, 30);
+        let last = out.lines().last().unwrap();
+        for k in ["enter open", "d draft", "a approve", "x dismiss", "c connect", "e email", "l log", "n next week", "b brief", "q quit"] {
+            assert!(last.contains(k), "{k}: {last:?}");
+        }
+        assert!(last.chars().count() <= 99, "{last:?}");
+    }
+
+    #[test]
+    fn email_overlay_is_the_monday_card() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        app.mode = Mode::Email(Box::new(crate::cards::Email::build(&r, &app.leaks, &app.st)));
+        let out = render(&app, 100, 30);
+        assert!(out.lines().last().unwrap().trim() == "esc close", "fits, so no scroll key, even on the first frame:\n{out}");
+        for want in ["Subject: $18,189 to collect, $6,900 a year to stop", "Hi Dan,", "Send reminders"] {
+            assert!(out.contains(want), "{want}:\n{out}");
+        }
+        assert!(!out.contains("B-1802"), "the alert waits behind it:\n{out}");
+        let (top, _) = row_of(&out, "╭");
+        let (bottom, _) = row_of(&out, "╰");
+        assert!(top >= 1 && bottom < 29, "the whole card and the key line fit: {top}..{bottom}\n{out}");
+        assert_eq!(app.overlay_scroll_max.get(), 0);
+    }
+
+    #[test]
+    fn email_overlay_scrolls_when_the_card_is_taller_than_the_window() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        let mut e = crate::cards::Email::build(&r, &app.leaks, &app.st);
+        let items = e.items.clone();
+        e.items.extend(items);
+        assert!(e.height(crate::cards::EMAIL_W) > 29);
+        app.mode = Mode::Email(Box::new(e));
+        let out = render(&app, 100, 30);
+        assert!(app.overlay_scroll_max.get() > 0 && out.contains("↑↓ scroll"), "{out}");
+        assert!(!out.contains("Nothing is sent until you approve it."), "{out}");
+        app.overlay_scroll = app.overlay_scroll_max.get();
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Nothing is sent until you approve it.") && out.contains("╰"), "{out}");
+    }
+
+    #[test]
+    fn week_two_email_leads_with_what_came_back() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let one = records();
+        let two = Records::load(&dir, 2).unwrap();
+        let mut st = State::default();
+        let leaks = app_leaks(&one);
+        for id in ["overdue", "supplier-creep"] {
+            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap());
+        }
+        let mut app = App::new(&one, st);
+        app.next_week(&one, &two);
+        app.on_key(&two, ratatui::crossterm::event::KeyCode::Char('e'));
+        let out = render(&app, 100, 30);
+        assert!(out.contains("$10,289 back so far. $7,900 still to collect."), "{out}");
+        assert!(out.contains("Recovered so far: $10,289."), "{out}");
+        let (_, bottom) = row_of(&out, "╰");
+        assert!(!bottom.is_empty(), "{out}");
+    }
+
+    #[test]
+    fn log_overlay_draws_the_timeline() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        app.mode = Mode::Log;
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Nothing on record yet.") && out.contains("esc close"), "{out}");
+        app.on_key(&r, ratatui::crossterm::event::KeyCode::Esc);
+        app.on_key(&r, ratatui::crossterm::event::KeyCode::Char('h'));
+        app.selected = app.leaks.iter().position(|l| l.id == "duplicate-scheduling").unwrap();
+        crate::actions::dismiss(&mut app.st, &app.leaks[app.selected].clone(), "We use both on purpose.");
+        app.on_key(&r, ratatui::crossterm::event::KeyCode::Char('l'));
+        let out = render(&app, 100, 30);
+        for want in ["● ", "Held", "Metro Supply bill B-1802, $202 over quote", "Dismissed", "\"We use both on purpose.\"", "0 fixes approved, 1 dismissed, 0 sources connected."] {
+            assert!(out.contains(want), "{want}:\n{out}");
+        }
+        assert!(out.contains("│  ●  ") && out.contains("│  │  Metro Supply bill B-1802, $202 over quote"), "a rail runs down the events:\n{out}");
+    }
+
+    #[test]
+    fn a_long_log_opens_at_the_newest_and_scrolls_up() {
+        let r = records();
+        let mut st = State::default();
+        let leaks = app_leaks(&r);
+        for l in &leaks {
+            crate::actions::dismiss(&mut st, l, "A reason long enough to take a line of its own.");
+        }
+        let mut app = App::new(&r, st);
+        app.on_key(&r, ratatui::crossterm::event::KeyCode::Char('l'));
+        let out = render(&app, 100, 30);
+        assert!(app.overlay_scroll_max.get() > 0, "{out}");
+        assert!(out.contains("dismissed, 0 sources connected.") && out.contains("↑↓ scroll"), "{out}");
+        app.overlay_scroll = 0;
+        let out = render(&app, 100, 30);
+        assert!(out.contains(&leaks[0].title), "{out}");
+        assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
+    }
+
+    #[test]
+    fn next_week_toast_and_top_bar_move_on() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let one = records();
+        let two = Records::load(&dir, 2).unwrap();
+        let mut app = App::new(&one, State::default());
+        app.next_week(&one, &two);
+        let out = render(&app, 100, 30);
+        assert!(out.contains("✓ Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."), "{out}");
+        assert!(out.contains(&format!("12 months to {}", two.business.as_of.format("%b %-d, %Y"))), "{out}");
+        assert!(out.contains("Nothing approved yet"), "{out}");
     }
 
     #[test]
@@ -680,7 +1010,9 @@ mod tests {
         for i in 0..app.leaks.len() {
             app.selected = i;
             let d = crate::draft::template(&r, app.leak().unwrap());
-            for mode in [Mode::Normal, Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Draft(d), Mode::Brief] {
+            let e = Box::new(crate::cards::Email::build(&r, &app.leaks, &app.st));
+            let modes = [Mode::Normal, Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Draft(d), Mode::Brief, Mode::Email(e), Mode::Log];
+            for mode in modes {
                 app.mode = mode;
                 let out = render(&app, 100, 30);
                 let want = match app.mode {
@@ -688,9 +1020,10 @@ mod tests {
                     Mode::ConfirmApprove => "y yes",
                     Mode::DismissReason(_) => "enter save",
                     Mode::Draft(_) => "a approve",
-                    Mode::Brief => "esc close",
+                    Mode::Brief | Mode::Email(_) | Mode::Log => "esc close",
                     Mode::Drafting => "Drafting...",
                 };
+                assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
                 if want != "IF YOU APPROVE" {
                     assert!(out.contains(want), "{} {want}:\n{out}", app.leak().unwrap().id);
                 }
@@ -737,6 +1070,14 @@ mod tests {
         }
         app.show_draft(long_draft("template"));
         println!("{}", render(&app, 100, 30));
+        app.mode = Mode::Normal;
+        app.selected = 0;
+        println!("{}", render(&app, 100, 30));
+        app.start_slide(true);
+        app.slide = crate::tui::app::ALERT_WAIT + 2;
+        println!("{}", render(&app, 100, 30));
+        app.mode = Mode::Email(Box::new(crate::cards::Email::build(&r, &app.leaks, &app.st)));
+        println!("{}", render(&app, 100, 30));
         app.leaks.clear();
         app.mode = Mode::Normal;
         println!("{}", render(&app, 100, 30));
@@ -767,8 +1108,8 @@ mod tests {
         assert!(out.contains("Drafted from a template"), "{out}");
         assert!(out.contains("isn't in the records"), "{out}");
         assert!(!out.contains("ANTHROPIC_API_KEY"), "{out}");
-        assert!(app.draft_scroll_max.get() > 0, "a long body scrolls");
-        app.draft_scroll = app.draft_scroll_max.get();
+        assert!(app.overlay_scroll_max.get() > 0, "a long body scrolls");
+        app.overlay_scroll = app.overlay_scroll_max.get();
         let out = render(&app, 100, 30);
         assert!(out.contains("Dan"), "{out}");
     }

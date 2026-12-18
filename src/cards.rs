@@ -273,6 +273,11 @@ impl Alert {
         format!("{} bill {} is {} over quote.", self.vendor, self.bill, dollars(self.over))
     }
 
+    /// How the log names it: "Metro Supply bill B-1802, $202 over quote".
+    pub fn summary(&self) -> String {
+        format!("{} bill {}, {} over quote", self.vendor, self.bill, dollars(self.over))
+    }
+
     pub fn body(&self) -> String {
         format!("It's set to pay {}.", self.when)
     }
@@ -728,9 +733,11 @@ mod tests {
     fn alert_stops_once_answered() {
         let r = records(1);
         let leaks = scan(&r, &Connected::default());
+        let a = alert(&r, &leaks, &State::default()).unwrap();
         for act in [AlertAction::Held, AlertAction::Paid] {
             let mut st = State::default();
-            actions::alert(&mut st, "B-1802", act);
+            actions::alert(&mut st, &a, act);
+            assert_eq!(st.log.last().unwrap().title, "Metro Supply bill B-1802, $202 over quote", "{act:?}");
             assert_eq!(alert(&r, &leaks, &st), None, "{act:?}");
             // Paying lets the bill go; the leak itself stays open.
             assert_eq!(st.status("supplier-creep"), None);
@@ -785,7 +792,8 @@ mod tests {
         let r = records(1);
         let leaks = scan(&r, &Connected::default());
         let mut st = State::default();
-        actions::alert(&mut st, "B-1802", AlertAction::Held);
+        let a = alert(&r, &leaks, &st).unwrap();
+        actions::alert(&mut st, &a, AlertAction::Held);
         assert_eq!(alert(&r, &leaks, &st), None);
         assert_eq!(alert_leak(&leaks, &st), Some("supplier-creep"));
         actions::dismiss(&mut st, leaks.iter().find(|l| l.id == "supplier-creep").unwrap(), "Fine.");

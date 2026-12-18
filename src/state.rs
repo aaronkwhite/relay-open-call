@@ -156,7 +156,15 @@ mod tests {
         assert!(!actions::next_week(&mut st), "already week two");
         assert_eq!(st.week, 2);
         assert_eq!(st.log.iter().filter(|e| e.kind == EventKind::NextWeek).count(), 1);
-        actions::alert(&mut st, "B-1802", AlertAction::Held);
+        let a = crate::cards::Alert {
+            bill: "B-1802".into(),
+            vendor: "Metro Supply".into(),
+            over: 202.0,
+            pay_on: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+            when: "Friday".into(),
+            leak_id: "supplier-creep".into(),
+        };
+        actions::alert(&mut st, &a, AlertAction::Held);
         assert_eq!(st.alerts["B-1802"], AlertAction::Held);
         assert_eq!(st.log.last().unwrap().kind, EventKind::Held);
         // Reset saves a fresh state.

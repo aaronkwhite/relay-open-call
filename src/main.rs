@@ -190,7 +190,7 @@ fn run() -> Result<()> {
                 return Ok(());
             };
             if hold || pay {
-                actions::alert(&mut st, &a.bill, if hold { AlertAction::Held } else { AlertAction::Paid });
+                actions::alert(&mut st, &a, if hold { AlertAction::Held } else { AlertAction::Paid });
                 st.save(&cli.data)?;
                 println!();
                 ui::ok(&if hold { a.held() } else { a.paid() });
@@ -247,7 +247,8 @@ fn run() -> Result<()> {
                 eprintln!("leaks ui needs a terminal. Try leaks scan.");
                 std::process::exit(1);
             }
-            tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
+            let app = tui::app::App::new(&records, st);
+            tui::run(records, app, &cli.data)?;
         }
         Cmd::NextWeek => {
             if st.week >= 2 {
