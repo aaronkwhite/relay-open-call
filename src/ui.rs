@@ -384,7 +384,7 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     for (i, (k, v)) in l.math.iter().enumerate() {
         let last = i == l.math.len() - 1;
         let val = if last { v.bold().green() } else { v.clone() };
-        println!("  {:<wlabel$}  {val}", k.dimmed());
+        println!("  {}  {val}", format!("{k:<wlabel$}").dimmed());
     }
 
     section("Confidence");
