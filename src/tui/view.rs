@@ -677,7 +677,7 @@ mod tests {
             to: "Metro Supply".into(),
             subject: "Pricing on quote Q-2026-031".into(),
             goes_to: vec![],
-            body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nDana\nRidgeline Plumbing", para.repeat(4), para.repeat(3)),
+            body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nDan\nRidgeline Plumbing", para.repeat(4), para.repeat(3)),
             source: source.into(),
             note: Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.".into()),
         }
@@ -699,7 +699,7 @@ mod tests {
         assert!(app.draft_scroll_max.get() > 0, "a long body scrolls");
         app.draft_scroll = app.draft_scroll_max.get();
         let out = render(&app, 100, 30);
-        assert!(out.contains("Dana"), "{out}");
+        assert!(out.contains("Dan"), "{out}");
     }
 
     #[test]
@@ -707,7 +707,7 @@ mod tests {
         let mut app = App::new(&records(), State::default());
         app.mode = Mode::Brief;
         let out = render(&app, 100, 30);
-        assert!(out.contains("Morning, Dana."), "{out}");
+        assert!(out.contains("Morning, Dan."), "{out}");
     }
 
     #[test]

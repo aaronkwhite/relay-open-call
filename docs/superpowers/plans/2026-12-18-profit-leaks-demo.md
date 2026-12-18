@@ -255,12 +255,12 @@ Table: time (`Dec 18 14:02`), what (`Approved` / `Dismissed` / `Connected`), lea
 **Files:** `src/main.rs`, `src/ui.rs`, `src/draft.rs`, `src/data.rs`, `data/ridgeline/business.csv`, `scripts/generate_data.py`, `README.md`.
 
 - **Welcome:** `leaks` with no subcommand prints the header, one line on what it does, and three commands: `leaks scan`, `leaks brief`, `leaks ui` (plus `leaks demo` for a walkthrough). Make the subcommand `Option<Cmd>`.
-- **Owner name:** add `owner` column (`Dana Ortiz`, fictional) to `business.csv` and to the generator's `business.csv` write. Confirm the generator still produces byte-identical other CSVs (run it to a temp dir and `diff -r`). Brief greeting `Morning, Dana.` above the box; drafts sign `Thanks,\nDana\nRidgeline Plumbing`; Claude prompt signs the same way. `Business.owner: String`.
+- **Owner name:** add `owner` column (`Dan Ortiz`, fictional) to `business.csv` and to the generator's `business.csv` write. Confirm the generator still produces byte-identical other CSVs (run it to a temp dir and `diff -r`). Brief greeting `Morning, Dan.` above the box; drafts sign `Thanks,\nDan\nRidgeline Plumbing`; Claude prompt signs the same way. `Business.owner: String`.
 - **Help text** in the product's voice: about line and every subcommand doc comment, short, plain, no dashes.
 - **NO_COLOR and pipes:** at start of `run`, if stdout is not a terminal or `NO_COLOR` is set, call `owo_colors::set_override(false)` (enable the `supports-colors` feature if needed) and force comfy-table to plain (`force_no_tty()`). TUI refuses to start when stdout is not a terminal, with a plain message.
 - **clippy** clean.
 
-- [ ] **Step 1: Failing tests:** `no_color_output_has_no_escapes` (run the built binary via `std::process::Command` with `NO_COLOR=1 LEAKS_FAST=1` for `scan`, `brief`, `show supplier-creep`, `log`; assert no `\x1b` in stdout), `business_has_owner` (`records().business.owner == "Dana Ortiz"`), `drafts_sign_with_owner`.
+- [ ] **Step 1: Failing tests:** `no_color_output_has_no_escapes` (run the built binary via `std::process::Command` with `NO_COLOR=1 LEAKS_FAST=1` for `scan`, `brief`, `show supplier-creep`, `log`; assert no `\x1b` in stdout), `business_has_owner` (`records().business.owner == "Dan Ortiz"`), `drafts_sign_with_owner`.
 - [ ] **Steps 2 to 4:** run → fail, implement, `cargo test && cargo clippy --release -- -D warnings`, re-record `assets/demo.gif`, read every command's output on screen for typos, alignment and wrapping.
 - [ ] **Step 5: Commit**, merge, final `runs/latest.txt`, commit.
 

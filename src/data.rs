@@ -23,7 +23,7 @@ impl Business {
         self.owner.split_whitespace().next().unwrap_or("")
     }
 
-    /// The brief's first line: "Morning, Dana." or, with no owner on record, "Morning."
+    /// The brief's first line: "Morning, Dan." or, with no owner on record, "Morning."
     pub fn greeting(&self) -> String {
         match self.first_name() {
             "" => "Morning.".into(),
@@ -177,8 +177,8 @@ mod tests {
 
     #[test]
     fn business_has_owner() {
-        assert_eq!(records().business.owner, "Dana Ortiz");
-        assert_eq!(records().business.greeting(), "Morning, Dana.");
+        assert_eq!(records().business.owner, "Dan Ortiz");
+        assert_eq!(records().business.greeting(), "Morning, Dan.");
     }
 
     #[test]
