@@ -96,6 +96,33 @@ pub fn money_round(v: f64) -> String {
     money((v / 10.0).round() * 10.0).trim_end_matches(".00").to_string()
 }
 
+/// Money owed to the business, kept apart from money lost each year.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Totals {
+    pub collect: f64,
+    pub per_year: f64,
+}
+
+pub fn totals<'a>(leaks: impl IntoIterator<Item = &'a Leak>) -> Totals {
+    leaks.into_iter().fold(Totals { collect: 0.0, per_year: 0.0 }, |t, l| Totals {
+        collect: t.collect + l.outstanding.unwrap_or(0.0),
+        per_year: t.per_year + l.annual,
+    })
+}
+
+impl Totals {
+    pub fn line(&self) -> String {
+        let mut parts = Vec::new();
+        if self.collect > 0.0 {
+            parts.push(format!("{} to collect", money_round(self.collect)));
+        }
+        if self.per_year > 0.0 {
+            parts.push(format!("{} a year to stop", money_round(self.per_year)));
+        }
+        if parts.is_empty() { "Nothing open".into() } else { parts.join(" · ") }
+    }
+}
+
 pub fn pct(v: f64) -> String {
     format!("{:.1}%", v * 100.0)
 }
@@ -110,5 +137,43 @@ mod tests {
         assert_eq!(money(89.0), "$89.00");
         assert_eq!(money(-610.5), "-$610.50");
         assert_eq!(money_round(6143.0), "$6,140");
+    }
+
+    fn leak(annual: f64, outstanding: Option<f64>) -> Leak {
+        Leak {
+            id: "x".into(),
+            kind: Kind::Overdue,
+            title: String::new(),
+            headline: String::new(),
+            annual,
+            outstanding,
+            confidence: Confidence::Confirmed,
+            confidence_reason: String::new(),
+            logic: vec![],
+            evidence: vec![],
+            math: vec![],
+            next_steps: vec![],
+            fix: Fix::PaymentReminders,
+            connect_to_confirm: None,
+            draft_facts: vec![],
+        }
+    }
+
+    #[test]
+    fn totals_keep_owed_and_yearly_apart() {
+        let (owed, yearly) = (leak(0.0, Some(14_100.0)), leak(6_470.0, None));
+        let t = totals([&owed, &yearly]);
+        assert_eq!(t.collect, 14_100.0);
+        assert_eq!(t.per_year, 6_470.0);
+        assert_eq!(t.line(), "$14,100 to collect · $6,470 a year to stop");
+    }
+
+    #[test]
+    fn totals_line_drops_empty_side() {
+        let yearly = leak(430.0, None);
+        assert_eq!(totals([&yearly]).line(), "$430 a year to stop");
+        let owed = leak(0.0, Some(900.0));
+        assert_eq!(totals([&owed]).line(), "$900 to collect");
+        assert_eq!(totals(std::iter::empty::<&Leak>()).line(), "Nothing open");
     }
 }
