@@ -1,3 +1,5 @@
+![leaks demo](assets/demo.gif)
+
 # leaks
 
 A weekly profit check for small businesses, as a CLI prototype.
@@ -19,6 +21,13 @@ Or install it once and use `leaks` directly:
 ```sh
 cargo install --path .
 leaks scan
+```
+
+To watch the whole loop with a caption before each step:
+
+```sh
+leaks demo             # about a minute, starts and ends on a clean slate
+leaks demo --pace 0    # same steps, no pauses
 ```
 
 ## Demo script
@@ -84,5 +93,6 @@ src/draft.rs    template or Claude drafts
 src/actions.rs  approve, dismiss, connect, reset (shared by every surface)
 src/state.rs    approvals, dismissals and an event log, kept in data/<biz>/.leaks/
 src/ui.rs       terminal output
+src/demo.rs     leaks demo, the captioned walkthrough
 src/main.rs     commands
 ```
