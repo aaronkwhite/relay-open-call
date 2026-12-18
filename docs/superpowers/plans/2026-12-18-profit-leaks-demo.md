@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Take the `leaks` CLI from working prototype to recordable demo: honest totals, verified drafts, an interactive view, a scripted demo, an activity log and polish.
+**Goal:** Take the `leeks` CLI from working prototype to recordable demo: honest totals, verified drafts, an interactive view, a scripted demo, an activity log and polish.
 
-**Architecture:** Owner actions (approve, dismiss, connect) move out of `main.rs` into one module that every surface calls: the plain commands, `leaks ui` and `leaks demo`. State grows an append-only event log. Totals are one pure function in `model.rs` so no surface can add owed money to yearly money. The TUI keeps all state changes in an `App` struct that is tested without a terminal; drawing is separate.
+**Architecture:** Owner actions (approve, dismiss, connect) move out of `main.rs` into one module that every surface calls: the plain commands, `leeks ui` and `leeks demo`. State grows an append-only event log. Totals are one pure function in `model.rs` so no surface can add owed money to yearly money. The TUI keeps all state changes in an `App` struct that is tested without a terminal; drawing is separate.
 
 **Tech Stack:** Rust 2024, clap, comfy-table, owo-colors, ratatui + crossterm (new, P1), VHS for the GIF.
 
@@ -20,7 +20,7 @@
 - Nothing is sent. Copy says "approved", never "sent".
 - One branch per P item (`p0-totals`, `p0-recovered`, `p0-verify-drafts`, `p1-ui`, `p1-demo`, `p1-log`, `p2-polish`), small commits, merge to `main` when tests pass, then push `main` to origin after a secret scan (`git log -p origin/main..main | grep -Ei 'sk-ant-api[0-9]|api[_-]?key *[:=] *["\x27][^"\x27]{8,}|PRIVATE[ ]KEY|gh[p]_|AKI[A]'` must print nothing).
 - No paid API calls while building or testing. Never set `ANTHROPIC_API_KEY`. Claude drafts in tests are canned strings written in the test file.
-- After each merge, write `scan`, `brief` and the relevant command's output to `runs/latest.txt` (run with `NO_COLOR=1 LEAKS_FAST=1`, after `leaks reset`) and commit it.
+- After each merge, write `scan`, `brief` and the relevant command's output to `runs/latest.txt` (run with `NO_COLOR=1 LEAKS_FAST=1`, after `leeks reset`) and commit it.
 - Commits end with the attribution lines from the session.
 
 ## Review Focus
@@ -28,7 +28,7 @@
 1. **A state file written by the current version** (no new fields) must still load after every task. Test: `old_state_file_loads` in Task 2.
 2. **Piped or `NO_COLOR` output** must contain no `\x1b` escape bytes, including comfy-table cell colors. Test: `no_color_output_has_no_escapes` in Task 7.
 3. **A Claude draft that formats a true number differently** (`$4,089.08` vs `$4,089`, `11%` vs `11.0%`, `April 14` vs `2026-04-14`) must pass; a wrong number must fail. Tests in Task 3.
-4. **A terminal smaller than 100 by 30** must not panic `leaks ui`; it shows a "make the window bigger" line instead. Test: `tiny_terminal_does_not_panic` in Task 4.
+4. **A terminal smaller than 100 by 30** must not panic `leeks ui`; it shows a "make the window bigger" line instead. Test: `tiny_terminal_does_not_panic` in Task 4.
 5. **Acting twice on the same leak** (approve then dismiss, or approve twice) must not double count recovered totals; the latest action wins for totals, the log keeps both. Test: `latest_action_wins_for_totals` in Task 2.
 
 ---
@@ -77,7 +77,7 @@ fn brief_top_three_totals_match_hand_math() {
 
 - [ ] **Step 2: Run** `cargo test totals` → FAIL (`totals` not defined).
 - [ ] **Step 3: Implement** `Totals`, `totals`, `Totals::line` (uses `money_round`). Use `line()` in the `brief` title (`"3 leaks this week: {line}"`) and the `scan_table` footer (`"Σ {line}"` over open, non-dismissed leaks). Rename "Fixes sent" and "fix sent". Collapse the clippy `if`.
-- [ ] **Step 4: Run** `cargo test && cargo clippy --release -- -D warnings` → all pass, no warnings. Run `NO_COLOR=1 LEAKS_FAST=1 ./target/release/leaks brief` and read it: no line adds the two kinds of money; the box border still lines up.
+- [ ] **Step 4: Run** `cargo test && cargo clippy --release -- -D warnings` → all pass, no warnings. Run `NO_COLOR=1 LEAKS_FAST=1 ./target/release/leeks brief` and read it: no line adds the two kinds of money; the box border still lines up.
 - [ ] **Step 5: Commit**, merge to `main`, write `runs/latest.txt`, commit.
 
 ---
@@ -172,12 +172,12 @@ In `src/draft.rs`: `finish` with `Ok(bad text)` returns the template body and a 
 
 - [ ] **Step 2: Run** `cargo test verify draft` → FAIL.
 - [ ] **Step 3: Implement** `check` and `finish`. The template drafts themselves must pass `check` against their own facts (add a test that runs `check` on every template body from the sample data, so the fallback is never worse than what it replaces).
-- [ ] **Step 4: Run** `cargo test && cargo clippy --release -- -D warnings`. Run `leaks draft 2` with no key and read it.
+- [ ] **Step 4: Run** `cargo test && cargo clippy --release -- -D warnings`. Run `leeks draft 2` with no key and read it.
 - [ ] **Step 5: Commit**, merge, `runs/latest.txt`, commit.
 
 ---
 
-### Task 4: P1 Interactive view `leaks ui` (branch `p1-ui`)
+### Task 4: P1 Interactive view `leeks ui` (branch `p1-ui`)
 
 The centerpiece of the Loom. Design work: stays on the session model, not a cheaper one.
 
@@ -210,18 +210,18 @@ In `src/tui/view.rs` with `ratatui::backend::TestBackend`:
 
 - [ ] **Step 2: Run** `cargo test tui` → FAIL.
 - [ ] **Step 3: Implement** `App`, then `view::draw(f: &mut Frame, app: &App)`, then the loop in `tui::run(data: &Path) -> Result<()>` (restore the terminal on error and on panic).
-- [ ] **Step 4: Verify.** `cargo test && cargo clippy --release -- -D warnings`. Then look at it: record a VHS tape at 100x30 with `Screenshot` after each step (list, detail, draft, approve confirm, connect, dismiss, brief) to `runs/ui/*.png`, open each PNG at full size, fix alignment or wrapping, repeat. Run the whole demo inside `leaks ui` once without leaving it.
+- [ ] **Step 4: Verify.** `cargo test && cargo clippy --release -- -D warnings`. Then look at it: record a VHS tape at 100x30 with `Screenshot` after each step (list, detail, draft, approve confirm, connect, dismiss, brief) to `runs/ui/*.png`, open each PNG at full size, fix alignment or wrapping, repeat. Run the whole demo inside `leeks ui` once without leaving it.
 - [ ] **Step 5: Commit**, merge, `runs/latest.txt` (scan, brief, plus the TestBackend render of the main screen as text), commit.
 
 ---
 
-### Task 5: P1 Scripted demo `leaks demo` + GIF (branch `p1-demo`)
+### Task 5: P1 Scripted demo `leeks demo` + GIF (branch `p1-demo`)
 
 **Files:**
 - Create: `src/demo.rs`
 - Modify: `src/main.rs` (`Demo { #[arg(long, default_value_t = 1.0)] pace: f64 }`), `src/ui.rs` (`pause` scales by a global pace; `pace 0` means no sleeps)
 - Create: `demo.tape`, `assets/demo.gif`
-- Modify: `README.md` (GIF at the top, `leaks demo` in Run it)
+- Modify: `README.md` (GIF at the top, `leeks demo` in Run it)
 
 **Interfaces:**
 - Consumes: `actions::*`, all `ui::` renderers.
@@ -236,7 +236,7 @@ In `src/tui/view.rs` with `ratatui::backend::TestBackend`:
 
 ---
 
-### Task 6: P1 Activity log `leaks log` (branch `p1-log`)
+### Task 6: P1 Activity log `leeks log` (branch `p1-log`)
 
 **Files:** Modify `src/ui.rs` (`log`), `src/main.rs` (`Log` subcommand).
 
@@ -245,7 +245,7 @@ In `src/tui/view.rs` with `ratatui::backend::TestBackend`:
 Table: time (`Dec 18 14:02`), what (`Approved` / `Dismissed` / `Connected`), leak title or source, amount (`$4,089 + $6,470/yr` style using `collect`/`per_year`), reason. Last line from `log_summary`, factual, no suggestion to auto-approve: `"2 fixes approved, 1 dismissed, 1 source connected."` (pluralized correctly). Empty log: `"Nothing on record yet."`
 
 - [ ] **Step 1: Failing tests:** `log_summary_counts_and_pluralizes` (1 approve, 1 connect → `"1 fix approved, 0 dismissed, 1 source connected."`), `empty_log_says_so`.
-- [ ] **Steps 2 to 4:** run → fail, implement, `cargo test && cargo clippy`, read `leaks log` after the demo script (before reset).
+- [ ] **Steps 2 to 4:** run → fail, implement, `cargo test && cargo clippy`, read `leeks log` after the demo script (before reset).
 - [ ] **Step 5: Commit**, merge, `runs/latest.txt`, commit.
 
 ---
@@ -254,7 +254,7 @@ Table: time (`Dec 18 14:02`), what (`Approved` / `Dismissed` / `Connected`), lea
 
 **Files:** `src/main.rs`, `src/ui.rs`, `src/draft.rs`, `src/data.rs`, `data/ridgeline/business.csv`, `scripts/generate_data.py`, `README.md`.
 
-- **Welcome:** `leaks` with no subcommand prints the header, one line on what it does, and three commands: `leaks scan`, `leaks brief`, `leaks ui` (plus `leaks demo` for a walkthrough). Make the subcommand `Option<Cmd>`.
+- **Welcome:** `leeks` with no subcommand prints the header, one line on what it does, and three commands: `leeks scan`, `leeks brief`, `leeks ui` (plus `leeks demo` for a walkthrough). Make the subcommand `Option<Cmd>`.
 - **Owner name:** add `owner` column (`Dan Ortiz`, fictional) to `business.csv` and to the generator's `business.csv` write. Confirm the generator still produces byte-identical other CSVs (run it to a temp dir and `diff -r`). Brief greeting `Morning, Dan.` above the box; drafts sign `Thanks,\nDan\nRidgeline Plumbing`; Claude prompt signs the same way. `Business.owner: String`.
 - **Help text** in the product's voice: about line and every subcommand doc comment, short, plain, no dashes.
 - **NO_COLOR and pipes:** at start of `run`, if stdout is not a terminal or `NO_COLOR` is set, call `owo_colors::set_override(false)` (enable the `supports-colors` feature if needed) and force comfy-table to plain (`force_no_tty()`). TUI refuses to start when stdout is not a terminal, with a plain message.

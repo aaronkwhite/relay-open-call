@@ -1,4 +1,4 @@
-//! `leaks demo --cli`, and `leaks demo` when it isn't on a terminal: the 10 beats of
+//! `leeks demo --cli`, and `leeks demo` when it isn't on a terminal: the 10 beats of
 //! docs/DEMO.md, played on their own with a caption before each, paced for a voiceover. Each beat starts on a cleared screen and fits
 //! in 30 rows, so a recording cuts cleanly between them. It works on the real data
 //! folder, and the state is reset before, after, and on error.
@@ -23,13 +23,13 @@ pub fn run(records: &Records, data: &Path, pace: f64) -> Result<()> {
 /// `run`, with the drafter passed in so tests never reach the network.
 fn run_with(records: &Records, data: &Path, pace: f64, draft: ui::Drafter) -> Result<()> {
     ui::set_pace(pace);
-    // A clean slate, the same as `leaks reset`.
+    // A clean slate, the same as `leeks reset`.
     State::default().save(data)?;
     let walked = walk(records, data, draft);
     let cleared = State::default().save(data);
     walked.and(cleared)?;
     println!();
-    ui::note("Demo data is fictional. Run `leaks ui` to explore it yourself.");
+    ui::note("Demo data is fictional. Run `leeks ui` to explore it yourself.");
     println!();
     hold(5000);
     Ok(())

@@ -1,7 +1,7 @@
 //! The weekly email and the alert, drawn as cards. Each is built from the records
 //! first, so the wording and the figures can be tested on their own, then drawn with
-//! ratatui into a buffer: `leaks email` and `leaks alert` print that buffer a row at a
-//! time, the way charts are printed, and `leaks ui` can draw the same widget in place.
+//! ratatui into a buffer: `leeks email` and `leeks alert` print that buffer a row at a
+//! time, the way charts are printed, and `leeks ui` can draw the same widget in place.
 
 use crate::data::Records;
 use crate::detect::late_invoices;

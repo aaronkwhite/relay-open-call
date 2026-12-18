@@ -8,14 +8,14 @@ The core job: when I'm out running jobs all week, I want to know where money is 
 
 | # | When I... | I want to... | So I can... | Surface | Command |
 |---|---|---|---|---|---|
-| 1 | open my email Monday morning | see what's leaking in under a minute | decide what's worth my time this week | Weekly email | `leaks email` |
-| 2 | am about to lose money I can still stop | hear about it before it's gone | act in time | Alert | `leaks alert` |
-| 3 | see a number that surprises me | see exactly why, with the records behind it | trust it before I act | Leak detail | `leaks show` |
-| 4 | believe the finding | have the fix written for me, in my words | fix it in one tap | Drafted fix | `leaks draft`, `leaks approve` |
-| 5 | think a finding is wrong | say so in one tap and give a reason | stop hearing about it | Dismiss | `leaks dismiss` |
-| 6 | see a finding it isn't sure about | know what would make it sure | decide if it's worth connecting more | Connect | `leaks connect processor` |
-| 7 | have approved a few fixes | see what they brought back | know it's worth keeping | Recovered so far | `leaks next-week`, `leaks email` |
-| 8 | am deciding how much to trust it | see everything it has done | give it more room, or less | Activity log | `leaks log` |
+| 1 | open my email Monday morning | see what's leaking in under a minute | decide what's worth my time this week | Weekly email | `leeks email` |
+| 2 | am about to lose money I can still stop | hear about it before it's gone | act in time | Alert | `leeks alert` |
+| 3 | see a number that surprises me | see exactly why, with the records behind it | trust it before I act | Leak detail | `leeks show` |
+| 4 | believe the finding | have the fix written for me, in my words | fix it in one tap | Drafted fix | `leeks draft`, `leeks approve` |
+| 5 | think a finding is wrong | say so in one tap and give a reason | stop hearing about it | Dismiss | `leeks dismiss` |
+| 6 | see a finding it isn't sure about | know what would make it sure | decide if it's worth connecting more | Connect | `leeks connect processor` |
+| 7 | have approved a few fixes | see what they brought back | know it's worth keeping | Recovered so far | `leeks next-week`, `leeks email` |
+| 8 | am deciding how much to trust it | see everything it has done | give it more room, or less | Activity log | `leeks log` |
 
 ## Weekly email
 
@@ -75,7 +75,7 @@ It's set to pay Friday.
 [ Hold and ask for credit ]   [ Pay it ]   [ Why? ]
 ```
 
-In `leaks ui`, the alert slides in over the screen from the top right. `leaks alert` on its own draws it as a lock-screen-style card.
+In `leeks ui`, the alert slides in over the screen from the top right. `leeks alert` on its own draws it as a lock-screen-style card.
 
 ## Leak detail: three layers
 
@@ -83,7 +83,7 @@ In `leaks ui`, the alert slides in over the screen from the top right. `leaks al
 |---|---|---|
 | 1. What | What's wrong and what's it worth? | One sentence, the amount, the confidence |
 | 2. Why | How do you know? | How it was found in 3 or 4 steps, the math, why we're sure or not, and a chart |
-| 3. Proof | Show me the records. | Every line behind the number (`leaks show 2 --all`) |
+| 3. Proof | Show me the records. | Every line behind the number (`leeks show 2 --all`) |
 
 A confirmed leak ends with "Why we're sure." A worth-a-look leak ends with what we can't see and what would confirm it.
 
@@ -111,20 +111,20 @@ Approving counts toward In progress only. Money moves to Recovered or Stopped on
 
 ## The demo, beat by beat
 
-About 3 minutes. `leaks demo` plays the story by itself in the full-screen view, with a caption bar under `--captions`. `leaks demo --cli` plays these beats as a plain walkthrough with a caption before each.
+About 3 minutes. `leeks demo` plays the story by itself in the full-screen view, with a caption bar under `--captions`. `leeks demo --cli` plays these beats as a plain walkthrough with a caption before each.
 
 | Beat | Time | Story | On screen | Command |
 |---|---|---|---|---|
-| 1. Meet Ridgeline | 0:00 | Context | Six-person plumbing shop, $990K a year | `leaks` |
-| 2. Monday email | 0:15 | 1 | The email card | `leaks email` |
-| 3. Why Metro? | 0:35 | 3 | Leak detail with the price chart | `leaks show 2` |
-| 4. Show me | 1:05 | 3 | All 736 lines, and Summit skipped because it re-quoted | `leaks show 2 --all` |
-| 5. Fix it | 1:15 | 4 | Claude's draft streams in, the numbers get checked, approve | `leaks draft 2`, `leaks approve 2` |
-| 6. Not sure | 1:40 | 6 | Card rate flips from Worth a look to Confirmed | `leaks connect processor` |
-| 7. That's wrong | 1:55 | 5 | Dismiss the duplicate tools: "we use both on purpose" | `leaks dismiss 6 --reason` |
-| 8. Midweek alert | 2:05 | 2 | The Metro bill alert, then hold | `leaks alert` |
-| 9. Next Monday | 2:20 | 7 | Greenleaf paid $6,200, Metro credited $4,089. Recovered so far counts up to $10,289 | `leaks next-week`, `leaks email` |
-| 10. The record | 2:45 | 8 | Timeline of every action with its reason | `leaks log` |
+| 1. Meet Ridgeline | 0:00 | Context | Six-person plumbing shop, $990K a year | `leeks` |
+| 2. Monday email | 0:15 | 1 | The email card | `leeks email` |
+| 3. Why Metro? | 0:35 | 3 | Leak detail with the price chart | `leeks show 2` |
+| 4. Show me | 1:05 | 3 | All 736 lines, and Summit skipped because it re-quoted | `leeks show 2 --all` |
+| 5. Fix it | 1:15 | 4 | Claude's draft streams in, the numbers get checked, approve | `leeks draft 2`, `leeks approve 2` |
+| 6. Not sure | 1:40 | 6 | Card rate flips from Worth a look to Confirmed | `leeks connect processor` |
+| 7. That's wrong | 1:55 | 5 | Dismiss the duplicate tools: "we use both on purpose" | `leeks dismiss 6 --reason` |
+| 8. Midweek alert | 2:05 | 2 | The Metro bill alert, then hold | `leeks alert` |
+| 9. Next Monday | 2:20 | 7 | Greenleaf paid $6,200, Metro credited $4,089. Recovered so far counts up to $10,289 | `leeks next-week`, `leeks email` |
+| 10. The record | 2:45 | 8 | Timeline of every action with its reason | `leeks log` |
 
 ## Visual system
 
@@ -156,5 +156,5 @@ Crates: `ratatui` and `crossterm` for the ui, the alert and the email card. `tui
   - a December Metro Supply bill (B-1802), still above the quote, with a payment scheduled for Friday of that week, for the alert
   - Greenleaf Apartments paying its $6,200 invoice
   - a $4,089 credit from Metro Supply on a later bill or as a deposit
-- `leaks next-week` applies the overlay and moves `as_of` forward 7 days. `leaks reset` puts it back.
+- `leeks next-week` applies the overlay and moves `as_of` forward 7 days. `leeks reset` puts it back.
 - Keep the original 9 tests passing against week one. Add tests for week two.

@@ -20,7 +20,7 @@ fn data_copy(name: &str) -> PathBuf {
 }
 
 fn leaks(data: &Path, args: &[&str], no_color: bool) -> String {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_leaks"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_leeks"));
     cmd.args(args)
         .env("LEAKS_DATA", data)
         .env("LEAKS_FAST", "1")
@@ -29,8 +29,8 @@ fn leaks(data: &Path, args: &[&str], no_color: bool) -> String {
     if no_color {
         cmd.env("NO_COLOR", "1");
     }
-    let out = cmd.output().expect("leaks runs");
-    assert!(out.status.success(), "leaks {args:?} failed: {}", String::from_utf8_lossy(&out.stderr));
+    let out = cmd.output().expect("leeks runs");
+    assert!(out.status.success(), "leeks {args:?} failed: {}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8(out.stdout).expect("utf-8 output")
 }
 
@@ -53,11 +53,11 @@ fn no_color_output_has_no_escapes() {
     // Buttons read as brackets without reverse video.
     assert!(cards[0].contains("[ Send reminders ]") && cards[1].contains("[ Hold and ask for credit ]"), "{cards:?}");
     for (args, out) in outputs {
-        assert!(!out.is_empty(), "leaks {args:?} printed nothing");
-        assert!(!out.contains('\x1b'), "leaks {args:?} with NO_COLOR:\n{out}");
+        assert!(!out.is_empty(), "leeks {args:?} printed nothing");
+        assert!(!out.contains('\x1b'), "leeks {args:?} with NO_COLOR:\n{out}");
     }
     assert!(piped.contains("Metro Supply"), "{piped}");
-    assert!(!piped.contains('\x1b'), "leaks scan piped:\n{piped}");
+    assert!(!piped.contains('\x1b'), "leeks scan piped:\n{piped}");
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn welcome_and_brief_read_right() {
     let brief = leaks(&data, &["brief"], true);
     let draft = leaks(&data, &["draft", "supplier-creep"], true);
     std::fs::remove_dir_all(&data).unwrap();
-    for cmd in ["leaks demo", "leaks ui", "leaks scan", "leaks brief"] {
+    for cmd in ["leeks demo", "leeks ui", "leeks scan", "leeks brief"] {
         assert!(welcome.contains(cmd), "{welcome}");
     }
     let greeting = brief.find("Morning, Dan.").expect("greeting");
@@ -79,7 +79,7 @@ fn welcome_and_brief_read_right() {
 #[test]
 fn help_says_when_claude_is_used() {
     for cmd in ["draft", "demo", "ui"] {
-        let out = Command::new(env!("CARGO_BIN_EXE_leaks")).args([cmd, "--help"]).env_remove("ANTHROPIC_API_KEY").output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_leeks")).args([cmd, "--help"]).env_remove("ANTHROPIC_API_KEY").output().unwrap();
         let help = String::from_utf8(out.stdout).unwrap();
         assert!(help.contains("ANTHROPIC_API_KEY"), "{cmd}: {help}");
         assert!(help.contains("paid API call"), "{cmd}: {help}");

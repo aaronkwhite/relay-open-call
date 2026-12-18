@@ -319,7 +319,7 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
         Line::from(vec![badge(l.confidence), Span::raw("  "), Span::raw(impact(l)).bold()]),
     ];
     if let Some(a) = app.st.actions.get(&l.id) {
-        // The same words as `leaks show`, dated by the week it happened in.
+        // The same words as `leeks show`, dated by the week it happened in.
         let said = crate::ui::action_line(l, a, app.st.week_date(app.business.as_of, a.week));
         out.push(match a.status {
             Status::Approved => Line::styled(format!("✓ {said}"), Style::new().fg(Color::Green)),
@@ -518,7 +518,7 @@ fn alert(f: &mut Frame, app: &App) {
     }
 }
 
-/// The Monday email, the same card `leaks email` prints, centered over the view. The
+/// The Monday email, the same card `leeks email` prints, centered over the view. The
 /// key line stays below it; a card taller than the room scrolls.
 fn email(f: &mut Frame, app: &App, e: &cards::Email) {
     let area = screen(f, app);
@@ -564,7 +564,7 @@ fn email(f: &mut Frame, app: &App, e: &cards::Email) {
 /// Width of the log box.
 const LOG_W: u16 = 84;
 
-/// The timeline `leaks log` prints, in a box. The newest events are at the bottom, so it
+/// The timeline `leeks log` prints, in a box. The newest events are at the bottom, so it
 /// opens scrolled there once it's longer than the room.
 fn log(f: &mut Frame, app: &App) {
     use crate::ui::{log_lines_at, Tone};
@@ -768,7 +768,7 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     }
 }
 
-/// The same check list `leaks draft` prints: each figure with a green check, or an
+/// The same check list `leeks draft` prints: each figure with a green check, or an
 /// amber cross when the records don't back it, wrapped under the label.
 /// In the story, figures past `lit` wait dim until their check comes.
 fn checked_lines(out: &mut Vec<Line<'static>>, groups: &[Vec<crate::verify::Checked>], width: usize, lit: usize) {

@@ -1,6 +1,6 @@
-![leaks demo](assets/demo.gif)
+![leeks demo](assets/demo.gif)
 
-# leaks
+# leeks
 
 A tiny weekly profit check for small businesses. It reads the records a business already has and finds where money is quietly leaking out, shows the proof, and drafts the fix. The owner decides what gets sent.
 
@@ -37,15 +37,32 @@ If `ANTHROPIC_API_KEY` is set, the drafts make paid Claude calls. Without it, th
 7. **Next Monday.** Greenleaf pays, Metro credits $4,089, and recovered counts up to $10,289.
 8. **The record.** Every action on a timeline, with Dan's reasons.
 
-### Poke around
+### Install it
+
+It installs locally, for your user only:
 
 ```sh
 cargo install --path .
-leaks        # what it does and the commands to try
-leaks ui
 ```
 
-It reads the sample records from this repo, so keep the folder where it is, or point it at other records with `--data <folder>`.
+That puts `leeks` in `~/.cargo/bin`, which rustup already adds to your PATH. It's `leeks` with two e's, because macOS already has a `leaks` command (Apple's memory checker).
+
+It reads the sample records from this folder, so keep the folder where it is, or point it at other records with `--data <folder>`.
+
+### Remove it
+
+```sh
+cargo uninstall leeks
+```
+
+Anything you did in the demo or the app is saved in `data/ridgeline/.leaks/`, inside this folder. `leeks reset` clears it, and deleting the folder removes the rest.
+
+### Poke around
+
+```sh
+leeks        # what it does and the commands to try
+leeks ui
+```
 
 | Key | Does |
 |---|---|
@@ -65,21 +82,21 @@ It reads the sample records from this repo, so keep the folder where it is, or p
 Or one command at a time:
 
 ```sh
-leaks email                    # the Monday email
-leaks scan                     # everything found, ranked
-leaks brief                    # this week's top three
-leaks show supplier-creep      # one leak: how it was found, the records, the math
-leaks show supplier-creep --all  # every record behind the number
-leaks draft supplier-creep     # the drafted fix, checked against the records
-leaks approve supplier-creep   # the owner says yes (sending is simulated)
-leaks connect processor        # adds processor statements, card rate becomes confirmed
-leaks dismiss duplicate-scheduling --reason "We use both on purpose."
-leaks alert                    # a bill about to pay too much, if there is one
-leaks alert --hold             # hold it (also --pay, --why)
-leaks next-week                # a week later: payments and credits arrive
-leaks log                      # everything that happened, on a timeline
-leaks reset                    # back to week one, a clean slate
-leaks scan --json              # the same findings, machine readable
+leeks email                    # the Monday email
+leeks scan                     # everything found, ranked
+leeks brief                    # this week's top three
+leeks show supplier-creep      # one leak: how it was found, the records, the math
+leeks show supplier-creep --all  # every record behind the number
+leeks draft supplier-creep     # the drafted fix, checked against the records
+leeks approve supplier-creep   # the owner says yes (sending is simulated)
+leeks connect processor        # adds processor statements, card rate becomes confirmed
+leeks dismiss duplicate-scheduling --reason "We use both on purpose."
+leeks alert                    # a bill about to pay too much, if there is one
+leeks alert --hold             # hold it (also --pay, --why)
+leeks next-week                # a week later: payments and credits arrive
+leeks log                      # everything that happened, on a timeline
+leeks reset                    # back to week one, a clean slate
+leeks scan --json              # the same findings, machine readable
 ```
 
 `show`, `draft`, `approve` and `dismiss` take an id like `supplier-creep` or a rank number from the last scan. Ids don't shift when the ranking changes, so scripts should use them.
@@ -109,7 +126,7 @@ Approving a fix doesn't count as money back. Three numbers stay apart:
 - **In progress:** fixes approved and waiting on someone else.
 - **Stopped:** recurring costs cut, once the charge stops showing up.
 
-So in week one, approving the reminders and the Metro note puts $18,189 in progress and nothing in recovered. After `leaks next-week`, Greenleaf has paid $6,200 and Metro has credited $4,089, so recovered is $10,289 and $7,900 is still in progress.
+So in week one, approving the reminders and the Metro note puts $18,189 in progress and nothing in recovered. After `leeks next-week`, Greenleaf has paid $6,200 and Metro has credited $4,089, so recovered is $10,289 and $7,900 is still in progress.
 
 ## Rules it follows
 
@@ -119,7 +136,7 @@ So in week one, approving the reminders and the Metro note puts $18,189 in progr
 - **Dismissing is as easy as approving,** and the reason is kept.
 - **Ask for more data only when there's a dollar reason.** The card rate finding names the one connection that would confirm it, and what it's worth.
 - **Interrupt only when it's worth it.** The alert fires only for a confirmed leak, a payment due within a week, and money that waiting would lose.
-- **Everything is on record.** `leaks log` shows every approval, dismissal, connection and alert answer.
+- **Everything is on record.** `leeks log` shows every approval, dismissal, connection and alert answer.
 
 ## Where Claude comes in
 
@@ -131,7 +148,7 @@ With no key set, the template appears word by word and nothing goes over the net
 
 ```sh
 export ANTHROPIC_API_KEY=...
-leaks draft supplier-creep
+leeks draft supplier-creep
 ```
 
 The key is read from the environment only. It's never written to disk or printed, and `.env` files are git-ignored. `LEAKS_MODEL` picks the model.
@@ -194,8 +211,8 @@ src/state.rs    what the owner did and the log, kept in data/<biz>/.leaks/
 src/cards.rs    the email and the alert
 src/chart.rs    the price chart and the rate bars
 src/ui.rs       terminal output
-src/tui/        leaks ui, and story.rs: leaks demo, the app playing Dan's week
-src/demo.rs     leaks demo --cli, the plain walkthrough
+src/tui/        leeks ui, and story.rs: leeks demo, the app playing Dan's week
+src/demo.rs     leeks demo --cli, the plain walkthrough
 src/main.rs     commands and help text
 tests/          runs the built binary
 ```

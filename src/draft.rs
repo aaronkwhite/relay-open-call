@@ -210,7 +210,7 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
     Draft { to, subject, body, goes_to, source: "template".into(), note: None }
 }
 
-/// Who wrote the draft, in the owner's words. The CLI and `leaks ui` both show this.
+/// Who wrote the draft, in the owner's words. The CLI and `leeks ui` both show this.
 pub fn byline(d: &Draft) -> String {
     if let Some(model) = d.source.strip_prefix("Claude ") {
         format!("Drafted by Claude {model}")

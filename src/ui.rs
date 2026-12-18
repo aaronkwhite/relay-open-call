@@ -131,21 +131,21 @@ pub fn header(r: &Records) {
     println!();
 }
 
-/// `leaks` with no command: what it does and what to try.
+/// `leeks` with no command: what it does and what to try.
 pub fn welcome() {
     println!("  Finds where the business is losing money, shows the proof, and drafts the fix.");
     println!();
     let try_these = [
-        ("leaks demo", "Watch Dan's week, start to finish"),
-        ("leaks ui", "Work through the leaks yourself"),
-        ("leaks scan", "Every leak found, ranked by dollars"),
-        ("leaks brief", "This week's top three"),
+        ("leeks demo", "Watch Dan's week, start to finish"),
+        ("leeks ui", "Work through the leaks yourself"),
+        ("leeks scan", "Every leak found, ranked by dollars"),
+        ("leeks brief", "This week's top three"),
     ];
     for (cmd, what) in try_these {
         println!("  {}  {}", format!("{cmd:<12}").cyan(), what);
     }
     println!();
-    println!("  {}", "Every command: leaks --help".dimmed());
+    println!("  {}", "Every command: leeks --help".dimmed());
     println!();
 }
 
@@ -266,7 +266,7 @@ pub fn scan_table(leaks: &[Leak], s: &State, books: &Ledger) {
     println!("  {} {}", "Σ".green().bold(), open_total(leaks, s).bold());
     println!("  {}", ledger_line(books));
     println!();
-    println!("  {}", "Inspect one:  leaks show 1      Weekly view:  leaks brief".dimmed());
+    println!("  {}", "Inspect one:  leeks show 1      Weekly view:  leeks brief".dimmed());
     println!();
 }
 
@@ -308,9 +308,9 @@ pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
         });
         line(meta.dimmed(), meta.chars().count());
         let actions = if l.connect_to_confirm.is_some() {
-            format!("   [ leaks connect processor ]  [ leaks show {n} ]")
+            format!("   [ leeks connect processor ]  [ leeks show {n} ]")
         } else {
-            format!("   [ leaks draft {n} ]  [ leaks show {n} ]")
+            format!("   [ leeks draft {n} ]  [ leeks show {n} ]")
         };
         line(actions.cyan(), actions.chars().count());
         line(String::new(), 0);
@@ -341,7 +341,7 @@ pub fn ledger_line(books: &Ledger) -> String {
     parts.join(&" · ".dimmed())
 }
 
-/// `leaks next-week`: what came in, then the books.
+/// `leeks next-week`: what came in, then the books.
 pub fn next_week(r: &Records, arrived: &[String], books: &Ledger) {
     next_week_arrived(r, arrived);
     println!();
@@ -359,13 +359,13 @@ pub fn next_week_arrived(r: &Records, arrived: &[String]) {
     }
 }
 
-/// Every open leak, added the way each one's own line shows it. `leaks ui` uses this too.
+/// Every open leak, added the way each one's own line shows it. `leeks ui` uses this too.
 pub(crate) fn open_total(leaks: &[Leak], s: &State) -> String {
     shown_totals(leaks.iter().filter(|l| s.status(&l.id).is_none())).line()
 }
 
 /// "3 leaks this week: $14,100 to collect · $3,750 a year to stop". The figures are
-/// the sum of what each leak's own line shows. `leaks ui` uses this too.
+/// the sum of what each leak's own line shows. `leeks ui` uses this too.
 pub(crate) fn brief_title(open: &[&Leak]) -> String {
     let noun = if open.len() == 1 { "leak" } else { "leaks" };
     format!("{} {noun} this week: {}", open.len(), shown_totals(open.iter().copied()).line())
@@ -398,7 +398,7 @@ pub(crate) fn week_of(d: chrono::NaiveDate) -> String {
 }
 
 /// What the owner did with a leak, dated by the week it happened in (`week`, that week's
-/// as-of date). `leaks show` and the detail pane in `leaks ui` both say it this way.
+/// as-of date). `leeks show` and the detail pane in `leeks ui` both say it this way.
 pub(crate) fn action_line(l: &Leak, a: &crate::state::Action, week: chrono::NaiveDate) -> String {
     let when = week_of(week);
     match a.status {
@@ -474,9 +474,9 @@ pub fn show(n: usize, l: &Leak, s: &State, all: bool, as_of: chrono::NaiveDate) 
     }
     println!();
     if let Some(src) = &l.connect_to_confirm {
-        println!("  {}", format!("Confirm it:  leaks connect {src}").cyan());
+        println!("  {}", format!("Confirm it:  leeks connect {src}").cyan());
     } else {
-        println!("  {}", format!("Next:  leaks draft {n}    leaks dismiss {n} --reason \"...\"").cyan());
+        println!("  {}", format!("Next:  leeks draft {n}    leeks dismiss {n} --reason \"...\"").cyan());
     }
     println!();
 }
@@ -497,10 +497,10 @@ fn evidence_table(e: &Evidence, rows: &[Vec<String>]) {
     }
 }
 
-/// Chart width in `leaks show`, the same as the detail pane in `leaks ui`.
+/// Chart width in `leeks show`, the same as the detail pane in `leeks ui`.
 const CHART_W: u16 = 96;
 
-/// The chart drawn the way `leaks ui` draws it, then printed a row at a time.
+/// The chart drawn the way `leeks ui` draws it, then printed a row at a time.
 /// Colors go through `Paint`, so NO_COLOR and pipes get plain text. Empty when
 /// `width` is too narrow to draw it.
 fn chart_lines(c: &crate::chart::Chart, confidence: Confidence, width: u16) -> Vec<String> {
@@ -579,7 +579,7 @@ fn print_card(widget: impl ratatui::widgets::Widget, width: u16, height: u16) {
     }
 }
 
-/// `leaks email`: the Monday email, as it would look on a phone.
+/// `leeks email`: the Monday email, as it would look on a phone.
 pub fn email(e: &crate::cards::Email) {
     println!();
     email_card(e);
@@ -736,7 +736,7 @@ pub fn sure(l: &Leak) {
 
 /// The records behind a leak, cut to one screen: the first `rows` of its longest
 /// evidence table, how many there are in all, and the steps from `skip` on (what was
-/// left out on purpose). `leaks show --all` prints every row.
+/// left out on purpose). `leeks show --all` prints every row.
 pub fn proof(n: usize, l: &Leak, rows: usize, skip: usize) {
     let Some(e) = l.evidence.iter().max_by_key(|e| e.rows.len()) else { return };
     println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
@@ -760,15 +760,15 @@ pub fn proof(n: usize, l: &Leak, rows: usize, skip: usize) {
         }
     }
     println!();
-    println!("  {}", format!("All {} lines:  leaks show {n} --all", count(total)).cyan());
+    println!("  {}", format!("All {} lines:  leeks show {n} --all", count(total)).cyan());
 }
 
-/// `leaks alert`: the notification, then how to answer it.
+/// `leeks alert`: the notification, then how to answer it.
 pub fn alert(a: &crate::cards::Alert) {
     println!();
     print_card(a, crate::cards::ALERT_W, a.height(crate::cards::ALERT_W));
     println!();
-    println!("  {}", "Answer it:  leaks alert --hold    leaks alert --pay    leaks alert --why".dimmed());
+    println!("  {}", "Answer it:  leeks alert --hold    leeks alert --pay    leeks alert --why".dimmed());
     println!();
 }
 
@@ -941,7 +941,7 @@ pub(crate) const CHECK_GAP: usize = 3;
 
 /// The figures laid out in rows that fit `room` columns after the label: each group
 /// starts a row and wraps when it runs out of room. Each figure is drawn as "✓ "
-/// and its text. `leaks ui` uses this too.
+/// and its text. `leeks ui` uses this too.
 pub(crate) fn check_rows(groups: &[Vec<crate::verify::Checked>], room: usize) -> Vec<Vec<&crate::verify::Checked>> {
     let mut rows: Vec<Vec<&crate::verify::Checked>> = Vec::new();
     for group in groups {
@@ -1082,7 +1082,7 @@ fn draft_to(out: &mut impl Write, tty: bool, n: usize, l: &Leak, r: &Records, wr
     writeln!(out, "  {}", "Nothing is sent until you approve it.".dimmed())?;
     if next {
         writeln!(out)?;
-        writeln!(out, "  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan())?;
+        writeln!(out, "  {}", format!("Approve:  leeks approve {n}      Not right:  leeks dismiss {n} --reason \"...\"").cyan())?;
     }
     writeln!(out)
 }

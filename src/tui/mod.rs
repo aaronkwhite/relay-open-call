@@ -1,4 +1,4 @@
-//! `leaks ui`: the interactive view. Terminal setup, the event loop and teardown.
+//! `leeks ui`: the interactive view. Terminal setup, the event loop and teardown.
 
 pub mod app;
 pub mod story;
@@ -49,7 +49,7 @@ fn event_loop(terminal: &mut ratatui::DefaultTerminal, mut records: Records, mut
     Ok(())
 }
 
-/// Makes a draft for the selected leak. `leaks ui` and `leaks demo` use the live one;
+/// Makes a draft for the selected leak. `leeks ui` and `leeks demo` use the live one;
 /// tests pass the template.
 pub type Drafter = fn(&Records, &crate::model::Leak) -> crate::draft::Draft;
 

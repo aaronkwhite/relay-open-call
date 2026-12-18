@@ -1,4 +1,4 @@
-//! `leaks demo` piped: every beat in order, the figures that carry the story, plain
+//! `leeks demo` piped: every beat in order, the figures that carry the story, plain
 //! text only, and each beat short enough to fit a 30-row screen when it's recorded.
 
 use std::path::{Path, PathBuf};
@@ -28,7 +28,7 @@ fn demo(name: &str) -> String {
 
 fn demo_with(name: &str, flags: &[&str]) -> String {
     let data = data_copy(name);
-    let out = Command::new(env!("CARGO_BIN_EXE_leaks"))
+    let out = Command::new(env!("CARGO_BIN_EXE_leeks"))
         .args(["demo", "--pace", "0"])
         .args(flags)
         .env("LEAKS_DATA", &data)
@@ -36,7 +36,7 @@ fn demo_with(name: &str, flags: &[&str]) -> String {
         .env_remove("NO_COLOR")
         .env_remove("LEAKS_FAST")
         .output()
-        .expect("leaks runs");
+        .expect("leeks runs");
     std::fs::remove_dir_all(&data).unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8(out.stdout).expect("utf-8 output")
@@ -59,7 +59,7 @@ fn piped_demo_plays_every_beat_in_order() {
         "8 of 10 · Midweek alert",
         "9 of 10 · Next Monday",
         "10 of 10 · The record",
-        "Demo data is fictional. Run `leaks ui` to explore it yourself.",
+        "Demo data is fictional. Run `leeks ui` to explore it yourself.",
     ];
     let mut from = 0;
     for b in beats {
@@ -98,7 +98,7 @@ fn every_beat_fits_a_30_row_screen() {
     }
 }
 
-/// The full-screen story needs a terminal. Piped, whatever the flags, `leaks demo` plays
+/// The full-screen story needs a terminal. Piped, whatever the flags, `leeks demo` plays
 /// the plain walkthrough instead, and `--cli` asks for it outright.
 #[test]
 fn piped_demo_falls_back_to_the_walkthrough() {

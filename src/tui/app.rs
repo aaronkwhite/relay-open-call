@@ -73,7 +73,7 @@ pub struct App {
     pub toast: Option<(String, Instant)>,
     /// How long a toast stays up. The story scales it with its pace.
     pub toast_life: Duration,
-    /// Only `leaks demo` sets this: what the story draws on top of the view.
+    /// Only `leeks demo` sets this: what the story draws on top of the view.
     pub show: Option<super::story::Show>,
 }
 
@@ -332,7 +332,7 @@ impl App {
     }
 
     /// Holds or pays the bill the alert is about. The alert goes once it's answered.
-    /// Says the same line `leaks alert --hold` or `--pay` prints.
+    /// Says the same line `leeks alert --hold` or `--pay` prints.
     fn answer_alert(&mut self, act: AlertAction) -> bool {
         let Some(a) = self.alert.clone() else { return false };
         actions::alert(&mut self.st, &a, act);
@@ -366,7 +366,7 @@ impl App {
     }
 
     /// In the story the list keeps the order it was first shown in, so a row never
-    /// changes its number on screen. `leaks ui` re-ranks after every rescan.
+    /// changes its number on screen. `leeks ui` re-ranks after every rescan.
     fn keep_order(&mut self) {
         let Some(order) = self.show.as_ref().map(|s| &s.order).filter(|o| !o.is_empty()) else { return };
         let at = |id: &str| order.iter().position(|o| o == id).unwrap_or(usize::MAX);
