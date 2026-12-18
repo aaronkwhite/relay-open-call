@@ -1,7 +1,7 @@
 //! What the owner has done: sources connected, fixes approved, findings dismissed.
 //! Stored next to the data in `.leaks/state.json`, so every action is on record.
 
-use crate::model::Totals;
+use crate::model::{round10, Totals};
 use anyhow::Result;
 use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
@@ -82,11 +82,20 @@ impl State {
         self.connected.iter().any(|s| s == source)
     }
 
-    /// What approved fixes are worth. One action per leak, so repeats never double count.
+    /// What approved fixes are worth, to the cent. One action per leak, so repeats never double count.
+    #[cfg(test)]
     pub fn recovered(&self) -> Totals {
         self.actions.values().filter(|a| a.status == Status::Approved).fold(
             Totals { collect: 0.0, per_year: 0.0 },
             |t, a| Totals { collect: t.collect + a.collect, per_year: t.per_year + a.per_year },
+        )
+    }
+
+    /// `recovered`, for the screen: each approval rounded the way the log shows it, then added.
+    pub fn recovered_shown(&self) -> Totals {
+        self.actions.values().filter(|a| a.status == Status::Approved).fold(
+            Totals { collect: 0.0, per_year: 0.0 },
+            |t, a| Totals { collect: t.collect + round10(a.collect), per_year: t.per_year + round10(a.per_year) },
         )
     }
 
