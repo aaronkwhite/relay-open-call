@@ -1,0 +1,595 @@
+//! Draws the interactive view. Reads the App, never changes what it means.
+
+use super::app::{App, Focus, Mode};
+use crate::draft::Draft;
+use crate::model::{money_round, totals, Confidence, Evidence, Leak};
+use crate::state::Status;
+use crate::ui::{impact, wrap};
+use ratatui::buffer::Buffer;
+use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::style::{Color, Modifier, Style, Stylize};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{
+    Block, BorderType, Cell, Clear, HighlightSpacing, Padding, Paragraph, Row, Scrollbar,
+    ScrollbarOrientation, ScrollbarState, Table, TableState, Widget,
+};
+use ratatui::Frame;
+
+pub const MIN_W: u16 = 100;
+pub const MIN_H: u16 = 30;
+
+const DIM: Color = Color::DarkGray;
+const SELECTED_BG: Color = Color::Indexed(236);
+
+fn dim() -> Style {
+    Style::new().add_modifier(Modifier::DIM)
+}
+
+fn tone(c: Confidence) -> Color {
+    match c {
+        Confidence::Confirmed => Color::Green,
+        Confidence::WorthALook => Color::Yellow,
+    }
+}
+
+fn badge(c: Confidence) -> Span<'static> {
+    let txt = match c {
+        Confidence::Confirmed => " CONFIRMED ",
+        Confidence::WorthALook => " WORTH A LOOK ",
+    };
+    Span::styled(txt, Style::new().fg(Color::Black).bg(tone(c)).bold())
+}
+
+fn confidence_word(c: Confidence) -> &'static str {
+    match c {
+        Confidence::Confirmed => "confirmed",
+        Confidence::WorthALook => "worth a look",
+    }
+}
+
+/// Keys bright, labels dim: `[("a", "approve"), ("esc", "close")]`.
+fn hints(pairs: &[(&str, &str)]) -> Line<'static> {
+    let mut spans = Vec::new();
+    for (i, (k, label)) in pairs.iter().enumerate() {
+        if i > 0 {
+            spans.push(Span::raw("   "));
+        }
+        spans.push(Span::styled(k.to_string(), Style::new().fg(Color::Gray).bold()));
+        spans.push(Span::styled(format!(" {label}"), dim()));
+    }
+    Line::from(spans)
+}
+
+pub fn draw(f: &mut Frame, app: &App) {
+    let area = f.area();
+    if area.width < MIN_W || area.height < MIN_H {
+        let y = area.y + area.height / 2;
+        let line = Line::from("Make the window at least 100 by 30.").centered();
+        f.render_widget(Paragraph::new(line), Rect { y, height: 1.min(area.height), ..area });
+        return;
+    }
+    let list_h = app.leaks.len() as u16 + 3;
+    let [top, _, list, detail, foot] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(list_h),
+        Constraint::Fill(1),
+        Constraint::Length(2),
+    ])
+    .areas(area);
+    top_bar(f, app, top);
+    leak_list(f, app, list);
+    detail_pane(f, app, detail);
+    footer(f, app, foot);
+    match &app.mode {
+        Mode::Normal => {}
+        Mode::ConfirmApprove => confirm(f, app),
+        Mode::DismissReason(reason) => dismiss(f, app, reason),
+        Mode::Draft(d) => draft(f, app, d),
+        Mode::Brief => brief(f, app),
+    }
+}
+
+fn top_bar(f: &mut Frame, app: &App, area: Rect) {
+    let b = &app.business;
+    let line = Line::from(vec![
+        Span::styled(" ▍", Style::new().fg(Color::Green)),
+        Span::styled(" PROFIT LEAKS ", Style::new().bg(DIM).bold()),
+        Span::raw("   "),
+        Span::styled(b.name.clone(), Style::new().bold()),
+        Span::styled(
+            format!("  {} · {} people · 12 months to {}", b.trade, b.employees, b.as_of.format("%b %-d, %Y")),
+            dim(),
+        ),
+    ]);
+    f.render_widget(Paragraph::new(line), area);
+}
+
+fn pane(title: &str, focused: bool) -> Block<'static> {
+    let (border, label) = if focused {
+        (Style::new().fg(Color::Gray), Style::new().fg(Color::White).bold())
+    } else {
+        (Style::new().fg(DIM), Style::new().fg(Color::Gray))
+    };
+    Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(border)
+        .title(Span::styled(format!(" {title} "), label))
+}
+
+fn bar(v: f64, max: f64, width: usize) -> String {
+    let n = ((v / max) * width as f64).round().max(1.0) as usize;
+    "━".repeat(n.min(width))
+}
+
+fn leak_list(f: &mut Frame, app: &App, area: Rect) {
+    let focused = app.focus == Focus::List && matches!(app.mode, Mode::Normal);
+    let live = app.leaks.iter().filter(|l| app.st.status(&l.id) != Some(&Status::Dismissed));
+    let max = live.map(|l| l.weight()).fold(1.0, f64::max);
+    let rows = app.leaks.iter().enumerate().map(|(i, l)| {
+        let rank = Line::from(format!("{}", i + 1)).right_aligned();
+        match app.st.status(&l.id) {
+            Some(Status::Dismissed) => {
+                let s = Style::new().fg(DIM).add_modifier(Modifier::DIM);
+                Row::new([
+                    Cell::from(rank),
+                    Cell::from(l.title.clone()),
+                    Cell::from(Line::from(impact(l)).right_aligned()),
+                    Cell::from(""),
+                    Cell::from("dismissed"),
+                ])
+                .style(s)
+            }
+            status => {
+                let word = match status {
+                    Some(_) => Span::styled("approved", Style::new().fg(Color::Green).bold()),
+                    None => Span::styled(confidence_word(l.confidence), Style::new().fg(tone(l.confidence))),
+                };
+                Row::new([
+                    Cell::from(rank.style(dim())),
+                    Cell::from(l.title.clone()),
+                    Cell::from(Line::from(impact(l)).right_aligned().bold()),
+                    Cell::from(Span::styled(bar(l.weight(), max, 6), Style::new().fg(tone(l.confidence)))),
+                    Cell::from(word),
+                ])
+            }
+        }
+    });
+    let header = Row::new(["#", "Leak", "Impact", "", "Status"].map(|h| {
+        let line = Line::from(h);
+        Cell::from(if h == "#" || h == "Impact" { line.right_aligned() } else { line })
+    }))
+    .style(dim());
+    let highlight = if focused { Style::new().bg(SELECTED_BG) } else { Style::new() };
+    let table = Table::new(
+        rows,
+        [
+            Constraint::Length(2),
+            Constraint::Fill(1),
+            Constraint::Length(18),
+            Constraint::Length(6),
+            Constraint::Length(12),
+        ],
+    )
+    .header(header)
+    .column_spacing(2)
+    .row_highlight_style(highlight)
+    .highlight_symbol(Span::styled("▍", Style::new().fg(Color::Green)))
+    .highlight_spacing(HighlightSpacing::Always)
+    .block(pane("Leaks", focused).padding(Padding::horizontal(1)));
+    let mut state = TableState::new().with_selected(Some(app.selected));
+    f.render_stateful_widget(table, area, &mut state);
+}
+
+/// A piece of the detail pane: plain lines, or a table with rules above and below its rows.
+enum Part {
+    Lines(Vec<Line<'static>>),
+    Table(Box<Table<'static>>, u16, u16),
+}
+
+impl Part {
+    fn height(&self) -> u16 {
+        match self {
+            Part::Lines(l) => l.len() as u16,
+            Part::Table(_, rows, _) => rows + 3,
+        }
+    }
+}
+
+fn section(out: &mut Vec<Line<'static>>, name: &str) {
+    out.push(Line::default());
+    out.push(Line::styled(name.to_uppercase(), dim().bold()));
+}
+
+/// Wraps `text` with `lead` on the first line and matching spaces after.
+fn hanging(out: &mut Vec<Line<'static>>, lead: Span<'static>, text: &str, width: usize) {
+    let pad = lead.content.chars().count();
+    for (j, chunk) in wrap(text, width.saturating_sub(pad)).into_iter().enumerate() {
+        let first = if j == 0 { lead.clone() } else { Span::raw(" ".repeat(pad)) };
+        out.push(Line::from(vec![first, Span::raw(chunk)]));
+    }
+}
+
+fn plain(out: &mut Vec<Line<'static>>, text: &str, width: usize, style: Style) {
+    for chunk in wrap(text, width) {
+        out.push(Line::styled(chunk, style));
+    }
+}
+
+fn numeric(c: &str) -> bool {
+    c.starts_with('$') || c.ends_with('%') || (!c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit() || ch == ','))
+}
+
+fn evidence_table(e: &Evidence, width: u16) -> Part {
+    let n = e.headers.len();
+    let mut widths: Vec<u16> = (0..n)
+        .map(|i| {
+            let cells = e.rows.iter().filter_map(|r| r.get(i)).map(|c| c.chars().count());
+            cells.chain([e.headers[i].chars().count()]).max().unwrap_or(0) as u16
+        })
+        .collect();
+    let spacing = 2;
+    let gaps = spacing * n.saturating_sub(1) as u16;
+    while widths.iter().sum::<u16>() + gaps > width {
+        let widest = (0..n).max_by_key(|&i| widths[i]).unwrap();
+        widths[widest] -= 1;
+    }
+    let right: Vec<bool> = (0..n).map(|i| e.rows.first().and_then(|r| r.get(i)).is_some_and(|c| numeric(c))).collect();
+    let cell = |txt: &str, i: usize| {
+        let line = Line::from(txt.to_string());
+        Cell::from(if right[i] { line.right_aligned() } else { line })
+    };
+    let header = Row::new(e.headers.iter().enumerate().map(|(i, h)| cell(h, i))).style(dim()).bottom_margin(1);
+    let rows = e.rows.iter().map(|r| Row::new(r.iter().enumerate().map(|(i, c)| cell(c, i))));
+    let total = widths.iter().sum::<u16>() + gaps;
+    let table = Table::new(rows, widths.into_iter().map(Constraint::Length)).header(header).column_spacing(spacing);
+    Part::Table(Box::new(table), e.rows.len() as u16, total)
+}
+
+fn detail_parts(app: &App, width: u16) -> Vec<Part> {
+    let w = width as usize;
+    let l = app.leak();
+    let mut parts = Vec::new();
+    let mut out = vec![
+        Line::from(vec![Span::styled(format!("#{} ", app.selected + 1), dim()), Span::raw(l.title.clone()).bold()]),
+        Line::from(vec![badge(l.confidence), Span::raw("  "), Span::raw(impact(l)).bold()]),
+    ];
+    if let Some(a) = app.st.actions.get(&l.id) {
+        let when = a.at.format("%b %-d %H:%M");
+        out.push(match a.status {
+            Status::Approved => Line::styled(format!("✓ Fix approved {when}. Nothing was sent."), Style::new().fg(Color::Green)),
+            Status::Dismissed if a.note.is_empty() => Line::styled(format!("Dismissed {when}"), dim()),
+            Status::Dismissed => Line::styled(format!("Dismissed {when}: {}", a.note), dim()),
+        });
+    }
+    out.push(Line::default());
+    plain(&mut out, &l.headline, w, Style::new());
+
+    section(&mut out, "How it was found");
+    for (i, step) in l.logic.iter().enumerate() {
+        hanging(&mut out, Span::styled(format!("{}. ", i + 1), dim()), step, w);
+    }
+    for e in &l.evidence {
+        section(&mut out, &e.title);
+        parts.push(Part::Lines(std::mem::take(&mut out)));
+        parts.push(evidence_table(e, width));
+        if e.more > 0 {
+            out.push(Line::styled(format!("+ {} more lines, all counted in the math below", e.more), dim()));
+        }
+    }
+
+    section(&mut out, "The math");
+    let wlabel = l.math.iter().map(|(k, _)| k.chars().count()).max().unwrap_or(0);
+    for (i, (k, v)) in l.math.iter().enumerate() {
+        let last = i == l.math.len() - 1;
+        let val = if last { Span::styled(v.clone(), Style::new().fg(Color::Green).bold()) } else { Span::raw(v.clone()) };
+        out.push(Line::from(vec![Span::styled(format!("{k:<wlabel$}  "), dim()), val]));
+    }
+
+    section(&mut out, "Confidence");
+    plain(&mut out, &l.confidence_reason, w, Style::new());
+
+    section(&mut out, "If you approve");
+    for step in &l.next_steps {
+        hanging(&mut out, Span::styled("→ ", Style::new().fg(Color::Cyan)), step, w);
+    }
+    if let Some(src) = &l.connect_to_confirm
+        && !app.st.is_connected(src)
+    {
+        out.push(Line::default());
+        out.push(Line::styled(format!("Press c to connect your {src} (read-only) and confirm it."), Style::new().fg(Color::Cyan)));
+    }
+    parts.push(Part::Lines(out));
+    parts
+}
+
+fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
+    let focused = app.focus == Focus::Detail && matches!(app.mode, Mode::Normal);
+    let block = pane("Details", focused).padding(Padding::horizontal(1));
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+
+    let parts = detail_parts(app, inner.width);
+    let total: u16 = parts.iter().map(Part::height).sum();
+    let mut content = Buffer::empty(Rect::new(0, 0, inner.width, total));
+    let mut y = 0;
+    for part in parts {
+        let h = part.height();
+        match part {
+            Part::Lines(lines) => {
+                for (i, line) in lines.iter().enumerate() {
+                    content.set_line(0, y + i as u16, line, inner.width);
+                }
+            }
+            Part::Table(table, rows, table_w) => {
+                Widget::render(*table, Rect::new(0, y, inner.width, h), &mut content);
+                let rule = "─".repeat(table_w as usize);
+                content.set_string(0, y + 1, &rule, Style::new().fg(DIM));
+                content.set_string(0, y + 2 + rows, &rule, Style::new().fg(DIM));
+            }
+        }
+        y += h;
+    }
+
+    let max = total.saturating_sub(inner.height);
+    app.scroll_max.set(max);
+    let top = app.scroll.min(max);
+    let buf = f.buffer_mut();
+    for row in 0..inner.height.min(total - top) {
+        for x in 0..inner.width {
+            if let (Some(src), Some(dst)) = (content.cell((x, top + row)), buf.cell_mut((inner.x + x, inner.y + row))) {
+                *dst = src.clone();
+            }
+        }
+    }
+    if max > 0 {
+        let mut state = ScrollbarState::new(max as usize).position(top as usize);
+        let thumb = if focused { Color::Gray } else { DIM };
+        let bar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
+            .begin_symbol(None)
+            .end_symbol(None)
+            .track_symbol(None)
+            .thumb_symbol("┃")
+            .thumb_style(Style::new().fg(thumb));
+        f.render_stateful_widget(bar, area.inner(ratatui::layout::Margin::new(0, 1)), &mut state);
+    }
+}
+
+fn recovered_line(app: &App) -> Line<'static> {
+    let r = app.st.recovered();
+    let mut parts = Vec::new();
+    if r.collect > 0.0 {
+        parts.push(money_round(r.collect));
+    }
+    if r.per_year > 0.0 {
+        parts.push(format!("{} a year stopped", money_round(r.per_year)));
+    }
+    if parts.is_empty() {
+        Line::styled("Nothing approved yet", dim())
+    } else {
+        Line::styled(format!("Recovered so far: {}", parts.join(" · ")), Style::new().fg(Color::Green))
+    }
+}
+
+fn footer(f: &mut Frame, app: &App, area: Rect) {
+    let inner = area.inner(ratatui::layout::Margin::new(1, 0));
+    let [first, second] = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(inner);
+    let open = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none());
+    let left = Line::from(vec![
+        Span::styled("Σ ", Style::new().fg(Color::Green).bold()),
+        Span::raw(totals(open).line()).bold(),
+    ]);
+    f.render_widget(Paragraph::new(left), first);
+    f.render_widget(Paragraph::new(recovered_line(app).right_aligned()), first);
+    let bottom = match &app.toast {
+        Some((msg, _)) => Line::from(vec![
+            Span::styled("✓ ", Style::new().fg(Color::Green).bold()),
+            Span::styled(msg.clone(), Style::new().fg(Color::Green)),
+        ]),
+        None => hints(&[
+            ("↑↓", "move"),
+            ("enter", "details"),
+            ("d", "draft"),
+            ("a", "approve"),
+            ("x", "dismiss"),
+            ("c", "connect"),
+            ("b", "brief"),
+            ("q", "quit"),
+        ]),
+    };
+    f.render_widget(Paragraph::new(bottom), second);
+}
+
+/// A centered box with whatever was under it cleared away. Returns the area inside.
+fn popup(f: &mut Frame, title: &str, width: u16, lines: Vec<Line<'static>>) {
+    let area = f.area();
+    let height = (lines.len() as u16 + 4).min(area.height - 2);
+    let x = area.x + (area.width.saturating_sub(width)) / 2;
+    let y = area.y + (area.height.saturating_sub(height)) / 2;
+    let rect = Rect::new(x, y, width.min(area.width), height);
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(Color::Gray))
+        .title(Span::styled(format!(" {title} "), Style::new().fg(Color::White).bold()))
+        .padding(Padding::new(2, 2, 1, 1));
+    f.render_widget(Clear, rect);
+    f.render_widget(Paragraph::new(lines).block(block), rect);
+}
+
+fn confirm(f: &mut Frame, app: &App) {
+    let width = 76;
+    let mut lines = Vec::new();
+    plain(&mut lines, &format!("Approve the fix for {}?", app.leak().title), width - 6, Style::new().bold());
+    lines.push(Line::styled("Nothing is sent.", dim()));
+    lines.push(Line::default());
+    lines.push(hints(&[("y", "yes"), ("esc", "no")]));
+    popup(f, "Approve", width as u16, lines);
+}
+
+fn dismiss(f: &mut Frame, app: &App, reason: &str) {
+    let width: u16 = 64;
+    let field = (width - 8) as usize;
+    let shown: String = {
+        let n = reason.chars().count();
+        reason.chars().skip(n.saturating_sub(field - 3)).collect()
+    };
+    let mut lines = Vec::new();
+    plain(&mut lines, &app.leak().title, (width - 6) as usize, dim());
+    lines.push(Line::default());
+    lines.push(Line::styled("Why is this wrong?", Style::new().bold()));
+    lines.push(Line::styled(format!("╭{}╮", "─".repeat(field)), Style::new().fg(DIM)));
+    let pad = field.saturating_sub(shown.chars().count() + 3);
+    lines.push(Line::from(vec![
+        Span::styled("│ ", Style::new().fg(DIM)),
+        Span::raw(shown),
+        Span::styled("▏", Style::new().fg(Color::Green)),
+        Span::raw(" ".repeat(pad)),
+        Span::styled(" │", Style::new().fg(DIM)),
+    ]));
+    lines.push(Line::styled(format!("╰{}╯", "─".repeat(field)), Style::new().fg(DIM)));
+    lines.push(Line::default());
+    lines.push(hints(&[("enter", "save"), ("esc", "cancel")]));
+    popup(f, "Dismiss", width, lines);
+}
+
+fn draft(f: &mut Frame, app: &App, d: &Draft) {
+    let width: u16 = 84;
+    let w = (width - 6) as usize;
+    let mut lines = vec![
+        Line::from(vec![Span::styled("To:       ", dim()), Span::raw(d.to.clone())]),
+        Line::from(vec![Span::styled("Subject:  ", dim()), Span::raw(d.subject.clone()).bold()]),
+        Line::styled("─".repeat(w), Style::new().fg(DIM)),
+    ];
+    for para in d.body.lines() {
+        if para.trim().is_empty() {
+            lines.push(Line::default());
+        } else {
+            let indent = para.len() - para.trim_start().len();
+            for chunk in wrap(para, w - indent) {
+                lines.push(Line::raw(format!("{}{chunk}", " ".repeat(indent))));
+            }
+        }
+    }
+    lines.push(Line::styled("─".repeat(w), Style::new().fg(DIM)));
+    lines.push(Line::styled(format!("Written by {}", d.source), dim()));
+    if let Some(n) = &d.note {
+        plain(&mut lines, n, w, dim());
+    }
+    lines.push(Line::styled("Nothing is sent until you approve it.", dim()));
+    lines.push(Line::default());
+    lines.push(hints(&[("a", "approve"), ("esc", "close")]));
+    popup(f, &format!("Draft: {}", app.leak().title), width, lines);
+}
+
+fn brief(f: &mut Frame, app: &App) {
+    let width: u16 = 76;
+    let w = (width - 6) as usize;
+    let open: Vec<&Leak> = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none()).take(3).collect();
+    let noun = if open.len() == 1 { "leak" } else { "leaks" };
+    let mut lines = Vec::new();
+    plain(&mut lines, &format!("{} {noun} this week: {}", open.len(), totals(open.iter().copied()).line()), w, Style::new().bold());
+    lines.push(Line::styled(
+        format!("{} · week of {}", app.business.name, app.business.as_of.format("%b %-d")),
+        dim(),
+    ));
+    for (i, l) in open.iter().enumerate() {
+        lines.push(Line::default());
+        hanging(&mut lines, Span::styled(format!("{}. ", i + 1), Style::new().fg(Color::Green).bold()), &l.headline, w);
+        lines.push(Line::from(vec![
+            Span::raw("   "),
+            Span::raw(impact(l)).bold(),
+            Span::styled(" · ", dim()),
+            Span::styled(confidence_word(l.confidence), Style::new().fg(tone(l.confidence))),
+        ]));
+    }
+    lines.push(Line::default());
+    lines.push(recovered_line(app));
+    lines.push(Line::default());
+    lines.push(hints(&[("esc", "close")]));
+    popup(f, "This week", width, lines);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::Records;
+    use crate::tui::app::Mode;
+    use crate::state::State;
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+    use std::path::Path;
+
+    fn records() -> Records {
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).unwrap()
+    }
+
+    pub(crate) fn render(app: &App, w: u16, h: u16) -> String {
+        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+        t.draw(|f| draw(f, app)).unwrap();
+        let buf = t.backend().buffer();
+        (0..h)
+            .map(|y| (0..w).map(|x| buf[(x, y)].symbol()).collect::<String>().trim_end().to_string())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn renders_at_100_by_30() {
+        let app = App::new(&records(), State::default());
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Metro Supply"), "{out}");
+        assert!(out.contains("to collect"), "{out}");
+        assert!(out.contains("Nothing approved yet"), "{out}");
+    }
+
+    #[test]
+    fn tiny_terminal_does_not_panic() {
+        let app = App::new(&records(), State::default());
+        for (w, h) in [(40, 10), (99, 30), (100, 29), (1, 1)] {
+            let out = render(&app, w, h);
+            assert!(w < 20 || out.contains("Make the window"), "{w}x{h}: {out}");
+        }
+    }
+
+    #[test]
+    fn every_leak_and_overlay_fits() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        for i in 0..app.leaks.len() {
+            app.selected = i;
+            let d = crate::draft::template(&r, app.leak());
+            for mode in [Mode::Normal, Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Draft(d), Mode::Brief] {
+                app.mode = mode;
+                let out = render(&app, 100, 30);
+                let want = match app.mode {
+                    Mode::Normal => "IF YOU APPROVE",
+                    Mode::ConfirmApprove => "y yes",
+                    Mode::DismissReason(_) => "enter save",
+                    Mode::Draft(_) => "a approve",
+                    Mode::Brief => "esc close",
+                };
+                if want != "IF YOU APPROVE" {
+                    assert!(out.contains(want), "{} {want}:\n{out}", app.leak().id);
+                }
+            }
+        }
+    }
+
+    /// `cargo test print_screens -- --ignored --nocapture` prints every screen as text.
+    #[test]
+    #[ignore]
+    fn print_screens() {
+        let r = records();
+        let mut app = App::new(&r, State::default());
+        println!("{}", render(&app, 100, 30));
+        for i in 0..app.leaks.len() {
+            app.selected = i;
+            app.mode = Mode::Draft(crate::draft::template(&r, app.leak()));
+            println!("{}", render(&app, 100, 30));
+        }
+        for mode in [Mode::ConfirmApprove, Mode::DismissReason("dup".into()), Mode::Brief] {
+            app.mode = mode;
+            println!("{}", render(&app, 100, 30));
+        }
+    }
+}

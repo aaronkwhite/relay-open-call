@@ -74,7 +74,7 @@ fn badge(c: Confidence) -> String {
     }
 }
 
-fn impact(l: &Leak) -> String {
+pub(crate) fn impact(l: &Leak) -> String {
     match (l.outstanding, l.credit) {
         (Some(o), _) => format!("{} owed", money_round(o)),
         (None, Some(c)) if l.annual > 0.0 => format!("{} + {}/yr", money_round(c), money_round(l.annual)),
@@ -199,7 +199,7 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
     println!();
 }
 
-fn wrap(s: &str, width: usize) -> Vec<String> {
+pub(crate) fn wrap(s: &str, width: usize) -> Vec<String> {
     let mut out = vec![String::new()];
     for word in s.split_whitespace() {
         let cur = out.last_mut().unwrap();
