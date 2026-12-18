@@ -23,16 +23,16 @@ Draw it as a rounded card about 64 columns wide, like a phone: an inbox header, 
 
 Rules:
 - Three leaks at most. Confirmed leaks go first, then the rest by dollars.
-- Money owed and yearly amounts never get added together.
+- Money owed and yearly amounts never get added together. "To collect" includes credits owed back, like Metro's $4,089.
 - Each leak gets one sentence, its amount, how sure we are, and one button.
 - Anything past three becomes one line.
 - The footer says what data was read and that nothing goes out without approval.
 
 ```
 From:    Profit check <check@yourbank.com>
-Subject: $14,100 to collect, $6,900 a year to stop
+Subject: $18,190 to collect, $6,900 a year to stop
 
-Hi Dan,
+Hi Dana,
 
 Three things this week.
 
@@ -151,7 +151,7 @@ Crates: `ratatui` and `crossterm` for the ui, the alert and the email card. `tui
 
 ## Data changes
 
-- Add an `owner` column to `business.csv`. Use "Dan" for now.
+- Add an `owner` column to `business.csv`. Use "Dana" (already in the code).
 - Extend `scripts/generate_data.py` so a second week can be applied, either as a `next_week/` overlay or as rows dated after Dec 1. It needs:
   - a December Metro Supply bill (B-1802), still above the quote, with a payment scheduled for Friday of that week, for the alert
   - Greenleaf Apartments paying its $6,200 invoice
