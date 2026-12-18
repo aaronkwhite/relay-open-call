@@ -24,8 +24,8 @@ use state::{AlertAction, State};
 use std::path::{Path, PathBuf};
 
 /// Shown under `leaks demo --help`: the demo drafts two messages.
-const DEMO_DRAFTING: &str = "The demo drafts two messages. With ANTHROPIC_API_KEY set, each one uses Claude \
-and is a paid API call, so two in all. Without the key, drafts come from a template. Nothing is sent either way.";
+const DEMO_DRAFTING: &str = "The story drafts two messages, and --cli drafts one. With ANTHROPIC_API_KEY set, \
+each draft uses Claude and is a paid API call. Without the key, drafts come from a template. Nothing is sent either way.";
 
 /// Shown under `--help` for every command that can draft a message.
 const DRAFTING: &str = "Drafts use Claude when ANTHROPIC_API_KEY is set. That is a paid API call. \
