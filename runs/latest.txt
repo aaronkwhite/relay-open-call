@@ -1,20 +1,5 @@
 $ leaks reset
-  ✓ Cleared connections and actions.
-
-$ leaks
-
-  ▍ PROFIT LEAKS 
-  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
-
-  Finds where the business is losing money, shows the proof, and drafts the fix.
-
-  leaks demo    Watch the whole loop, with captions
-  leaks ui      Work through the leaks yourself
-  leaks scan    Every leak found, ranked by dollars
-  leaks brief   This week's top three
-
-  Every command: leaks --help
-
+  ✓ Cleared connections and actions. Back to the first week.
 
 $ leaks scan
 
@@ -39,6 +24,8 @@ $ leaks scan
   ──────────────────────────────────────────────────────────────────────────────────────────────────
 
   Σ $18,190 to collect · $19,140 a year to stop
+  Nothing approved yet
+
   Inspect one:  leaks show 1      Weekly view:  leaks brief
 
 
@@ -72,135 +59,11 @@ $ leaks brief
   ╰────────────────────────────────────────────────────────────────╯
 
 
-$ leaks show supplier-creep
+$ leaks approve overdue
 
-  ▍ PROFIT LEAKS 
-  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
-
-  #2 Metro Supply is billing above its quote
-   CONFIRMED   $4,090 + $6,470/yr
-
-  Metro Supply has billed 11.0% above quote Q-2026-031 since April, across 184
-  jobs.
-
-  3/4in type L copper pipe, price per 10ft length (the largest of 4 items over quote)
-  $42.74 ┤                             ⣶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶ billed
-         │                             ⣿
-         │                             ⣿ quote expired Apr 1 · +11.0% from Apr 14
-         │                             ⣿
-  $38.50 ┤⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠿⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ ⠶⠶ quoted
-         └┴────────────┴────────────┴────────────┴─────────────┴────────────┴─────────────
-          Dec          Feb          Apr          Jun           Aug          Oct
-
-  HOW IT WAS FOUND
-  1. Matched 1,730 bill lines to the quote each job was priced from.
-  2. Kept lines billed after the quote expired on April 1.
-  3. Flagged lines where the billed unit price is more than 1% above the quoted price.
-  4. Ignored vendors that sent a new quote before raising prices.
-
-  QUOTED VS BILLED, BY ITEM
-   SKU          Item                             Quoted   Billed   Change   Qty     Overcharge 
-  ─────────────────────────────────────────────────────────────────────────────────────────────
-   CU-CPL-075   3/4in copper coupling             $2.85    $3.16    10.9%   1,176      $364.56 
-   CU-ELB-075   3/4in copper elbow                $4.20    $4.66    11.0%   1,170      $538.20 
-   CU-PIPE-10   3/4in type L copper pipe, 10ft   $38.50   $42.74    11.0%   607         $2,574 
-   CU-TEE-075   3/4in copper tee                  $5.10    $5.66    11.0%   1,094      $612.64 
-  ─────────────────────────────────────────────────────────────────────────────────────────────
-
-  MOST RECENT BILL LINES
-   Date         Job      SKU          Billed        Basis           Overcharge 
-  ─────────────────────────────────────────────────────────────────────────────
-   2026-11-28   J-1418   CU-ELB-075   8 x $4.66     quoted $4.20         $3.68 
-   2026-11-28   J-1418   CU-TEE-075   12 x $5.66    quoted $5.10         $6.72 
-   2026-11-28   J-1418   CU-CPL-075   12 x $3.16    quoted $2.85         $3.72 
-   2026-11-28   J-1418   CU-PIPE-10   12 x $42.74   quoted $38.50       $50.88 
-   2026-11-26   J-1413   CU-ELB-075   3 x $4.66     quoted $4.20         $1.38 
-   2026-11-26   J-1413   CU-TEE-075   4 x $5.66     quoted $5.10         $2.24 
-  ─────────────────────────────────────────────────────────────────────────────
-  + 730 more lines, all counted in the math below
-
-  THE MATH
-  Overcharged so far           $4,089
-  Since                        Apr 14, 2026
-  Per month                    $538.84
-  Per year if nothing changes  $6,466
-
-  CONFIDENCE
-  Every line matches a signed quote (Q-2026-031) and a paid bill. The
-  difference is arithmetic.
-
-  IF YOU APPROVE
-  → Send Metro Supply a note asking them to honor quote Q-2026-031 or issue a new one.
-  → Ask for a credit of $4,089 for lines already billed.
-  → Flag the next bill from them for review before it's paid.
-
-  Next:  leaks draft 2    leaks dismiss 2 --reason "..."
-
-
-$ leaks draft supplier-creep
-
-  ▍ PROFIT LEAKS 
-  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
-
-  #2 Draft: Metro Supply is billing above its quote
-  Drafted from a template
-
-  ┌──────────────────────────────────────────────────────────────────────┐
-  │ To:      Metro Supply                                                │
-  │ Subject: Pricing on quote Q-2026-031                                 │
-  ├──────────────────────────────────────────────────────────────────────┤
-  │ Hi,                                                                  │
-  │                                                                      │
-  │ We've been pricing jobs from quote Q-2026-031, and since April 14    │
-  │ our bills have come in about 11.0% higher on the same items.         │
-  │ That's $4,089 across 184 jobs so far.                                │
-  │                                                                      │
-  │ Can you honor the quoted pricing on those lines and credit the       │
-  │ difference? If the quote needs to change going forward, please       │
-  │ send an updated one so we can price new jobs correctly.              │
-  │                                                                      │
-  │ Thanks,                                                              │
-  │ Dan                                                                  │
-  │ Ridgeline Plumbing                                                   │
-  └──────────────────────────────────────────────────────────────────────┘
-
-  Nothing is sent until you approve it.
-  Approve:  leaks approve 2      Not right:  leaks dismiss 2 --reason "..."
-
-
-$ leaks draft overdue
-
-  ▍ PROFIT LEAKS 
-  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
-
-  #1 Draft: 3 invoices are more than 30 days late
-  Drafted from a template
-
-  ┌──────────────────────────────────────────────────────────────────────┐
-  │ To:      3 customers, one email each                                 │
-  │ Subject: Friendly reminder: invoice past due                         │
-  ├──────────────────────────────────────────────────────────────────────┤
-  │ Hi,                                                                  │
-  │                                                                      │
-  │ Just a friendly reminder that your invoice from us is past due.      │
-  │ We've attached it again with a link to pay online. If you've         │
-  │ already sent payment, thank you, and please ignore this.             │
-  │                                                                      │
-  │ Reach out with any questions.                                        │
-  │                                                                      │
-  │ Thanks,                                                              │
-  │ Dan                                                                  │
-  │ Ridgeline Plumbing                                                   │
-  └──────────────────────────────────────────────────────────────────────┘
-
-  GOES TO
-  Each customer gets their own email, with only their invoice.
-  Greenleaf Apartments  INV-1420  $6,200  due September 17
-  Sterling Gym          INV-1421  $4,850  due October 14
-  Delmont Dental        INV-1422  $3,050  due October 29
-
-  Nothing is sent until you approve it.
-  Approve:  leaks approve 1      Not right:  leaks dismiss 1 --reason "..."
+  ✓ Approved fix for #1: 3 invoices are more than 30 days late
+    → Send each customer a friendly reminder with the invoice and a pay link.
+    → Follow up in 7 days on any that stay unpaid.
 
 
 $ leaks approve supplier-creep
@@ -211,19 +74,47 @@ $ leaks approve supplier-creep
     → Flag the next bill from them for review before it's paid.
 
 
-$ leaks log
+$ leaks next-week
 
   ▍ PROFIT LEAKS 
-  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
+  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 8, 2026
 
-   When           What       Leak                                      Amount
-  ────────────────────────────────────────────────────────────────────────────────────────
-   Dec 18 13:40   Approved   Metro Supply is billing above its quote   $4,090 + $6,470/yr
-  ────────────────────────────────────────────────────────────────────────────────────────
+  ✓ Moved to the week of Dec 8.
+    Greenleaf Apartments paid $6,200.00. Metro Supply credited $4,089.08.
 
-  1 fix approved, 0 dismissed, 0 sources connected.
+  Recovered so far: $10,289 · In progress: $7,900
+
+
+$ leaks brief
+
+  ▍ PROFIT LEAKS 
+  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 8, 2026
+
+  Morning, Dan.
+
+  ╭────────────────────────────────────────────────────────────────╮
+  │ 3 leaks this week: $11,720 a year to stop                      │
+  │ Ridgeline Plumbing · week of Dec 8                             │
+  │                                                                │
+  │ 1. TrackFleet GPS went from $180.00 to $216.00 a month in      │
+  │    July.                                                       │
+  │    $430/yr · confirmed                                         │
+  │    [ leaks draft 3 ]  [ leaks show 3 ]                         │
+  │                                                                │
+  │ 2. Your $89.00 service call fee hasn't changed in 24 months.   │
+  │    Cost per service hour is up 5.1%.                           │
+  │    $7,970/yr · worth a look                                    │
+  │    [ leaks draft 4 ]  [ leaks show 4 ]                         │
+  │                                                                │
+  │ 3. Your effective card rate rose from 2.6% to 3.1% since       │
+  │    June.                                                       │
+  │    $3,320/yr · worth a look                                    │
+  │    [ leaks connect processor ]  [ leaks show 5 ]               │
+  │                                                                │
+  │ Recovered so far: $10,289 · In progress: $7,900                │
+  ╰────────────────────────────────────────────────────────────────╯
 
 
 $ leaks reset
-  ✓ Cleared connections and actions.
+  ✓ Cleared connections and actions. Back to the first week.
 
