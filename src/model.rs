@@ -51,6 +51,8 @@ pub struct Leak {
     pub annual: f64,
     /// Cash already earned but not collected, when that is the leak.
     pub outstanding: Option<f64>,
+    /// Money already overbilled that can be asked back.
+    pub credit: Option<f64>,
     pub confidence: Confidence,
     /// Why we are, or aren't, sure.
     pub confidence_reason: String,
@@ -69,6 +71,11 @@ pub struct Leak {
 }
 
 impl Leak {
+    /// Money the owner can get back: invoices to collect plus credits to ask for.
+    pub fn recoverable(&self) -> f64 {
+        self.outstanding.unwrap_or(0.0) + self.credit.unwrap_or(0.0)
+    }
+
     /// The figure used to rank leaks against each other.
     pub fn weight(&self) -> f64 {
         self.annual.max(self.outstanding.unwrap_or(0.0))
@@ -105,7 +112,7 @@ pub struct Totals {
 
 pub fn totals<'a>(leaks: impl IntoIterator<Item = &'a Leak>) -> Totals {
     leaks.into_iter().fold(Totals { collect: 0.0, per_year: 0.0 }, |t, l| Totals {
-        collect: t.collect + l.outstanding.unwrap_or(0.0),
+        collect: t.collect + l.recoverable(),
         per_year: t.per_year + l.annual,
     })
 }
@@ -147,6 +154,7 @@ mod tests {
             headline: String::new(),
             annual,
             outstanding,
+            credit: None,
             confidence: Confidence::Confirmed,
             confidence_reason: String::new(),
             logic: vec![],

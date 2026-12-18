@@ -154,6 +154,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
         ),
         annual,
         outstanding: None,
+        credit: Some(total),
         confidence: Confidence::Confirmed,
         confidence_reason: format!(
             "Every line matches a signed quote ({}) and a paid bill. The difference is arithmetic.",
@@ -293,6 +294,7 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
         headline: format!("Your effective card rate rose from {} to {} starting {since}.", pct(base), pct(now)),
         annual,
         outstanding: None,
+        credit: None,
         confidence: if confirmed { Confidence::Confirmed } else { Confidence::WorthALook },
         confidence_reason: if confirmed {
             format!("Confirmed from processor statements. New fee lines from {since}: {new_lines}.")
@@ -372,6 +374,7 @@ pub fn overdue(r: &Records) -> Option<Leak> {
         headline: format!("{} is tied up in {} invoices, the oldest {oldest} days past due.", money(total), late.len()),
         annual: 0.0,
         outstanding: Some(total),
+        credit: None,
         confidence: Confidence::Confirmed,
         confidence_reason: "Each invoice was sent and no matching payment has arrived in the account.".into(),
         logic: vec![
@@ -441,6 +444,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
         ),
         annual,
         outstanding: None,
+        credit: None,
         confidence: Confidence::WorthALook,
         confidence_reason: "The cost increase is measured from your own jobs, but raising a price is a judgment call. Some customers may push back, and there's no local benchmark yet.".into(),
         logic: vec![
@@ -519,6 +523,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
             headline: format!("{name} went from {} to {} a month in {}.", money(first), money(new), since.format("%B")),
             annual,
             outstanding: None,
+            credit: None,
             confidence: Confidence::Confirmed,
             confidence_reason: "Same merchant, same billing date, a higher amount every month since.".into(),
             logic: vec![
@@ -572,6 +577,7 @@ pub fn recurring(r: &Records) -> Vec<Leak> {
             headline: format!("You pay for both {} for {label}.", names.join(" and ")),
             annual: cheapest.1 * 12.0,
             outstanding: None,
+            credit: None,
             confidence: Confidence::WorthALook,
             confidence_reason: "Both are billing every month, but only you know if both are in use.".into(),
             logic: vec![
@@ -709,7 +715,18 @@ mod tests {
         let leaks = scan(&records(), &Connected { processor: false });
         let top: Vec<&Leak> = leaks.iter().take(3).collect();
         let t = crate::model::totals(top);
-        assert!(close(t.collect, 14_100.0, 0.01));
+        assert!(close(t.collect, 14_100.0 + 4_089.08, 0.01));
         assert!(close(t.per_year, 6_466.0 + 432.0, 5.0));
+    }
+
+    #[test]
+    fn approving_two_leaks_shows_both_totals() {
+        let leaks = scan(&records(), &Connected { processor: false });
+        let mut st = crate::state::State::default();
+        crate::actions::approve(&mut st, find(&leaks, "overdue"));
+        crate::actions::approve(&mut st, find(&leaks, "supplier-creep"));
+        let r = st.recovered();
+        assert!(close(r.collect, 14_100.0 + 4_089.08, 0.01));
+        assert!(close(r.per_year, 6_466.0, 5.0));
     }
 }

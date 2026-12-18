@@ -32,7 +32,7 @@ leaks draft 2                  # the drafted fix
 leaks approve 2                # owner says yes
 leaks connect processor        # adds statements, card rate moves to confirmed
 leaks dismiss 6 --reason "we use both on purpose"
-leaks brief                    # recovered total updates
+leaks brief                    # "Recovered so far" and "a year stopped" update
 leaks scan --json              # same findings, machine readable
 ```
 
@@ -62,6 +62,8 @@ Planted leaks:
 | Price increase | TrackFleet GPS went from $180 to $216 a month | $432/yr |
 | Duplicate tools | Paying for DispatchPro and JobFlow | $948/yr |
 
+"To collect" in the brief and scan is money owed back: the $14,100 of late invoices plus the $4,089.08 supplier credit. "A year" figures are kept separate and never added to it. Approving a fix moves its numbers into "Recovered so far". Dismissing one removes it from the open totals.
+
 Planted noise that should not be flagged: Summit Pipe raised PEX 6% but sent a new quote first, the phone bill moves a little each month, and some invoices are recently unpaid but not late.
 
 ## Tests
@@ -79,7 +81,8 @@ src/data.rs     load the CSVs
 src/detect.rs   the rules, plus tests
 src/model.rs    what a leak is
 src/draft.rs    template or Claude drafts
-src/state.rs    approvals and dismissals, kept in data/<biz>/.leaks/
+src/actions.rs  approve, dismiss, connect, reset (shared by every surface)
+src/state.rs    approvals, dismissals and an event log, kept in data/<biz>/.leaks/
 src/ui.rs       terminal output
 src/main.rs     commands
 ```

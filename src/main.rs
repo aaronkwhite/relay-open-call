@@ -1,6 +1,7 @@
 //! leaks: find where a small business is losing money, show the proof,
 //! and draft the fix. The owner approves everything.
 
+mod actions;
 mod data;
 mod detect;
 mod draft;
@@ -13,7 +14,7 @@ use clap::{Parser, Subcommand};
 use data::Records;
 use detect::Connected;
 use model::Leak;
-use state::{State, Status};
+use state::State;
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -103,7 +104,7 @@ fn run() -> Result<()> {
         }
         Cmd::Approve { leak } => {
             let (n, l) = find(&leaks, &leak)?;
-            st.act(&l.id, Status::Approved, "", l.weight());
+            actions::approve(&mut st, l);
             st.save(&cli.data)?;
             println!();
             ui::ok(&format!("Approved fix for #{n}: {}", l.title));
@@ -114,16 +115,15 @@ fn run() -> Result<()> {
         }
         Cmd::Dismiss { leak, reason } => {
             let (n, l) = find(&leaks, &leak)?;
-            st.act(&l.id, Status::Dismissed, &reason, l.weight());
+            actions::dismiss(&mut st, l, &reason);
             st.save(&cli.data)?;
             println!();
             ui::ok(&format!("Dismissed #{n}: {}", l.title));
-            ui::note("  Logged with your reason, so the next scan learns from it.");
+            ui::note("  Logged with your reason.");
             println!();
         }
         Cmd::Connect { source } => {
-            if !st.is_connected(&source) {
-                st.connected.push(source.clone());
+            if actions::connect(&mut st, &source) {
                 st.save(&cli.data)?;
             }
             let after = detect::scan(&records, &Connected { processor: true });
@@ -135,7 +135,8 @@ fn run() -> Result<()> {
             println!();
         }
         Cmd::Reset => {
-            State::default().save(&cli.data)?;
+            actions::reset(&mut st);
+            st.save(&cli.data)?;
             ui::ok("Cleared connections and actions.");
         }
     }

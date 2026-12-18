@@ -1,6 +1,7 @@
 //! What the owner has done: sources connected, fixes approved, findings dismissed.
 //! Stored next to the data in `.leaks/state.json`, so every action is on record.
 
+use crate::model::Totals;
 use anyhow::Result;
 use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
@@ -21,12 +22,40 @@ pub struct Action {
     pub note: String,
     /// The dollars in play when the owner acted.
     pub amount: f64,
+    /// Money to collect or ask back when the owner acted.
+    #[serde(default)]
+    pub collect: f64,
+    /// Dollars a year when the owner acted.
+    #[serde(default)]
+    pub per_year: f64,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum EventKind {
+    Approved,
+    Dismissed,
+    Connected,
+}
+
+/// One line of the audit trail. Never edited, only appended.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Event {
+    pub at: DateTime<Local>,
+    pub kind: EventKind,
+    pub leak_id: Option<String>,
+    pub title: String,
+    pub collect: f64,
+    pub per_year: f64,
+    pub reason: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct State {
     pub connected: Vec<String>,
     pub actions: BTreeMap<String, Action>,
+    #[serde(default)]
+    pub log: Vec<Event>,
 }
 
 impl State {
@@ -53,14 +82,48 @@ impl State {
         self.connected.iter().any(|s| s == source)
     }
 
-    pub fn act(&mut self, id: &str, status: Status, note: &str, amount: f64) {
-        self.actions.insert(
-            id.to_string(),
-            Action { status, at: Local::now(), note: note.to_string(), amount },
-        );
+    /// What approved fixes are worth. One action per leak, so repeats never double count.
+    pub fn recovered(&self) -> Totals {
+        self.actions.values().filter(|a| a.status == Status::Approved).fold(
+            Totals { collect: 0.0, per_year: 0.0 },
+            |t, a| Totals { collect: t.collect + a.collect, per_year: t.per_year + a.per_year },
+        )
     }
 
     pub fn status(&self, id: &str) -> Option<&Status> {
         self.actions.get(id).map(|a| &a.status)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::actions;
+    use crate::data::Records;
+    use crate::detect::{scan, Connected};
+
+    #[test]
+    fn old_state_file_loads() {
+        let json = r#"{"connected":["processor"],"actions":{"supplier-creep":{"status":"approved","at":"2026-12-18T11:00:00-05:00","note":"","amount":6466.0}}}"#;
+        let st: State = serde_json::from_str(json).unwrap();
+        assert!(st.log.is_empty());
+        assert_eq!(st.actions["supplier-creep"].per_year, 0.0);
+    }
+
+    #[test]
+    fn latest_action_wins_for_totals() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir).unwrap(), &Connected::default());
+        let a = leaks.iter().find(|l| l.id == "overdue").unwrap();
+        let b = leaks.iter().find(|l| l.id == "supplier-creep").unwrap();
+        let mut st = State::default();
+        actions::approve(&mut st, a);
+        actions::approve(&mut st, a);
+        actions::approve(&mut st, b);
+        actions::dismiss(&mut st, b, "wrong");
+        let r = st.recovered();
+        assert!((r.collect - 14_100.0).abs() < 0.01);
+        assert_eq!(r.per_year, 0.0);
+        assert_eq!(st.log.len(), 4);
     }
 }

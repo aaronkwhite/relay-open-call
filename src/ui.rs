@@ -87,16 +87,33 @@ fn bar(v: f64, max: f64, width: usize) -> String {
 }
 
 pub fn scan_table(leaks: &[Leak], s: &State) {
-    let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id) != Some(&Status::Dismissed)).collect();
-    let max = open.iter().map(|l| l.weight()).fold(1.0, f64::max);
+    let live = leaks.iter().filter(|l| s.status(&l.id) != Some(&Status::Dismissed));
+    let max = live.map(|l| l.weight()).fold(1.0, f64::max);
+    let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id).is_none()).collect();
     let mut t = Table::new();
     t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
     t.set_header(["#", "Leak", "Impact", "", "Confidence", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
     for (i, l) in leaks.iter().enumerate() {
+        if s.status(&l.id) == Some(&Status::Dismissed) {
+            let why: String = s.actions[&l.id].note.chars().take(30).collect();
+            let status = if why.is_empty() { "dismissed".to_string() } else { format!("dismissed: {why}") };
+            let dim = |c: Cell| c.fg(Color::DarkGrey).add_attribute(Attribute::Dim);
+            t.add_row(vec![
+                dim(Cell::new(i + 1)),
+                dim(Cell::new(&l.title)),
+                dim(Cell::new(impact(l)).set_alignment(CellAlignment::Right)),
+                dim(Cell::new("")),
+                dim(Cell::new(match l.confidence {
+                    Confidence::Confirmed => "confirmed",
+                    Confidence::WorthALook => "worth a look",
+                })),
+                dim(Cell::new(status)),
+            ]);
+            continue;
+        }
         let status = match s.status(&l.id) {
             Some(Status::Approved) => Cell::new("approved").fg(Color::Green),
-            Some(Status::Dismissed) => Cell::new("dismissed").fg(Color::DarkGrey),
-            None => Cell::new("open"),
+            _ => Cell::new("open"),
         };
         t.add_row(vec![
             Cell::new(i + 1).add_attribute(Attribute::Dim),
@@ -134,7 +151,8 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         let pad = w.saturating_sub(raw_len + 2);
         println!("  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed());
     };
-    let title = format!("{} leaks this week: {}", open.len(), totals(open.iter().copied()).line());
+    let noun = if open.len() == 1 { "leak" } else { "leaks" };
+    let title = format!("{} {noun} this week: {}", open.len(), totals(open.iter().copied()).line());
     line(format!("{}", title.bold()), title.chars().count());
     let sub = format!("{} · week of {}", r.business.name, r.business.as_of.format("%b %-d"));
     line(format!("{}", sub.dimmed()), sub.chars().count());
@@ -159,9 +177,20 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         line(String::new(), 0);
         pause(160);
     }
-    let sent: Vec<_> = s.actions.values().filter(|a| a.status == Status::Approved).collect();
-    let total = format!("Fixes approved: {} · {} a year addressed", sent.len(), money_round(sent.iter().map(|a| a.amount).sum()));
-    line(format!("{}", total.green()), total.chars().count());
+    let r = s.recovered();
+    let mut recovered = Vec::new();
+    if r.collect > 0.0 {
+        recovered.push(format!("Recovered so far: {}", money_round(r.collect)));
+    }
+    if r.per_year > 0.0 {
+        recovered.push(format!("{} a year stopped", money_round(r.per_year)));
+    }
+    if recovered.is_empty() {
+        recovered.push("Nothing approved yet".into());
+    }
+    for txt in recovered {
+        line(format!("{}", txt.green()), txt.chars().count());
+    }
     println!("  {}", format!("╰{rule}╯").dimmed());
     println!();
 }
