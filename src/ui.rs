@@ -100,13 +100,23 @@ pub fn hold(ms: u64) {
     sleep_paced(ms);
 }
 
-/// One line that says what the next step of the demo shows.
-pub fn caption(text: &str) {
-    println!();
-    println!("  {} {}", "▸".cyan(), text.bold());
-    println!();
-    hold(900);
+/// The start of a demo beat: a clean cut, then where we are ("3 of 10 · Why Metro?")
+/// and what it shows. On a terminal the screen is cleared, so every beat starts at the
+/// top. Piped, a rule takes its place and nothing but text is written.
+pub fn beat(step: &str, caption: &str) {
+    if std::io::stdout().is_terminal() {
+        print!("\x1b[2J\x1b[H");
+    } else {
+        println!();
+        println!("  {}", BEAT_RULE);
+    }
+    println!("  {}", step.dimmed());
+    println!("  {} {}", "▸".cyan(), caption.bold());
+    hold(1500);
 }
+
+/// What separates beats when the demo is piped.
+const BEAT_RULE: &str = "────────────────────────────────────────────────────────────────────────────────────────────────";
 
 pub fn header(r: &Records) {
     let b = &r.business;
@@ -258,7 +268,7 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
     brief_box(r, leaks, s);
 }
 
-/// The brief without the greeting, for the second look in `leaks demo`.
+/// The brief without the greeting.
 pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
     let open: Vec<&Leak> = leaks
         .iter()
@@ -324,6 +334,13 @@ pub fn ledger_line(books: &Ledger) -> String {
 
 /// `leaks next-week`: what came in, then the books.
 pub fn next_week(r: &Records, arrived: &[String], books: &Ledger) {
+    next_week_arrived(r, arrived);
+    println!();
+    println!("  {}", ledger_line(books));
+}
+
+/// The week it moved to and what came in, without the books.
+pub fn next_week_arrived(r: &Records, arrived: &[String]) {
     ok(&format!("Moved to the week of {}.", r.business.as_of.format("%b %-d")));
     if arrived.is_empty() {
         note("  Nothing new came in.");
@@ -331,8 +348,6 @@ pub fn next_week(r: &Records, arrived: &[String], books: &Ledger) {
     for chunk in wrap(&arrived.join(" "), 94) {
         println!("    {chunk}");
     }
-    println!();
-    println!("  {}", ledger_line(books));
 }
 
 /// Every open leak, added the way each one's own line shows it. `leaks ui` uses this too.
@@ -384,13 +399,6 @@ fn action_line(l: &Leak, a: &crate::state::Action) -> String {
 }
 
 pub fn show(n: usize, l: &Leak, s: &State, all: bool) {
-    show_with(n, l, s, false, all);
-}
-
-/// `demo` shows only the first evidence table and holds after each part,
-/// so it can be read before it scrolls off a 30-row screen.
-pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool, all: bool) {
-    let beat = |ms| if demo { hold(ms) };
     println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
     println!("  {}  {}", badge(l.confidence), impact(l).bold());
     if let Some(a) = s.actions.get(&l.id) {
@@ -407,8 +415,6 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool, all: bool) {
             println!("  {line}");
         }
     }
-    // The chart is the point of this step, so it gets a longer look.
-    beat(if l.chart.is_some() { 4000 } else { 1500 });
 
     section("How it was found");
     for (i, step) in l.logic.iter().enumerate() {
@@ -419,29 +425,16 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool, all: bool) {
         }
         pause(60);
     }
-    beat(3500);
 
-    for e in l.evidence.iter().take(if demo { 1 } else { usize::MAX }) {
+    for e in &l.evidence {
         section(&e.title);
-        let mut t = table();
-        t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
-        t.set_header(e.headers.iter().map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
         let (rows, hidden) = e.visible(all);
-        for row in rows {
-            t.add_row(row.iter().map(|c| {
-                let cell = Cell::new(c);
-                if c.starts_with('$') || c.ends_with('%') { cell.set_alignment(CellAlignment::Right) } else { cell }
-            }));
-        }
-        for line in t.to_string().lines() {
-            println!("  {line}");
-        }
+        evidence_table(e, rows);
         if hidden > 0 {
             println!("  {}", format!("+ {hidden} more lines, all counted in the math below").dimmed());
         }
         pause(120);
     }
-    beat(2500);
 
     section("The math");
     let wlabel = l.math.iter().map(|(k, _)| k.len()).max().unwrap_or(0);
@@ -467,6 +460,22 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool, all: bool) {
         println!("  {}", format!("Next:  leaks draft {n}    leaks dismiss {n} --reason \"...\"").cyan());
     }
     println!();
+}
+
+/// An evidence table with `rows` of its rows, money and percentages right-aligned.
+fn evidence_table(e: &Evidence, rows: &[Vec<String>]) {
+    let mut t = table();
+    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
+    t.set_header(e.headers.iter().map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+    for row in rows {
+        t.add_row(row.iter().map(|c| {
+            let cell = Cell::new(c);
+            if c.starts_with('$') || c.ends_with('%') { cell.set_alignment(CellAlignment::Right) } else { cell }
+        }));
+    }
+    for line in t.to_string().lines() {
+        println!("  {line}");
+    }
 }
 
 /// Chart width in `leaks show`, the same as the detail pane in `leaks ui`.
@@ -554,8 +563,185 @@ fn print_card(widget: impl ratatui::widgets::Widget, width: u16, height: u16) {
 /// `leaks email`: the Monday email, as it would look on a phone.
 pub fn email(e: &crate::cards::Email) {
     println!();
-    print_card(e, crate::cards::EMAIL_W, e.height(crate::cards::EMAIL_W));
+    email_card(e);
     println!();
+}
+
+/// The email card alone, with no space around it.
+pub fn email_card(e: &crate::cards::Email) {
+    print_card(e, crate::cards::EMAIL_W, e.height(crate::cards::EMAIL_W));
+}
+
+/// Columns inside the 2-column indent of a 100-column screen.
+const SCREEN_W: u16 = 98;
+
+/// The alert arriving at the right edge of the screen. On a terminal it slides in
+/// from the right in a few frames; otherwise it is drawn where it stops.
+pub fn alert_arrives(a: &crate::cards::Alert) {
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
+    use ratatui::widgets::Widget;
+    let (w, h) = (crate::cards::ALERT_W, a.height(crate::cards::ALERT_W));
+    let mut card = Buffer::empty(Rect::new(0, 0, w, h));
+    a.render(card.area, &mut card);
+    // The card with its left edge at column `x`, cut off at the screen's right edge.
+    let at = |x: u16| -> Vec<String> {
+        let mut screen = Buffer::empty(Rect::new(0, 0, SCREEN_W, h));
+        for y in 0..h {
+            for cx in 0..w.min(SCREEN_W.saturating_sub(x)) {
+                screen[(x + cx, y)] = card[(cx, y)].clone();
+            }
+        }
+        buffer_lines(&screen)
+    };
+    let stop = SCREEN_W - w;
+    frames(h, 10, 28, |t| at(SCREEN_W - ((SCREEN_W - stop) as f64 * t).round() as u16), at(stop));
+}
+
+/// Draws `last` at the cursor. On a terminal, `steps` frames come first, each drawn
+/// over the one before: `frame` gets how far along it is, eased so it slows at the end.
+/// Every frame is `rows` lines tall.
+fn frames(rows: u16, steps: u32, ms: u64, frame: impl Fn(f64) -> Vec<String>, last: Vec<String>) {
+    let tty = interactive();
+    if tty {
+        for k in 0..steps {
+            let t = k as f64 / steps as f64;
+            for line in frame(1.0 - (1.0 - t).powi(3)) {
+                println!("\x1b[2K  {line}");
+            }
+            pause(ms);
+            print!("\x1b[{rows}A");
+        }
+    }
+    for line in last {
+        if tty {
+            print!("\x1b[2K");
+        }
+        println!("  {line}");
+    }
+}
+
+/// Rows the big digits take.
+const BIG_H: u16 = 4;
+
+/// `text` in large block digits, green: money back.
+fn big_lines(text: &str) -> Vec<String> {
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
+    use ratatui::style::{Color as Tui, Style};
+    use ratatui::widgets::Widget;
+    use tui_big_text::{BigText, PixelSize};
+    let big = BigText::builder()
+        .pixel_size(PixelSize::HalfHeight)
+        .style(Style::new().fg(Tui::Green))
+        .lines(vec![text.to_string().into()])
+        .build();
+    let area = Rect::new(0, 0, (8 * text.chars().count() as u16).min(SCREEN_W), BIG_H);
+    let mut buf = Buffer::empty(area);
+    big.render(area, &mut buf);
+    buffer_lines(&buf)
+}
+
+/// "Recovered so far" in large block digits. On a terminal it counts up from $0;
+/// otherwise only the total is drawn. Exact dollars: this is money that came back.
+pub fn recovered_big(amount: f64) {
+    println!("  {}", "RECOVERED SO FAR".dimmed().bold());
+    println!();
+    frames(BIG_H, 30, 45, |t| big_lines(&dollars((amount * t).floor())), big_lines(&dollars(amount)));
+}
+
+/// Prints each line under the 2-column indent. Blank lines stay blank.
+pub fn print_lines(lines: &[String]) {
+    for line in lines {
+        if line.is_empty() { println!() } else { println!("  {line}") }
+    }
+}
+
+/// A leak's number and title, its badge and amount, its headline, and its chart under
+/// them when `chart` is set. As lines, so the demo can draw them again in place.
+pub fn head_lines(n: usize, l: &Leak, chart: bool) -> Vec<String> {
+    let mut out = vec![
+        format!("{} {}", format!("#{n}").dimmed(), l.title.bold()),
+        format!("{}  {}", badge(l.confidence), impact(l).bold()),
+        String::new(),
+    ];
+    out.extend(wrap(&l.headline, 94));
+    let drawn = match (&l.chart, chart) {
+        (Some(c), true) => chart_lines(c, l.confidence, CHART_W),
+        _ => Vec::new(),
+    };
+    if !drawn.is_empty() {
+        out.push(String::new());
+        out.extend(drawn);
+    }
+    out
+}
+
+/// On a terminal: goes back up `old` lines, draws `after` there and `under` below it
+/// again, which reads as the badge flipping in place. Otherwise `after` is printed
+/// below what is already there.
+pub fn redraw(old: usize, after: &[String], under: &[String]) {
+    if interactive() {
+        print!("\x1b[{old}A\r\x1b[J");
+        print_lines(after);
+        print_lines(under);
+    } else {
+        println!();
+        print_lines(after);
+    }
+}
+
+/// The first `steps` steps of how a leak was found.
+pub fn found(l: &Leak, steps: usize) {
+    section("How it was found");
+    for (i, step) in l.logic.iter().take(steps).enumerate() {
+        let lead = format!("{}. ", i + 1);
+        for (j, chunk) in wrap(step, 98 - lead.len()).iter().enumerate() {
+            let head = if j == 0 { lead.dimmed() } else { " ".repeat(lead.len()) };
+            println!("  {head}{chunk}");
+        }
+        pause(90);
+    }
+}
+
+/// Why a confirmed leak is sure, or what would confirm one that isn't.
+pub fn sure(l: &Leak) {
+    section(match l.confidence {
+        Confidence::Confirmed => "Why we're sure",
+        Confidence::WorthALook => "What would confirm it",
+    });
+    for chunk in wrap(&l.confidence_reason, 94) {
+        println!("  {chunk}");
+    }
+}
+
+/// The records behind a leak, cut to one screen: the first `rows` of its longest
+/// evidence table, how many there are in all, and the steps from `skip` on (what was
+/// left out on purpose). `leaks show --all` prints every row.
+pub fn proof(n: usize, l: &Leak, rows: usize, skip: usize) {
+    let Some(e) = l.evidence.iter().max_by_key(|e| e.rows.len()) else { return };
+    println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
+    section(&e.title);
+    evidence_table(e, &e.rows[..rows.min(e.rows.len())]);
+    let total = e.rows.len();
+    let counted = match l.recoverable() {
+        v if v > 0.0 => format!("Every one is counted in the {}.", dollars(v)),
+        _ => "Every one is counted in the math.".to_string(),
+    };
+    let more = total.saturating_sub(rows);
+    let lead = if more > 0 { format!("+ {} more, {} lines in all. ", count(more), count(total)) } else { format!("{} lines in all. ", count(total)) };
+    println!("  {}", format!("{lead}{counted}").dimmed());
+    let left_out: Vec<&String> = l.logic.iter().skip(skip).collect();
+    if !left_out.is_empty() {
+        section("Left out on purpose");
+        for step in left_out {
+            for chunk in wrap(step, 96) {
+                println!("  {chunk}");
+            }
+        }
+    }
+    println!();
+    println!("  {}", format!("All {} lines:  leaks show {n} --all", count(total)).cyan());
 }
 
 /// `leaks alert`: the notification, then how to answer it.
@@ -794,10 +980,11 @@ fn check_line(out: &mut impl Write, tty: bool, groups: &[Vec<crate::verify::Chec
 
 /// Shows the draft as it's written: Claude's text as it streams in, or the template
 /// typing itself out. Then each figure in it is checked against the records, in turn.
-pub fn draft(n: usize, l: &Leak, r: &Records, write: Drafter) {
+/// `next` ends it with the commands to approve or dismiss; the demo leaves them off.
+pub fn draft(n: usize, l: &Leak, r: &Records, write: Drafter, next: bool) {
     let mut out = std::io::stdout().lock();
     // Like println!, a closed stdout is fatal, so a pipe that goes away stops the draft.
-    if let Err(e) = draft_to(&mut out, interactive(), n, l, r, write) {
+    if let Err(e) = draft_to(&mut out, interactive(), n, l, r, write, next) {
         panic!("couldn't print the draft: {e}");
     }
 }
@@ -809,7 +996,7 @@ pub fn draft(n: usize, l: &Leak, r: &Records, write: Drafter) {
 /// with the cross, then the note and the template. A dash or length note shows no
 /// checks on Claude's text. A stream that stopped partway is wiped on a terminal and
 /// closed with the note otherwise, so it never looks like a finished draft.
-fn draft_to(out: &mut impl Write, tty: bool, n: usize, l: &Leak, r: &Records, write: Drafter) -> std::io::Result<()> {
+fn draft_to(out: &mut impl Write, tty: bool, n: usize, l: &Leak, r: &Records, write: Drafter, next: bool) -> std::io::Result<()> {
     writeln!(out, "  {} {}", format!("#{n}").dimmed(), format!("Draft: {}", l.title).bold())?;
     writeln!(out)?;
     let head = crate::draft::template(r, l);
@@ -874,8 +1061,10 @@ fn draft_to(out: &mut impl Write, tty: bool, n: usize, l: &Leak, r: &Records, wr
     writeln!(out)?;
     check_line(out, tty, &crate::draft::checks(&d, l))?;
     writeln!(out, "  {}", "Nothing is sent until you approve it.".dimmed())?;
-    writeln!(out)?;
-    writeln!(out, "  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan())?;
+    if next {
+        writeln!(out)?;
+        writeln!(out, "  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan())?;
+    }
     writeln!(out)
 }
 
@@ -1061,12 +1250,18 @@ pub fn dismissed(n: usize, l: &Leak) {
 
 /// `after` is the scan with the source connected.
 pub fn connected(source: &str, statements: usize, after: &[Leak]) {
-    ok(&format!("Connected {source} (read-only). {statements} monthly statements imported."));
+    print_lines(&connected_lines(source, statements, after));
+}
+
+/// What `connected` prints, as lines.
+pub fn connected_lines(source: &str, statements: usize, after: &[Leak]) -> Vec<String> {
+    let mut out = vec![format!("{} Connected {source} (read-only). {statements} monthly statements imported.", "✓".green())];
     if let Some((n, l)) = after.iter().enumerate().find(|(_, l)| l.id == "card-rate") {
         for chunk in wrap(&connected_note(n + 1, l), 94) {
-            note(&format!("  {chunk}"));
+            out.push(format!("  {chunk}").dimmed());
         }
     }
+    out
 }
 
 /// "#3 Your card processing rate went up. Now confirmed from processor statements. ..."
@@ -1418,7 +1613,7 @@ mod tests {
         let leaks = scan(&r, &Connected::default());
         let (n, l) = leaks.iter().enumerate().find(|(_, l)| l.id == "supplier-creep").unwrap();
         let mut out = Vec::new();
-        draft_to(&mut out, tty, n + 1, l, &r, write).unwrap();
+        draft_to(&mut out, tty, n + 1, l, &r, write, true).unwrap();
         let raw = String::from_utf8(out).unwrap();
         // Drop color (ESC [ ... m) and keep every other escape.
         let mut plain = String::new();

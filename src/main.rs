@@ -211,7 +211,7 @@ fn run() -> Result<()> {
                 ui::note("This finding isn't confirmed yet. Drafting anyway, but connect the source first if you can.");
                 println!();
             }
-            ui::draft(n, l, &records, draft::draft_live);
+            ui::draft(n, l, &records, draft::draft_live, true);
         }
         Cmd::Approve { leak } => {
             let (n, l) = find(&leaks, &leak)?;
