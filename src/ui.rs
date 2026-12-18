@@ -94,7 +94,7 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     t.set_header(["#", "Leak", "Impact", "", "Confidence", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
     for (i, l) in leaks.iter().enumerate() {
         let status = match s.status(&l.id) {
-            Some(Status::Approved) => Cell::new("fix sent").fg(Color::Green),
+            Some(Status::Approved) => Cell::new("approved").fg(Color::Green),
             Some(Status::Dismissed) => Cell::new("dismissed").fg(Color::DarkGrey),
             None => Cell::new("open"),
         };
@@ -115,15 +115,8 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
         println!("  {line}");
         pause(35);
     }
-    let annual: f64 = open.iter().map(|l| l.annual).sum();
-    let owed: f64 = open.iter().filter_map(|l| l.outstanding).sum();
     println!();
-    println!(
-        "  {} {} a year in leaks, plus {} waiting to be collected.",
-        "Σ".green().bold(),
-        money_round(annual).bold(),
-        money_round(owed).bold()
-    );
+    println!("  {} {}", "Σ".green().bold(), totals(open.iter().copied()).line().bold());
     println!("  {}", "Inspect one:  leaks show 1      Weekly view:  leaks brief".dimmed());
     println!();
 }
@@ -134,7 +127,6 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         .filter(|l| s.status(&l.id).is_none())
         .take(3)
         .collect();
-    let worth: f64 = open.iter().map(|l| l.weight()).sum();
     let w = 64;
     let rule = "─".repeat(w);
     println!("  {}", format!("╭{rule}╮").dimmed());
@@ -142,7 +134,7 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         let pad = w.saturating_sub(raw_len + 2);
         println!("  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed());
     };
-    let title = format!("{} leaks this week, worth about {}", open.len(), money_round(worth));
+    let title = format!("{} leaks this week: {}", open.len(), totals(open.iter().copied()).line());
     line(format!("{}", title.bold()), title.chars().count());
     let sub = format!("{} · week of {}", r.business.name, r.business.as_of.format("%b %-d"));
     line(format!("{}", sub.dimmed()), sub.chars().count());
@@ -168,7 +160,7 @@ pub fn brief(r: &Records, leaks: &[Leak], s: &State) {
         pause(160);
     }
     let sent: Vec<_> = s.actions.values().filter(|a| a.status == Status::Approved).collect();
-    let total = format!("Fixes sent: {} · {} a year addressed", sent.len(), money_round(sent.iter().map(|a| a.amount).sum()));
+    let total = format!("Fixes approved: {} · {} a year addressed", sent.len(), money_round(sent.iter().map(|a| a.amount).sum()));
     line(format!("{}", total.green()), total.chars().count());
     println!("  {}", format!("╰{rule}╯").dimmed());
     println!();

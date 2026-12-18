@@ -703,4 +703,13 @@ mod tests {
         let first_maybe = leaks.iter().position(|l| l.confidence == Confidence::WorthALook).unwrap();
         assert!(leaks[first_maybe..].iter().all(|l| l.confidence == Confidence::WorthALook));
     }
+
+    #[test]
+    fn brief_top_three_totals_match_hand_math() {
+        let leaks = scan(&records(), &Connected { processor: false });
+        let top: Vec<&Leak> = leaks.iter().take(3).collect();
+        let t = crate::model::totals(top);
+        assert!(close(t.collect, 14_100.0, 0.01));
+        assert!(close(t.per_year, 6_466.0 + 432.0, 5.0));
+    }
 }
