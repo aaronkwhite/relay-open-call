@@ -3,6 +3,7 @@
 
 mod actions;
 mod data;
+mod demo;
 mod detect;
 mod draft;
 mod model;
@@ -63,6 +64,12 @@ enum Cmd {
     Reset,
     /// Work through the leaks in an interactive view
     Ui,
+    /// A scripted walkthrough with captions. Starts and ends on a clean slate.
+    Demo {
+        /// Pause length: 1 is normal, 2 is twice as long, 0 means no pauses
+        #[arg(long, default_value_t = 1.0)]
+        pace: f64,
+    },
 }
 
 fn main() {
@@ -113,10 +120,7 @@ fn run() -> Result<()> {
             actions::approve(&mut st, l);
             st.save(&cli.data)?;
             println!();
-            ui::ok(&format!("Approved fix for #{n}: {}", l.title));
-            for step in &l.next_steps {
-                ui::note(&format!("  → {step}"));
-            }
+            ui::approved(n, l);
             println!();
         }
         Cmd::Dismiss { leak, reason } => {
@@ -124,8 +128,7 @@ fn run() -> Result<()> {
             actions::dismiss(&mut st, l, &reason);
             st.save(&cli.data)?;
             println!();
-            ui::ok(&format!("Dismissed #{n}: {}", l.title));
-            ui::note("  Logged with your reason.");
+            ui::dismissed(n, l);
             println!();
         }
         Cmd::Connect { source } => {
@@ -134,10 +137,7 @@ fn run() -> Result<()> {
             }
             let after = detect::scan(&records, &Connected { processor: true });
             println!();
-            ui::ok(&format!("Connected {source} (read-only). {} monthly statements imported.", records.processor.len()));
-            if let Some((n, l)) = after.iter().enumerate().find(|(_, l)| l.id == "card-rate") {
-                ui::note(&format!("  #{} {} is now {:?}: {}", n + 1, l.title, l.confidence, l.confidence_reason));
-            }
+            ui::connected(&source, records.processor.len(), &after);
             println!();
         }
         Cmd::Ui => {
@@ -148,6 +148,7 @@ fn run() -> Result<()> {
             }
             tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
         }
+        Cmd::Demo { pace } => demo::run(&records, &cli.data, pace)?,
         Cmd::Log => {
             ui::header(&records);
             ui::log(&st);

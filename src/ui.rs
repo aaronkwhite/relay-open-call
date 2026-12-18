@@ -8,6 +8,8 @@ use crate::state::{EventKind, State, Status};
 use comfy_table::{LineStyle, TableStyle, Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
 use owo_colors::OwoColorize;
 use std::io::{IsTerminal, Write};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 /// Header rule and a closing rule, no lines between rows.
 const STYLE: TableStyle = TableStyle::new()
@@ -18,11 +20,40 @@ pub fn interactive() -> bool {
     std::io::stdout().is_terminal() && std::env::var("LEAKS_FAST").is_err()
 }
 
+/// Multiplies every pause, stored as f64 bits. 1.0 is normal; 0 means no pauses at all.
+static PACE: AtomicU64 = AtomicU64::new(1.0f64.to_bits());
+
+pub fn set_pace(pace: f64) {
+    let pace = if pace.is_finite() && pace > 0.0 { pace } else { 0.0 };
+    PACE.store(pace.to_bits(), Ordering::Relaxed);
+}
+
+fn sleep_paced(ms: u64) {
+    std::io::stdout().flush().ok();
+    let pace = f64::from_bits(PACE.load(Ordering::Relaxed));
+    if pace > 0.0 {
+        std::thread::sleep(Duration::from_secs_f64(ms as f64 * pace / 1000.0));
+    }
+}
+
+/// A beat between lines, only on a terminal (and not with LEAKS_FAST).
 fn pause(ms: u64) {
     if interactive() {
-        std::io::stdout().flush().ok();
-        std::thread::sleep(std::time::Duration::from_millis(ms));
+        sleep_paced(ms);
     }
+}
+
+/// A reading pause for the scripted demo. Paced, on a terminal or not.
+pub fn hold(ms: u64) {
+    sleep_paced(ms);
+}
+
+/// One line that says what the next step of the demo shows.
+pub fn caption(text: &str) {
+    println!();
+    println!("  {} {}", "▸".cyan(), text.bold());
+    println!();
+    hold(900);
 }
 
 pub fn header(r: &Records) {
@@ -227,6 +258,13 @@ fn section(name: &str) {
 }
 
 pub fn show(n: usize, l: &Leak, s: &State) {
+    show_with(n, l, s, false);
+}
+
+/// `demo` shows only the first evidence table and holds after each part,
+/// so it can be read before it scrolls off a 30-row screen.
+pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
+    let beat = |ms| if demo { hold(ms) };
     println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
     println!("  {}  {}", badge(l.confidence), impact(l).bold());
     if let Some(a) = s.actions.get(&l.id) {
@@ -240,14 +278,16 @@ pub fn show(n: usize, l: &Leak, s: &State) {
     for chunk in wrap(&l.headline, 76) {
         println!("  {chunk}");
     }
+    beat(1500);
 
     section("How it was found");
     for (i, step) in l.logic.iter().enumerate() {
         println!("  {} {step}", format!("{}.", i + 1).dimmed());
         pause(60);
     }
+    beat(3500);
 
-    for e in &l.evidence {
+    for e in l.evidence.iter().take(if demo { 1 } else { usize::MAX }) {
         section(&e.title);
         let mut t = Table::new();
         t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic);
@@ -266,6 +306,7 @@ pub fn show(n: usize, l: &Leak, s: &State) {
         }
         pause(120);
     }
+    beat(2500);
 
     section("The math");
     let wlabel = l.math.iter().map(|(k, _)| k.len()).max().unwrap_or(0);
@@ -413,6 +454,29 @@ pub fn log(st: &State) {
         }
     }
     println!();
+}
+
+pub fn approved(n: usize, l: &Leak) {
+    ok(&format!("Approved fix for #{n}: {}", l.title));
+    for step in &l.next_steps {
+        note(&format!("  → {step}"));
+    }
+}
+
+pub fn dismissed(n: usize, l: &Leak) {
+    ok(&format!("Dismissed #{n}: {}", l.title));
+    note("  Logged with your reason.");
+}
+
+/// `after` is the scan with the source connected.
+pub fn connected(source: &str, statements: usize, after: &[Leak]) {
+    ok(&format!("Connected {source} (read-only). {statements} monthly statements imported."));
+    if let Some((n, l)) = after.iter().enumerate().find(|(_, l)| l.id == "card-rate") {
+        let text = format!("#{} {} is now {:?}: {}", n + 1, l.title, l.confidence, l.confidence_reason);
+        for chunk in wrap(&text, 94) {
+            note(&format!("  {chunk}"));
+        }
+    }
 }
 
 pub fn ok(msg: &str) {
