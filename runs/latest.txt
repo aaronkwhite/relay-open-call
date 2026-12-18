@@ -1,7 +1,9 @@
-$ leaks scan
 
   ▍ PROFIT LEAKS 
   Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
+
+
+  ▸ Scan a year of records for Ridgeline Plumbing.
 
   ✓  1,578 bank transactions
   ✓  1,730 supplier bill lines
@@ -23,10 +25,8 @@ $ leaks scan
   Σ $18,190 to collect · $19,140 a year to stop
   Inspect one:  leaks show 1      Weekly view:  leaks brief
 
-$ leaks brief
 
-  ▍ PROFIT LEAKS 
-  Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
+  ▸ The weekly brief: the top three leaks, in dollars.
 
   ╭────────────────────────────────────────────────────────────────╮
   │ 3 leaks this week: $18,190 to collect · $6,900 a year to stop  │
@@ -50,34 +50,121 @@ $ leaks brief
   │ Nothing approved yet                                           │
   ╰────────────────────────────────────────────────────────────────╯
 
-$ leaks ui   (TestBackend render, 100x30, main screen)
- ▍ PROFIT LEAKS    Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
 
-╭ Leaks ───────────────────────────────────────────────────────────────────────────────────────────╮
-│   #  Leak                                                           Impact          Status       │
-│ ▍ 1  3 invoices are more than 30 days late                    $14,100 owed  ━━━━━━  confirmed    │
-│   2  Metro Supply is billing above its quote            $4,090 + $6,470/yr  ━━━     confirmed    │
-│   3  TrackFleet GPS raised its price                               $430/yr  ━       confirmed    │
-│   4  Your service call fee hasn't kept up with costs             $7,970/yr  ━━━     worth a look │
-│   5  Your card processing rate went up                           $3,320/yr  ━       worth a look │
-│   6  You're paying for two scheduling tools                        $950/yr  ━       worth a look │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-╭ Details ─────────────────────────────────────────────────────────────────────────────────────────╮
-│ #1 3 invoices are more than 30 days late                                                         ┃
-│  CONFIRMED   $14,100 owed                                                                        ┃
-│                                                                                                  ┃
-│ $14,100 is tied up in 3 invoices, the oldest 75 days past due.                                   ┃
-│                                                                                                  ┃
-│ HOW IT WAS FOUND                                                                                 ┃
-│ 1. Matched every invoice to incoming payments by amount and customer.                            ┃
-│ 2. Kept invoices still unpaid 30 or more days after their due date.                              ┃
-│ 3. Left 19 newer unpaid invoices alone. They're not late enough to chase yet.                    │
-│                                                                                                  │
-│ UNPAID MORE THAN 30 DAYS                                                                         │
-│ Invoice   Customer              Sent        Due         Late     Amount                          │
-│ ───────────────────────────────────────────────────────────────────────                          │
-│ INV-1420  Greenleaf Apartments  2026-09-02  2026-09-17  75 days  $6,200                          │
-│ INV-1421  Sterling Gym          2026-09-29  2026-10-14  48 days  $4,850                          │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
- Σ $18,190 to collect · $19,140 a year to stop                                 Nothing approved yet
- ↑↓ move   enter details   d draft   a approve   x dismiss   c connect   b brief   q quit
+  ▸ Open one. Every finding shows its work.
+
+  #2 Metro Supply is billing above its quote
+   CONFIRMED   $4,090 + $6,470/yr
+
+  Metro Supply has billed 11.0% above quote Q-2026-031 since April, across 184
+  jobs.
+
+  HOW IT WAS FOUND
+  1. Matched 1730 bill lines to the quote each job was priced from.
+  2. Kept lines billed after the quote expired on 2026-04-01.
+  3. Flagged lines where the billed unit price is more than 1% above the quoted price.
+  4. Ignored vendors that sent a new quote before raising prices.
+
+  QUOTED VS BILLED, BY ITEM
+   SKU          Item                             Quoted   Billed   Change   Qty    Overcharge 
+  ────────────────────────────────────────────────────────────────────────────────────────────
+   CU-CPL-075   3/4in copper coupling             $2.85    $3.16    10.9%   1176      $364.56 
+   CU-ELB-075   3/4in copper elbow                $4.20    $4.66    11.0%   1170      $538.20 
+   CU-PIPE-10   3/4in type L copper pipe, 10ft   $38.50   $42.74    11.0%   607        $2,574 
+   CU-TEE-075   3/4in copper tee                  $5.10    $5.66    11.0%   1094      $612.64 
+  ────────────────────────────────────────────────────────────────────────────────────────────
+
+  THE MATH
+  Overcharged so far           $4,089
+  Since                        Apr 14, 2026
+  Per month                    $538.84
+  Per year if nothing changes  $6,466
+
+  CONFIDENCE
+  Every line matches a signed quote (Q-2026-031) and a paid bill. The
+  difference is arithmetic.
+
+  IF YOU APPROVE
+  → Send Metro Supply a note asking them to honor quote Q-2026-031 or issue a new one.
+  → Ask for a credit of $4,089 for lines already billed.
+  → Flag the next bill from them for review before it's paid.
+
+  Next:  leaks draft 2    leaks dismiss 2 --reason "..."
+
+
+  ▸ Draft the fix. Nothing is sent without approval.
+
+  #2 Draft: Metro Supply is billing above its quote
+  Written by template (set ANTHROPIC_API_KEY to draft with Claude)
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ To:      Metro Supply                                                │
+  │ Subject: Pricing on quote Q-2026-031                                 │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │ Hi,                                                                  │
+  │                                                                      │
+  │ We've been pricing jobs from quote Q-2026-031, and since             │
+  │ 2026-04-14 our bills have come in about 11.0% higher on the same     │
+  │ items. That's $4,089 across 184 jobs so far.                         │
+  │                                                                      │
+  │ Can you honor the quoted pricing on those lines and credit the       │
+  │ difference? If the quote needs to change going forward, please       │
+  │ send an updated one so we can price new jobs correctly.              │
+  │                                                                      │
+  │ Thanks,                                                              │
+  │ Ridgeline Plumbing team                                              │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  Nothing is sent until you approve it.
+  Approve:  leaks approve 2      Not right:  leaks dismiss 2 --reason "..."
+
+
+  ▸ Approve it.
+
+  ✓ Approved fix for #2: Metro Supply is billing above its quote
+    → Send Metro Supply a note asking them to honor quote Q-2026-031 or issue a new one.
+    → Ask for a credit of $4,089 for lines already billed.
+    → Flag the next bill from them for review before it's paid.
+
+
+  ▸ Connect the card processor to confirm the card rate.
+
+  ✓ Connected processor (read-only). 12 monthly statements imported.
+    #3 Your card processing rate went up is now Confirmed: Confirmed from processor statements.
+    New fee lines from 2026-06: network access fee 0.35%; platform fee; PCI fee.
+
+
+  ▸ The shop uses both scheduling tools on purpose. Dismiss that one, with a reason.
+
+  ✓ Dismissed #6: You're paying for two scheduling tools
+    Logged with your reason.
+
+
+  ▸ The brief again, with what's been recovered.
+
+  ╭────────────────────────────────────────────────────────────────╮
+  │ 3 leaks this week: $14,100 to collect · $3,760 a year to stop  │
+  │ Ridgeline Plumbing · week of Dec 1                             │
+  │                                                                │
+  │ 1. $14,100 is tied up in 3 invoices, the oldest 75 days past   │
+  │    due.                                                        │
+  │    $14,100 owed · confirmed                                    │
+  │    [ leaks draft 1 ]  [ leaks show 1 ]                         │
+  │                                                                │
+  │ 2. Your effective card rate rose from 2.6% to 3.1% starting    │
+  │    2026-06.                                                    │
+  │    $3,320/yr · confirmed                                       │
+  │    [ leaks draft 3 ]  [ leaks show 3 ]                         │
+  │                                                                │
+  │ 3. TrackFleet GPS went from $180.00 to $216.00 a month in      │
+  │    July.                                                       │
+  │    $430/yr · confirmed                                         │
+  │    [ leaks draft 4 ]  [ leaks show 4 ]                         │
+  │                                                                │
+  │ Recovered so far: $4,090                                       │
+  │ $6,470 a year stopped                                          │
+  ╰────────────────────────────────────────────────────────────────╯
+
+
+  Demo data is fictional. Run `leaks ui` to explore it yourself.
+
