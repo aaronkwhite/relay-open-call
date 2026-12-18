@@ -47,7 +47,7 @@ $ leaks brief
   ▍ PROFIT LEAKS 
   Ridgeline Plumbing  plumbing · 6 people · 12 months to Dec 1, 2026
 
-  Morning, Dana.
+  Morning, Dan.
 
   ╭────────────────────────────────────────────────────────────────╮
   │ 3 leaks this week: $18,190 to collect · $6,900 a year to stop  │
@@ -151,7 +151,7 @@ $ leaks draft supplier-creep
   │ send an updated one so we can price new jobs correctly.              │
   │                                                                      │
   │ Thanks,                                                              │
-  │ Dana                                                                 │
+  │ Dan                                                                  │
   │ Ridgeline Plumbing                                                   │
   └──────────────────────────────────────────────────────────────────────┘
 
@@ -180,7 +180,7 @@ $ leaks draft overdue
   │ Reach out with any questions.                                        │
   │                                                                      │
   │ Thanks,                                                              │
-  │ Dana                                                                 │
+  │ Dan                                                                  │
   │ Ridgeline Plumbing                                                   │
   └──────────────────────────────────────────────────────────────────────┘
 
@@ -209,7 +209,7 @@ $ leaks log
 
    When           What       Leak                                      Amount
   ────────────────────────────────────────────────────────────────────────────────────────
-   Dec 18 13:13   Approved   Metro Supply is billing above its quote   $4,090 + $6,470/yr
+   Dec 18 13:19   Approved   Metro Supply is billing above its quote   $4,090 + $6,470/yr
   ────────────────────────────────────────────────────────────────────────────────────────
 
   1 fix approved, 0 dismissed, 0 sources connected.

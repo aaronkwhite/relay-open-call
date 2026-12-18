@@ -64,7 +64,7 @@ fn welcome_and_brief_read_right() {
     for cmd in ["leaks demo", "leaks ui", "leaks scan", "leaks brief"] {
         assert!(welcome.contains(cmd), "{welcome}");
     }
-    let greeting = brief.find("Morning, Dana.").expect("greeting");
+    let greeting = brief.find("Morning, Dan.").expect("greeting");
     assert!(greeting < brief.find('╭').unwrap(), "greeting sits above the box:\n{brief}");
     assert!(draft.contains("Drafted from a template\n"), "{draft}");
     assert!(!draft.contains("ANTHROPIC_API_KEY"), "{draft}");

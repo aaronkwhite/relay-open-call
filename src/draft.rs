@@ -268,7 +268,7 @@ mod tests {
     fn good_claude_text_is_used() {
         let r = records();
         let leak = supplier(&r);
-        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nDana\nRidgeline Plumbing";
+        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nDan\nRidgeline Plumbing";
         let d = finish(template(&r, &leak), Ok(text.into()), &leak);
         assert_eq!(d.body, text);
         assert!(d.source.starts_with("Claude ("), "{}", d.source);
@@ -323,7 +323,7 @@ mod tests {
         for leak in all_leaks(&r) {
             let d = template(&r, &leak);
             if d.body.starts_with("Hi,") {
-                assert!(d.body.contains("Thanks,\nDana\nRidgeline Plumbing"), "{}: {}", leak.id, d.body);
+                assert!(d.body.contains("Thanks,\nDan\nRidgeline Plumbing"), "{}: {}", leak.id, d.body);
                 assert!(!d.body.contains("team"), "{}: {}", leak.id, d.body);
             }
         }
@@ -360,7 +360,7 @@ mod tests {
             assert!(!d.body.contains(customer.as_str()), "{customer} is in the shared body:\n{}", d.body);
             assert!(!d.body.contains(line.split_whitespace().next().unwrap()), "{line} is in the shared body");
         }
-        assert!(d.body.ends_with("Thanks,\nDana\nRidgeline Plumbing"), "{}", d.body);
+        assert!(d.body.ends_with("Thanks,\nDan\nRidgeline Plumbing"), "{}", d.body);
         assert!(!d.body.contains('$'), "{}", d.body);
     }
 
@@ -406,6 +406,6 @@ mod tests {
         let r = records();
         let leak = supplier(&r);
         let p = prompt(&r, &leak, &template(&r, &leak));
-        assert!(p.contains("End with: Thanks, then Dana, then Ridgeline Plumbing, each on its own line."), "{p}");
+        assert!(p.contains("End with: Thanks, then Dan, then Ridgeline Plumbing, each on its own line."), "{p}");
     }
 }
