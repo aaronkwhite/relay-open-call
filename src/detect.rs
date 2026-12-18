@@ -286,10 +286,7 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
 
     let rows = months
         .iter()
-        .map(|m| {
-            let bar = "█".repeat(((rate(m) - 0.02) * 1000.0).max(0.0).round() as usize);
-            vec![m.month.clone(), money(m.gross), money(m.fees), pct(rate(m)), bar]
-        })
+        .map(|m| vec![m.month.clone(), money(m.gross), money(m.fees), pct(rate(m))])
         .collect();
 
     let mut logic = vec![];
@@ -319,7 +316,7 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
         logic,
         evidence: vec![Evidence {
             title: if confirmed { "Effective rate by month (processor statements)".into() } else { "Effective rate by month (estimated from deposits)".into() },
-            headers: ["Month", "Card sales", "Fees", "Rate", ""].map(String::from).to_vec(),
+            headers: ["Month", "Card sales", "Fees", "Rate"].map(String::from).to_vec(),
             rows,
             more: 0,
         }],

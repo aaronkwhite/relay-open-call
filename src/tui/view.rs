@@ -233,7 +233,7 @@ fn numeric(c: &str) -> bool {
     c.starts_with('$') || c.ends_with('%') || (!c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit() || ch == ','))
 }
 
-fn evidence_table(e: &Evidence, width: u16, bar_color: Color) -> Part {
+fn evidence_table(e: &Evidence, width: u16) -> Part {
     let n = e.headers.len();
     let mut widths: Vec<u16> = (0..n)
         .map(|i| {
@@ -249,10 +249,6 @@ fn evidence_table(e: &Evidence, width: u16, bar_color: Color) -> Part {
     }
     let right: Vec<bool> = (0..n).map(|i| e.rows.first().and_then(|r| r.get(i)).is_some_and(|c| numeric(c))).collect();
     let cell = |txt: &str, i: usize| {
-        // A bar of full blocks reads as a solid slab; draw it as a thin rule instead.
-        if !txt.is_empty() && txt.chars().all(|c| c == '█') {
-            return Cell::from(Span::styled("━".repeat(txt.chars().count()), Style::new().fg(bar_color)));
-        }
         let line = Line::from(txt.to_string());
         Cell::from(if right[i] { line.right_aligned() } else { line })
     };
@@ -294,7 +290,7 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     for e in &l.evidence {
         section(&mut out, &e.title);
         parts.push(Part::Lines(std::mem::take(&mut out)));
-        parts.push(evidence_table(e, width, tone(l.confidence)));
+        parts.push(evidence_table(e, width));
         if e.more > 0 {
             out.push(Line::styled(format!("+ {} more lines, all counted in the math below", e.more), dim()));
         }
@@ -769,13 +765,26 @@ mod tests {
         assert!(out.contains("estimated from deposits"), "{out}");
     }
 
+    /// The sparkline shows the rate's shape, so the evidence is numbers only.
     #[test]
-    fn rate_bars_are_drawn_thin() {
-        let mut app = App::new(&records(), State::default());
+    fn rate_evidence_has_no_bar_column() {
+        let r = records();
+        for processor in [false, true] {
+            let leaks = crate::detect::scan(&r, &crate::detect::Connected { processor });
+            for l in &leaks {
+                for e in &l.evidence {
+                    assert!(e.headers.iter().all(|h| !h.is_empty()), "{}: {:?}", l.id, e.headers);
+                    assert!(e.rows.iter().flatten().all(|c| !c.contains('█')), "{}: {}", l.id, e.title);
+                }
+            }
+            let rate = leaks.iter().find(|l| l.id == "card-rate").unwrap();
+            assert_eq!(rate.evidence[0].headers, ["Month", "Card sales", "Fees", "Rate"]);
+        }
+        // Scrolled past the sparkline, the table itself draws no blocks.
+        let mut app = App::new(&r, State::default());
         app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
         app.scroll = 9;
         let out = render(&app, 100, 30);
         assert!(out.contains("2025-12") && !out.contains('█'), "{out}");
-        assert!(out.contains("━━━━━━"), "{out}");
     }
 }
