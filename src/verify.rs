@@ -41,7 +41,11 @@ fn month_at(s: &[char], i: usize) -> Option<(u32, usize)> {
     }
     let rest: String = s[i..].iter().take(9).collect();
     for (n, (short, long)) in MONTHS.iter().enumerate() {
-        for name in [long, short] {
+        let sept = if n == 8 { "Sept" } else { "" };
+        for name in [long, sept, short] {
+            if name.is_empty() {
+                continue;
+            }
             if rest.starts_with(name) {
                 let end = name.len();
                 if rest[end..].chars().next().is_some_and(|c| c.is_alphabetic()) {
@@ -101,10 +105,19 @@ fn tokenize(text: &str) -> Vec<Token> {
             if j + 1 < s.len() && s[j] == '.' && s[j + 1].is_ascii_digit() {
                 j += 1 + digits(&s, j + 1);
             }
-            if s.get(j) == Some(&'%') {
-                let v: f64 = s[i..j].iter().collect::<String>().parse().unwrap_or(0.0);
-                push(Kind::Pct(v), j + 1, &mut out);
-                i = j + 1;
+            let v: f64 = s[i..j].iter().collect::<String>().parse().unwrap_or(0.0);
+            let k = if s.get(j) == Some(&' ') { j + 1 } else { j };
+            let word: String = s[k..].iter().take(7).collect();
+            let sign_end = if s.get(k) == Some(&'%') {
+                Some(k + 1)
+            } else if word == "percent" && !s.get(k + 7).is_some_and(|c| c.is_alphabetic()) {
+                Some(k + 7)
+            } else {
+                None
+            };
+            if let Some(end) = sign_end {
+                push(Kind::Pct(v), end, &mut out);
+                i = end;
             } else {
                 i = j;
             }
@@ -159,9 +172,9 @@ fn tokenize(text: &str) -> Vec<Token> {
     out
 }
 
-fn supported(t: &Token, facts: &[Token], fact_text: &[&str]) -> bool {
+fn supported(t: &Token, facts: &[Token]) -> bool {
     match &t.kind {
-        Kind::Id(id) => fact_text.iter().any(|f| f.contains(id.as_str())),
+        Kind::Id(id) => facts.iter().any(|f| matches!(&f.kind, Kind::Id(q) if q == id)),
         Kind::Money(m) => facts.iter().any(|f| f.kind == Kind::Money(*m)),
         Kind::Pct(p) => facts.iter().any(|f| matches!(f.kind, Kind::Pct(q) if (p - q).abs() <= 0.05)),
         Kind::Date(m, d, y) => facts.iter().any(|f| match f.kind {
@@ -186,7 +199,7 @@ pub fn check(body: &str, facts: &[(String, String)]) -> Result<(), String> {
     let fact_text: Vec<&str> = facts.iter().map(|(_, v)| v.as_str()).collect();
     let fact_tokens: Vec<Token> = fact_text.iter().flat_map(|v| tokenize(v)).collect();
     for t in tokenize(body) {
-        if !supported(&t, &fact_tokens, &fact_text) {
+        if !supported(&t, &fact_tokens) {
             return Err(format!("Claude's draft mentioned {}, which isn't in the records. Showing the template.", t.text));
         }
     }
@@ -252,6 +265,29 @@ mod tests {
             assert_eq!(check(body, &f), Ok(()), "{body}");
         }
         assert_eq!(check("Overdue INV-1420, $6,200, due September 17.", &overdue()), Ok(()));
+    }
+
+    #[test]
+    fn ids_must_match_a_whole_token() {
+        assert_eq!(check("Quote Q-2026-03", &supplier()).unwrap_err(), note("Q-2026-03"));
+        assert_eq!(check("Quote Q-2026-031", &supplier()), Ok(()));
+        assert!(check("Invoice INV-14", &overdue()).is_err());
+        assert_eq!(check("Invoice INV-1420.", &overdue()), Ok(()));
+    }
+
+    #[test]
+    fn sept_is_september() {
+        assert_eq!(check("Due Sept 17.", &overdue()), Ok(()));
+        assert!(check("Due Sept 18.", &overdue()).is_err());
+    }
+
+    #[test]
+    fn percent_word_and_spaced_sign_are_percentages() {
+        let f = supplier();
+        assert_eq!(check("About 11 percent higher.", &f), Ok(()));
+        assert_eq!(check("About 11.0 % higher.", &f), Ok(()));
+        assert_eq!(check("About 12 percent higher.", &f).unwrap_err(), note("12 percent"));
+        assert!(check("About 12.0 % higher.", &f).is_err());
     }
 
     #[test]

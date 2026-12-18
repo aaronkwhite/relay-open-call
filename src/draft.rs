@@ -28,11 +28,29 @@ pub fn draft(r: &Records, leak: &Leak) -> Draft {
     }
 }
 
+/// A non-success reply. Carries only the status code, never the body or headers.
+#[derive(Debug)]
+struct HttpStatus(u16);
+
+impl std::fmt::Display for HttpStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "HTTP {}", self.0)
+    }
+}
+
+impl std::error::Error for HttpStatus {}
+
 /// Keeps Claude's text only if every figure in it is in the records.
 fn finish(base: Draft, claude: Result<String>, leak: &Leak) -> Draft {
     match claude {
-        // The error text is dropped on purpose, so nothing from the call reaches the screen.
-        Err(_) => Draft { source: "template (Claude unavailable)".into(), ..base },
+        // Only the status code is shown. Other error text is dropped on purpose.
+        Err(e) => {
+            let source = match e.downcast_ref::<HttpStatus>() {
+                Some(h) => format!("template (Claude unavailable: {h})"),
+                None => "template (Claude unavailable)".into(),
+            };
+            Draft { source, ..base }
+        }
         Ok(body) => match crate::verify::check(&body, &leak.draft_facts) {
             Ok(()) => Draft { body, source: format!("Claude ({})", model()), ..base },
             Err(note) => Draft { source: "template".into(), note: Some(note), ..base },
@@ -149,7 +167,7 @@ fn with_claude(key: &str, r: &Records, leak: &Leak, base: &Draft) -> Result<Stri
         }))
         .send()?;
     if !resp.status().is_success() {
-        bail!("HTTP {}", resp.status());
+        return Err(HttpStatus(resp.status().as_u16()).into());
     }
     let v: serde_json::Value = resp.json()?;
     match v["content"][0]["text"].as_str() {
@@ -206,6 +224,14 @@ mod tests {
             d.note.as_deref(),
             Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.")
         );
+    }
+
+    #[test]
+    fn http_failure_shows_only_the_status() {
+        let r = records();
+        let leak = supplier(&r);
+        let d = finish(template(&r, &leak), Err(HttpStatus(401).into()), &leak);
+        assert_eq!(d.source, "template (Claude unavailable: HTTP 401)");
     }
 
     #[test]
