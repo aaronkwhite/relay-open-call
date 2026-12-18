@@ -91,42 +91,39 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     let live = leaks.iter().filter(|l| s.status(&l.id) != Some(&Status::Dismissed));
     let max = live.map(|l| l.weight()).fold(1.0, f64::max);
     let open: Vec<&Leak> = leaks.iter().filter(|l| s.status(&l.id).is_none()).collect();
+    // One line per leak at 100 columns: no wrapping, so the widths are fixed by content.
     let mut t = Table::new();
-    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic).set_width(96);
-    t.set_header(["#", "Leak", "Impact", "", "Confidence", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
+    t.set_header(["#", "Leak", "Impact", "", "Status"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
     for (i, l) in leaks.iter().enumerate() {
-        if s.status(&l.id) == Some(&Status::Dismissed) {
-            let status = "dismissed".to_string();
-            let dim = |c: Cell| c.fg(Color::DarkGrey).add_attribute(Attribute::Dim);
-            t.add_row(vec![
-                dim(Cell::new(i + 1)),
-                dim(Cell::new(&l.title)),
-                dim(Cell::new(impact(l)).set_alignment(CellAlignment::Right)),
-                dim(Cell::new("")),
-                dim(Cell::new(match l.confidence {
-                    Confidence::Confirmed => "confirmed",
-                    Confidence::WorthALook => "worth a look",
-                })),
-                dim(Cell::new(status)),
-            ]);
-            continue;
-        }
-        let status = match s.status(&l.id) {
-            Some(Status::Approved) => Cell::new("approved").fg(Color::Green),
-            _ => Cell::new("open"),
+        let tone = if l.confidence == Confidence::Confirmed { Color::Green } else { Color::Yellow };
+        let row = match s.status(&l.id) {
+            Some(Status::Dismissed) => {
+                let dim = |c: Cell| c.fg(Color::DarkGrey).add_attribute(Attribute::Dim);
+                vec![
+                    dim(Cell::new(i + 1)),
+                    dim(Cell::new(&l.title)),
+                    dim(Cell::new(impact(l)).set_alignment(CellAlignment::Right)),
+                    dim(Cell::new("")),
+                    dim(Cell::new("dismissed")),
+                ]
+            }
+            status => vec![
+                Cell::new(i + 1).add_attribute(Attribute::Dim),
+                Cell::new(&l.title),
+                Cell::new(impact(l)).set_alignment(CellAlignment::Right).add_attribute(Attribute::Bold),
+                Cell::new(bar(l.weight(), max, 6)).fg(tone),
+                match status {
+                    Some(_) => Cell::new("approved").fg(Color::Green).add_attribute(Attribute::Bold),
+                    None => Cell::new(match l.confidence {
+                        Confidence::Confirmed => "confirmed",
+                        Confidence::WorthALook => "worth a look",
+                    })
+                    .fg(tone),
+                },
+            ],
         };
-        t.add_row(vec![
-            Cell::new(i + 1).add_attribute(Attribute::Dim),
-            Cell::new(&l.title),
-            Cell::new(impact(l)).set_alignment(CellAlignment::Right).add_attribute(Attribute::Bold),
-            Cell::new(bar(l.weight(), max, 14)).fg(if l.confidence == Confidence::Confirmed { Color::Green } else { Color::Yellow }),
-            Cell::new(match l.confidence {
-                Confidence::Confirmed => "confirmed",
-                Confidence::WorthALook => "worth a look",
-            })
-            .fg(if l.confidence == Confidence::Confirmed { Color::Green } else { Color::Yellow }),
-            status,
-        ]);
+        t.add_row(row);
     }
     for line in t.to_string().lines() {
         println!("  {line}");
