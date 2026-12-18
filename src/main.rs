@@ -190,7 +190,7 @@ fn run() -> Result<()> {
                 return Ok(());
             };
             if hold || pay {
-                actions::alert(&mut st, &a.bill, if hold { AlertAction::Held } else { AlertAction::Paid });
+                actions::alert(&mut st, &a, if hold { AlertAction::Held } else { AlertAction::Paid });
                 st.save(&cli.data)?;
                 println!();
                 ui::ok(&if hold { a.held() } else { a.paid() });

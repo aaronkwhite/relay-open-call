@@ -314,7 +314,7 @@ impl App {
     /// Holds or pays the bill the alert is about. The alert goes once it's answered.
     fn answer_alert(&mut self, act: AlertAction) -> bool {
         let Some(a) = self.alert.clone() else { return false };
-        actions::alert(&mut self.st, &a.bill, act);
+        actions::alert(&mut self.st, &a, act);
         self.say(&match act {
             AlertAction::Held => format!("Held {}. Waiting on {}.", a.bill, a.vendor),
             AlertAction::Paid => format!("{} will pay {}.", a.bill, a.when),
@@ -651,7 +651,7 @@ mod tests {
         assert_eq!(app.alert.as_ref().map(|a| a.bill.as_str()), Some("B-1802"));
         assert!(app.alert_showing());
         let mut held = State::default();
-        actions::alert(&mut held, "B-1802", AlertAction::Held);
+        actions::alert(&mut held, app.alert.as_ref().unwrap(), AlertAction::Held);
         assert!(App::new(&r, held).alert.is_none());
         let mut gone = State::default();
         let leaks = scan(&r, &Connected::default());
@@ -720,6 +720,7 @@ mod tests {
         assert!(app.on_key(&r, KeyCode::Char('h')), "changed, so the loop saves");
         assert_eq!(app.st.alerts.get("B-1802"), Some(&AlertAction::Held));
         assert_eq!(app.st.log.last().unwrap().kind, crate::state::EventKind::Held);
+        assert_eq!(app.st.log.last().unwrap().title, "Metro Supply bill B-1802, $202 over quote");
         assert_eq!(app.toast.as_ref().unwrap().0, "Held B-1802. Waiting on Metro Supply.");
         assert!(app.alert.is_none() && !app.alert_showing());
         assert!(!app.on_key(&r, KeyCode::Char('h')), "nothing left to hold");
@@ -738,6 +739,7 @@ mod tests {
         assert!(app.on_key(&r, KeyCode::Char('p')));
         assert_eq!(app.st.alerts.get("B-1802"), Some(&AlertAction::Paid));
         assert_eq!(app.st.log.last().unwrap().kind, crate::state::EventKind::Paid);
+        assert_eq!(app.st.log.last().unwrap().title, "Metro Supply bill B-1802, $202 over quote");
         assert_eq!(app.toast.as_ref().unwrap().0, "B-1802 will pay Friday.");
         assert!(app.alert.is_none());
         assert_eq!(app.st.status("supplier-creep"), None, "the leak stays open");

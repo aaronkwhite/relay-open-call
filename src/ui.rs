@@ -1117,6 +1117,21 @@ mod tests {
     }
 
     #[test]
+    fn held_and_paid_name_the_bill_and_its_overcharge() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected::default());
+        let a = crate::cards::alert(&r, &leaks, &State::default()).unwrap();
+        for (act, word) in [(crate::state::AlertAction::Held, "Held"), (crate::state::AlertAction::Paid, "Paid")] {
+            let mut st = State::default();
+            crate::actions::alert(&mut st, &a, act);
+            let lines = plain(&st);
+            assert!(lines[0].ends_with(&format!("  {word}")), "{lines:?}");
+            assert_eq!(lines[1], "│  Metro Supply bill B-1802, $202 over quote", "{lines:?}");
+        }
+    }
+
+    #[test]
     fn long_reason_wraps_within_100_columns_and_survives() {
         let reason = "We use both scheduling tools on purpose because the field crew lives in one and the office lives in the other, and the owner wants the old calendar kept until the spring season is over for good.";
         assert!(reason.len() > 190);

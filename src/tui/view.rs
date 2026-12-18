@@ -965,10 +965,10 @@ mod tests {
         crate::actions::dismiss(&mut app.st, &app.leaks[app.selected].clone(), "We use both on purpose.");
         app.on_key(&r, ratatui::crossterm::event::KeyCode::Char('l'));
         let out = render(&app, 100, 30);
-        for want in ["● ", "Held", "B-1802", "Dismissed", "\"We use both on purpose.\"", "0 fixes approved, 1 dismissed, 0 sources connected."] {
+        for want in ["● ", "Held", "Metro Supply bill B-1802, $202 over quote", "Dismissed", "\"We use both on purpose.\"", "0 fixes approved, 1 dismissed, 0 sources connected."] {
             assert!(out.contains(want), "{want}:\n{out}");
         }
-        assert!(out.contains("│  ●  ") && out.contains("│  │  B-1802"), "a rail runs down the events:\n{out}");
+        assert!(out.contains("│  ●  ") && out.contains("│  │  Metro Supply bill B-1802, $202 over quote"), "a rail runs down the events:\n{out}");
     }
 
     #[test]
