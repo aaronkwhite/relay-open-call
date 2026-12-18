@@ -105,7 +105,7 @@ impl State {
         std::fs::read_to_string(p)
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok())
-            .ok_or_else(|| anyhow!("Couldn't read the saved state. Run leaks reset."))
+            .ok_or_else(|| anyhow!("Couldn't read the saved state. Run leeks reset."))
     }
 
     /// Writes a temp file next to the state, then renames it over, so a crash
@@ -232,7 +232,7 @@ mod tests {
         std::fs::write(State::path(&d), "{\"connected\": [").unwrap();
         let err = State::load(&d).unwrap_err();
         std::fs::remove_dir_all(&d).unwrap();
-        assert_eq!(format!("{err:#}"), "Couldn't read the saved state. Run leaks reset.");
+        assert_eq!(format!("{err:#}"), "Couldn't read the saved state. Run leeks reset.");
     }
 
     #[test]

@@ -1,11 +1,11 @@
-//! Closing the reader early (`leaks show ... | head`) must end quietly.
+//! Closing the reader early (`leeks show ... | head`) must end quietly.
 
 use std::io::{BufRead, BufReader, Read};
 use std::process::{Command, Stdio};
 
 #[test]
 fn closed_stdout_does_not_panic() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_leaks"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_leeks"))
         .args(["show", "supplier-creep", "--all"])
         .env("LEAKS_FAST", "1")
         .env_remove("ANTHROPIC_API_KEY")

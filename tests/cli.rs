@@ -21,7 +21,7 @@ fn data_copy(name: &str) -> PathBuf {
 }
 
 fn leaks(data: Option<&Path>, cwd: &Path, args: &[&str]) -> Output {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_leaks"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_leeks"));
     cmd.args(args)
         .current_dir(cwd)
         .env("LEAKS_FAST", "1")
@@ -31,7 +31,7 @@ fn leaks(data: Option<&Path>, cwd: &Path, args: &[&str]) -> Output {
     if let Some(d) = data {
         cmd.env("LEAKS_DATA", d);
     }
-    cmd.output().expect("leaks runs")
+    cmd.output().expect("leeks runs")
 }
 
 fn text(b: &[u8]) -> String {
@@ -95,7 +95,7 @@ fn broken_state_file_is_recoverable() {
     std::fs::remove_dir_all(&data).unwrap();
 
     assert!(!scan.status.success());
-    assert!(text(&scan.stderr).contains("Couldn't read the saved state. Run leaks reset."), "{}", text(&scan.stderr));
+    assert!(text(&scan.stderr).contains("Couldn't read the saved state. Run leeks reset."), "{}", text(&scan.stderr));
     assert!(!text(&scan.stderr).contains("line 1"), "no raw parser error: {}", text(&scan.stderr));
     assert!(demo.status.success(), "{}", text(&demo.stderr));
     assert!(reset.status.success(), "{}", text(&reset.stderr));

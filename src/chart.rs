@@ -1,6 +1,6 @@
 //! Charts in the leak detail. The data is built from the records once, at scan
 //! time, so it can be tested on its own. `render` draws it into a ratatui buffer,
-//! which `leaks ui` shows in place and `leaks show` prints line by line.
+//! which `leeks ui` shows in place and `leeks show` prints line by line.
 
 use crate::data::{QuoteLine, Records};
 use crate::model::{money, pct};

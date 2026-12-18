@@ -37,7 +37,7 @@ The detection logic and the copy have to follow these. They're the core of the p
 
 Repo: https://github.com/aaronkwhite/relay-open-call. Read `README.md` first.
 
-- `leaks scan | brief | show | draft | approve | dismiss | connect processor | reset`, plus `scan --json`
+- `leeks scan | brief | show | draft | approve | dismiss | connect processor | reset`, plus `scan --json`
 - 6 rule-based detectors in `src/detect.rs`, and 9 tests that check every planted leak is found, the noise isn't flagged, and the dollar figures match hand math
 - The sample business in `data/ridgeline`, built by `scripts/generate_data.py` (fixed seed)
 - Claude drafting in `src/draft.rs` (needs `ANTHROPIC_API_KEY`), with a template fallback
@@ -63,7 +63,7 @@ Money owed and yearly amounts are never added together. The headline reads "$18,
 
 Replace any "recovered = approved amounts" logic. Track three totals: Recovered so far (money actually back, as the records show), Stopped (recurring costs that no longer appear in transactions), and In progress (approved, waiting on someone else). See "Approved is not recovered" in DEMO.md. Add tests.
 
-### P0. Week two data and `leaks next-week`
+### P0. Week two data and `leeks next-week`
 
 Make the data changes listed in DEMO.md: an owner name, a December Metro bill for the alert, Greenleaf paying, and the Metro credit. `next-week` applies them and moves `as_of` forward 7 days. `reset` restores week one. The original tests keep passing against week one.
 
@@ -71,7 +71,7 @@ Make the data changes listed in DEMO.md: an owner name, a December Metro bill fo
 
 Stream Claude's draft as it's written. Then check every dollar amount, percentage, date and quote id against the leak's `draft_facts`, turning each one green with a check mark as it passes. Also reject em dashes and drafts over 120 words. If any check fails, show the template draft with a one-line note saying why. Without a key, the template types itself out. Test with canned output. No network calls in tests.
 
-### P1. `leaks email` and `leaks alert`
+### P1. `leeks email` and `leeks alert`
 
 The phone-width email card and the alert card, exactly as mocked in DEMO.md and drawn from live data. The email changes in week two to show the recovered totals. The alert only fires when its three conditions are true.
 
@@ -79,21 +79,21 @@ The phone-width email card and the alert card, exactly as mocked in DEMO.md and 
 
 The braille price chart for supplier creep, the rate sparkline for card fees, and `show --all` for every line behind the number.
 
-### P1. `leaks ui`
+### P1. `leeks ui`
 
 The ratatui app. Leak list on the left, detail on the right, the email and log reachable by key, and the alert sliding in from the top right after `next-week`. Keys: arrows to move, `d` draft, `a` approve, `x` dismiss with a reason, `c` connect, `e` email, `l` log, `n` next week, `q` quit. It has to look right at 100 by 30.
 
-### P1. `leaks log`
+### P1. `leeks log`
 
 A vertical timeline of every approval, dismissal and connection, with the time, the amount and the reason.
 
-### P1. `leaks demo` and the GIF
+### P1. `leeks demo` and the GIF
 
 Plays Dan's week in the full-screen view (DEMO.md), with `--captions` for a story line and `--cli` for the plain 10-beat walkthrough, using `--pace` (default 1.0). It resets state first and leaves things clean afterward. Add a `story.tape` for VHS that records to `assets/demo.gif`, and embed the GIF at the top of the README.
 
 ### P2. Polish
 
-- `leaks` with no arguments shows a welcome and three commands to try
+- `leeks` with no arguments shows a welcome and three commands to try
 - `--help` text in the product's voice
 - Output reads well with `NO_COLOR` and when piped
 - `cargo clippy -- -D warnings` passes clean
@@ -109,7 +109,7 @@ Plays Dan's week in the full-screen view (DEMO.md), with `--captions` for a stor
 ## Done means
 
 - Every P0 and P1 item is shipped, tests pass, and clippy is clean.
-- `leaks demo` plays Dan's week end to end, and `leaks demo --cli` plays the 10 beats in DEMO.md.
+- `leeks demo` plays Dan's week end to end, and `leeks demo --cli` plays the 10 beats in DEMO.md.
 - A fresh clone runs `cargo run --release -- demo` with nothing else set up.
 - The README has the GIF, the demo steps and the hand-checked figures.
 - The output has been read on screen for typos, alignment and wrapping. Paste a sample into `runs/latest.txt`.

@@ -1,4 +1,4 @@
-# Records `leaks demo` for the README at 100 by 30, and saves stills of each step to runs/demo/.
+# Records `leeks demo` for the README at 100 by 30, and saves stills of each step to runs/demo/.
 # Run from the repo root:  vhs story.tape
 #
 # The GIF plays with captions at --pace 0.7, a little quicker than the narration pace (1.0),
@@ -24,7 +24,7 @@ Hide
 Type "unset ANTHROPIC_API_KEY; cargo build --release --quiet && export PATH=$PWD/target/release:$PATH; export LEAKS_DATA=$(mktemp -d)/ridgeline; cp -R data/ridgeline $LEAKS_DATA; clear"
 Enter
 Wait@180s
-Type "leaks demo --captions --pace 0.7"
+Type "leeks demo --captions --pace 0.7"
 Enter
 Wait+Screen /PROFIT LEAKS/
 Show
@@ -111,7 +111,7 @@ Hide
 Sleep 3s
 
 # Without --captions, the default: no caption bar. One still of the email to show it.
-Type "clear; leaks demo --pace 0.5"
+Type "clear; leeks demo --pace 0.5"
 Enter
 Wait+Screen /Subject: \$18,189 to collect/
 Sleep 1s

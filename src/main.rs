@@ -23,7 +23,7 @@ use model::Leak;
 use state::{AlertAction, State};
 use std::path::{Path, PathBuf};
 
-/// Shown under `leaks demo --help`: the demo drafts two messages.
+/// Shown under `leeks demo --help`: the demo drafts two messages.
 const DEMO_DRAFTING: &str = "The story drafts two messages, and --cli drafts one. With ANTHROPIC_API_KEY set, \
 each draft uses Claude and is a paid API call. Without the key, drafts come from a template. Nothing is sent either way.";
 
@@ -32,7 +32,7 @@ const DRAFTING: &str = "Drafts use Claude when ANTHROPIC_API_KEY is set. That is
 Without the key, drafts come from a template. Nothing is sent either way.";
 
 #[derive(Parser)]
-#[command(name = "leaks", version, about = "Find where a small business is losing money, show the proof, and draft the fix.")]
+#[command(name = "leeks", version, about = "Find where a small business is losing money, show the proof, and draft the fix.")]
 struct Cli {
     /// Folder of the business's records. Defaults to the sample business
     #[arg(
@@ -74,7 +74,7 @@ enum Cmd {
     },
     /// One leak in full: how it was found, the records, the math
     Show {
-        /// A number from leaks scan, or a leak id
+        /// A number from leeks scan, or a leak id
         leak: String,
         /// Print every record behind the number, not just the latest
         #[arg(long)]
@@ -83,17 +83,17 @@ enum Cmd {
     /// Draft the fix in the owner's voice
     #[command(after_help = DRAFTING)]
     Draft {
-        /// A number from leaks scan, or a leak id
+        /// A number from leeks scan, or a leak id
         leak: String,
     },
     /// Approve the fix. Nothing goes out without this
     Approve {
-        /// A number from leaks scan, or a leak id
+        /// A number from leeks scan, or a leak id
         leak: String,
     },
     /// Say a finding is wrong, and why
     Dismiss {
-        /// A number from leaks scan, or a leak id
+        /// A number from leeks scan, or a leak id
         leak: String,
         /// Why it's wrong. Kept on record
         #[arg(long)]
@@ -130,7 +130,7 @@ enum Cmd {
 }
 
 fn main() {
-    // Let `leaks ... | head` end quietly instead of panicking in println!.
+    // Let `leeks ... | head` end quietly instead of panicking in println!.
     #[cfg(unix)]
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
@@ -265,7 +265,7 @@ fn run() -> Result<()> {
         Cmd::Ui => {
             use std::io::IsTerminal;
             if !std::io::stdout().is_terminal() {
-                eprintln!("leaks ui needs a terminal. Try leaks scan.");
+                eprintln!("leeks ui needs a terminal. Try leeks scan.");
                 std::process::exit(1);
             }
             let app = tui::app::App::new(&records, st);
@@ -274,7 +274,7 @@ fn run() -> Result<()> {
         Cmd::NextWeek => {
             if st.week >= 2 {
                 ui::header(&records);
-                ui::note("It's already week two. Run leaks reset to go back to the first week.");
+                ui::note("It's already week two. Run leeks reset to go back to the first week.");
                 println!();
                 return Ok(());
             }
@@ -315,5 +315,5 @@ fn find<'a>(leaks: &'a [Leak], key: &str) -> Result<(usize, &'a Leak)> {
         return Ok((i + 1, &leaks[i]));
     }
     let ids: Vec<&str> = leaks.iter().map(|l| l.id.as_str()).collect();
-    bail!("no leak '{key}'. Use a number from `leaks scan` or one of: {}", ids.join(", "))
+    bail!("no leak '{key}'. Use a number from `leeks scan` or one of: {}", ids.join(", "))
 }

@@ -1,4 +1,4 @@
-# Walks through `leaks ui` at 100 by 30 and saves a screenshot after each step.
+# Walks through `leeks ui` at 100 by 30 and saves a screenshot after each step.
 # Run from the repo root after `cargo build --release`:  vhs runs/ui/ui.tape
 # It works on a copy of the sample records, so the real ones are never touched.
 
@@ -14,13 +14,13 @@ Set TypingSpeed 40ms
 
 # Drafts in this walkthrough use the template, never the API.
 Hide
-Type "unset ANTHROPIC_API_KEY; export LEAKS_DATA=$(mktemp -d)/ridgeline; cp -R data/ridgeline $LEAKS_DATA; LEAKS_FAST=1 ./target/release/leaks reset >/dev/null; clear"
+Type "unset ANTHROPIC_API_KEY; export LEAKS_DATA=$(mktemp -d)/ridgeline; cp -R data/ridgeline $LEAKS_DATA; LEAKS_FAST=1 ./target/release/leeks reset >/dev/null; clear"
 Enter
 Sleep 500ms
 Show
 
 # The bill alert waits a moment, then slides in from the top right.
-Type "./target/release/leaks ui"
+Type "./target/release/leeks ui"
 Enter
 Sleep 600ms
 Screenshot runs/ui/01-alert-sliding.png

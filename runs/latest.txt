@@ -1,7 +1,7 @@
-$ leaks reset
+$ leeks reset
   ✓ Cleared connections and actions. Back to the first week.
 
-$ leaks demo --pace 0
+$ leeks demo --pace 0
 
   ────────────────────────────────────────────────────────────────────────────────────────────────
   1 of 10 · Meet Ridgeline
@@ -12,12 +12,12 @@ $ leaks demo --pace 0
 
   Finds where the business is losing money, shows the proof, and drafts the fix.
 
-  leaks demo    Watch Dan's week, start to finish
-  leaks ui      Work through the leaks yourself
-  leaks scan    Every leak found, ranked by dollars
-  leaks brief   This week's top three
+  leeks demo    Watch Dan's week, start to finish
+  leeks ui      Work through the leaks yourself
+  leeks scan    Every leak found, ranked by dollars
+  leeks brief   This week's top three
 
-  Every command: leaks --help
+  Every command: leeks --help
 
 
   ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ $ leaks demo --pace 0
   Summit Pipe & Valve raised 3/4in PEX 6% but sent quote Q-2026-077 on July 25 first, so it isn't
   flagged.
 
-  All 736 lines:  leaks show 2 --all
+  All 736 lines:  leeks show 2 --all
 
   ────────────────────────────────────────────────────────────────────────────────────────────────
   5 of 10 · Fix it
@@ -212,7 +212,7 @@ $ leaks demo --pace 0
   Σ $11,720 a year to stop
   In progress: $18,189
 
-  Inspect one:  leaks show 1      Weekly view:  leaks brief
+  Inspect one:  leeks show 1      Weekly view:  leeks brief
 
 
   ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -304,7 +304,8 @@ $ leaks demo --pace 0
   2 fixes approved, 1 dismissed, 1 source connected.
 
 
-  Demo data is fictional. Run `leaks ui` to explore it yourself.
+  Demo data is fictional. Run `leeks ui` to explore it yourself.
 
-$ leaks reset
+
+$ leeks reset
   ✓ Cleared connections and actions. Back to the first week.

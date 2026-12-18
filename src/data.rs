@@ -153,7 +153,7 @@ impl Records {
         let mut transactions: Vec<Transaction> = read(dir, "transactions.csv")?;
         if week >= 2 {
             if !dir.join(WEEK_TWO).is_dir() {
-                bail!("These records have no second week. Run leaks reset.");
+                bail!("These records have no second week. Run leeks reset.");
             }
             transactions.extend(read::<Transaction>(&dir.join(WEEK_TWO), "transactions.csv")?);
             business.as_of += Duration::days(7);
@@ -250,7 +250,7 @@ mod tests {
         let err = Records::load(&tmp, 2).unwrap_err();
         std::fs::remove_dir_all(&tmp).unwrap();
         assert_eq!(one.unwrap(), 0, "scheduled.csv is optional");
-        assert_eq!(format!("{err:#}"), "These records have no second week. Run leaks reset.");
+        assert_eq!(format!("{err:#}"), "These records have no second week. Run leeks reset.");
     }
 
     #[test]

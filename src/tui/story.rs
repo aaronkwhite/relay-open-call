@@ -1,4 +1,4 @@
-//! `leaks demo`: the full-screen view playing the story by itself, for a screen
+//! `leeks demo`: the full-screen view playing the story by itself, for a screen
 //! recording with a voiceover. The script is plain data. The player presses its keys
 //! through the same `App::on_key` an owner's keys go through, so every figure on screen
 //! is the live one. All it adds is what a recording needs: a chapter chip, the key just
@@ -160,7 +160,7 @@ pub const SCRIPT: &[Step] = &[
     Wait(600),
 ];
 
-/// How long a toast stays up, at pace 1, as in `leaks ui`.
+/// How long a toast stays up, at pace 1, as in `leeks ui`.
 const TOAST_MS: u64 = 4000;
 /// How long a key's chip stays up.
 const CHIP_MS: u64 = 1200;
@@ -178,7 +178,7 @@ const FADE_MS: u64 = 90;
 /// The count-up, start to finish.
 const COUNT_MS: u64 = 2600;
 
-/// What the story shows on top of the view. Only `leaks demo` sets it.
+/// What the story shows on top of the view. Only `leeks demo` sets it.
 #[derive(Debug, Clone, Default)]
 pub struct Show {
     /// `--captions`: draw the caption bar.
@@ -507,7 +507,7 @@ fn story_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut App, w: &mut Wo
             terminal.draw(|f| view::draw(f, app))?;
             return Ok(());
         }
-        // While the alert slides in, frames come at the slide's own pace, as in `leaks ui`.
+        // While the alert slides in, frames come at the slide's own pace, as in `leeks ui`.
         let wait = if app.sliding() { super::app::FRAME } else { FRAME };
         if event::poll(wait)?
             && let Event::Key(key) = event::read()?
@@ -602,7 +602,7 @@ mod tests {
         assert!(matches!(app.mode, Mode::Normal));
         let show = app.show.as_ref().unwrap();
         assert!(show.card.is_none() && show.count.is_none() && show.caption.is_none());
-        // Every change was saved as it happened, the way `leaks ui` saves.
+        // Every change was saved as it happened, the way `leeks ui` saves.
         let saved = State::load(&w.data).unwrap();
         std::fs::remove_dir_all(&w.data).unwrap();
         assert_eq!(saved.week, 2);
@@ -680,7 +680,7 @@ mod tests {
         assert_eq!(after, kept);
         std::fs::remove_dir_all(&w.data).unwrap();
 
-        // `leaks ui` re-ranks: the confirmed card rate moves up.
+        // `leeks ui` re-ranks: the confirmed card rate moves up.
         let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).unwrap();
         let mut ui = App::new(&r, State::default());
         ui.alert_closed = true;

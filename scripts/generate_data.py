@@ -7,7 +7,7 @@ good detector should leave alone. Output is deterministic (fixed seed).
 
     python3 scripts/generate_data.py            # writes data/ridgeline/
 
-It also writes the week after the as-of date, for `leaks next-week`:
+It also writes the week after the as-of date, for `leeks next-week`:
 scheduled.csv (bills received but not yet paid) and week2/transactions.csv.
 Neither changes the week-one files, and neither draws from the random seed.
 """

@@ -55,7 +55,7 @@ impl Evidence {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Leak {
-    /// Stable id, used on the command line (`leaks show supplier-creep`).
+    /// Stable id, used on the command line (`leeks show supplier-creep`).
     pub id: String,
     pub kind: Kind,
     pub title: String,
