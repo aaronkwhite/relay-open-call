@@ -2,3 +2,4 @@ target/
 .leaks/
 .env
 .env.*
+.superpowers/

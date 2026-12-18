@@ -227,7 +227,7 @@ In `src/tui/view.rs` with `ratatui::backend::TestBackend`:
 - Consumes: `actions::*`, all `ui::` renderers.
 - Produces: `pub fn run(records: &Records, data: &Path, pace: f64) -> Result<()>`.
 
-**Steps of the walkthrough, each preceded by a one-line caption:** reset; scan; brief; show `supplier-creep`; draft `supplier-creep`; approve it; connect processor (caption says the card rate is now confirmed); dismiss `duplicate-tools` with reason `We use both on purpose.`; final brief with recovered totals. Use leak ids, never rank numbers. Reset state at the start and at the end (also on error).
+**Steps of the walkthrough, each preceded by a one-line caption:** reset; scan; brief; show `supplier-creep`; draft `supplier-creep`; approve it; connect processor (caption says the card rate is now confirmed); dismiss `duplicate-scheduling` with reason `We use both on purpose.`; final brief with recovered totals. Use leak ids, never rank numbers. Reset state at the start and at the end (also on error).
 
 - [ ] **Step 1: Write failing test** `demo_runs_and_leaves_state_clean`: copy `data/ridgeline` to a temp dir, `demo::run(.., pace 0.0)`, assert `Ok` and `State::load(tmp)` has no actions, no connections, empty log.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.**
