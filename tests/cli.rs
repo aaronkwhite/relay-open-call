@@ -15,6 +15,8 @@ fn data_copy(name: &str) -> PathBuf {
             std::fs::copy(&p, tmp.join(p.file_name().unwrap())).unwrap();
         }
     }
+    std::fs::create_dir_all(tmp.join("week2")).unwrap();
+    std::fs::copy(src.join("week2/transactions.csv"), tmp.join("week2/transactions.csv")).unwrap();
     tmp
 }
 
@@ -98,4 +100,38 @@ fn broken_state_file_is_recoverable() {
     assert!(demo.status.success(), "{}", text(&demo.stderr));
     assert!(reset.status.success(), "{}", text(&reset.stderr));
     assert!(after.status.success(), "{}", text(&after.stderr));
+}
+
+#[test]
+fn next_week_counts_what_came_back_and_reset_goes_back() {
+    let data = data_copy("next-week");
+    let run = |args: &[&str]| {
+        let out = leaks(Some(&data), &data, args);
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        text(&out.stdout)
+    };
+    run(&["approve", "overdue"]);
+    run(&["approve", "supplier-creep"]);
+    let week_one = run(&["brief"]);
+    let moved = run(&["next-week"]);
+    let again = run(&["next-week"]);
+    let week_two = run(&["brief"]);
+    let scan = run(&["scan"]);
+    run(&["reset"]);
+    let after_reset = run(&["brief"]);
+    std::fs::remove_dir_all(&data).unwrap();
+
+    assert!(week_one.contains("In progress: $18,189"), "{week_one}");
+    assert!(!week_one.contains("Recovered so far"), "approved is not recovered: {week_one}");
+    assert!(moved.contains("Moved to the week of Dec 8."), "{moved}");
+    assert!(moved.contains("Greenleaf Apartments paid $6,200.00. Metro Supply credited $4,089.08."), "{moved}");
+    assert!(moved.contains("Recovered so far: $10,289 · In progress: $7,900"), "{moved}");
+    assert!(again.contains("It's already week two."), "{again}");
+    assert!(week_two.contains("Recovered so far: $10,289 · In progress: $7,900"), "{week_two}");
+    assert!(week_two.contains("week of Dec 8"), "{week_two}");
+    assert!(scan.contains("#1 approved, waiting on customers"), "{scan}");
+    assert!(scan.contains("#2 approved, waiting on Metro Supply"), "{scan}");
+    assert!(scan.lines().all(|l| l.chars().count() <= 100), "{scan}");
+    assert!(scan.contains("2 invoices are more than 30 days late"), "{scan}");
+    assert!(after_reset.contains("week of Dec 1") && after_reset.contains("Nothing approved yet"), "{after_reset}");
 }

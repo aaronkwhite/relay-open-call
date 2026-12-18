@@ -1,7 +1,6 @@
 //! What the owner has done: sources connected, fixes approved, findings dismissed.
 //! Stored next to the data in `.leaks/state.json`, so every action is on record.
 
-use crate::model::{round10, Totals};
 use anyhow::{anyhow, Result};
 use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
@@ -28,6 +27,22 @@ pub struct Action {
     /// Dollars a year when the owner acted.
     #[serde(default)]
     pub per_year: f64,
+    /// The week of records the owner was looking at. Money counts as back only
+    /// when it arrives after that week's as-of date.
+    #[serde(default = "week_one")]
+    pub week: u8,
+}
+
+fn week_one() -> u8 {
+    1
+}
+
+/// What the owner did with an alert about a bill set to pay.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AlertAction {
+    Held,
+    Paid,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -36,6 +51,9 @@ pub enum EventKind {
     Approved,
     Dismissed,
     Connected,
+    NextWeek,
+    Held,
+    Paid,
 }
 
 /// One line of the audit trail. Appended to as things happen, cleared only by reset.
@@ -50,12 +68,24 @@ pub struct Event {
     pub reason: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct State {
     pub connected: Vec<String>,
     pub actions: BTreeMap<String, Action>,
     #[serde(default)]
     pub log: Vec<Event>,
+    /// Which week of records is showing. Reset puts it back to 1.
+    #[serde(default = "week_one")]
+    pub week: u8,
+    /// Alerts acted on, by bill id.
+    #[serde(default)]
+    pub alerts: BTreeMap<String, AlertAction>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self { connected: Vec::new(), actions: BTreeMap::new(), log: Vec::new(), week: 1, alerts: BTreeMap::new() }
+    }
 }
 
 impl State {
@@ -89,23 +119,6 @@ impl State {
         self.connected.iter().any(|s| s == source)
     }
 
-    /// What approved fixes are worth, to the cent. One action per leak, so repeats never double count.
-    #[cfg(test)]
-    pub fn recovered(&self) -> Totals {
-        self.actions.values().filter(|a| a.status == Status::Approved).fold(
-            Totals { collect: 0.0, per_year: 0.0 },
-            |t, a| Totals { collect: t.collect + a.collect, per_year: t.per_year + a.per_year },
-        )
-    }
-
-    /// `recovered`, for the screen: each approval rounded the way the log shows it, then added.
-    pub fn recovered_shown(&self) -> Totals {
-        self.actions.values().filter(|a| a.status == Status::Approved).fold(
-            Totals { collect: 0.0, per_year: 0.0 },
-            |t, a| Totals { collect: t.collect + round10(a.collect), per_year: t.per_year + round10(a.per_year) },
-        )
-    }
-
     pub fn status(&self, id: &str) -> Option<&Status> {
         self.actions.get(id).map(|a| &a.status)
     }
@@ -124,6 +137,49 @@ mod tests {
         let st: State = serde_json::from_str(json).unwrap();
         assert!(st.log.is_empty());
         assert_eq!(st.actions["supplier-creep"].per_year, 0.0);
+        assert_eq!(st.week, 1);
+        assert_eq!(st.actions["supplier-creep"].week, 1);
+        assert!(st.alerts.is_empty());
+    }
+
+    #[test]
+    fn a_fresh_state_is_week_one() {
+        let st = State::default();
+        assert_eq!(st.week, 1);
+        assert!(st.alerts.is_empty());
+    }
+
+    #[test]
+    fn next_week_moves_once_and_reset_goes_back() {
+        let mut st = State::default();
+        assert!(actions::next_week(&mut st));
+        assert!(!actions::next_week(&mut st), "already week two");
+        assert_eq!(st.week, 2);
+        assert_eq!(st.log.iter().filter(|e| e.kind == EventKind::NextWeek).count(), 1);
+        actions::alert(&mut st, "B-1802", AlertAction::Held);
+        assert_eq!(st.alerts["B-1802"], AlertAction::Held);
+        assert_eq!(st.log.last().unwrap().kind, EventKind::Held);
+        // Reset saves a fresh state.
+        let d = tmp_dir("reset");
+        st.save(&d).unwrap();
+        State::default().save(&d).unwrap();
+        let back = State::load(&d).unwrap();
+        std::fs::remove_dir_all(&d).unwrap();
+        assert_eq!(back.week, 1);
+        assert!(back.alerts.is_empty());
+    }
+
+    #[test]
+    fn approvals_remember_their_week() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
+        let l = leaks.iter().find(|l| l.id == "overdue").unwrap();
+        let mut st = State::default();
+        actions::approve(&mut st, l);
+        assert_eq!(st.actions["overdue"].week, 1);
+        actions::next_week(&mut st);
+        actions::approve(&mut st, l);
+        assert_eq!(st.actions["overdue"].week, 2);
     }
 
     fn tmp_dir(name: &str) -> std::path::PathBuf {
@@ -161,7 +217,8 @@ mod tests {
     #[test]
     fn latest_action_wins_for_totals() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let leaks = scan(&Records::load(&dir).unwrap(), &Connected::default());
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected::default());
         let a = leaks.iter().find(|l| l.id == "overdue").unwrap();
         let b = leaks.iter().find(|l| l.id == "supplier-creep").unwrap();
         let mut st = State::default();
@@ -169,9 +226,10 @@ mod tests {
         actions::approve(&mut st, a);
         actions::approve(&mut st, b);
         actions::dismiss(&mut st, b, "wrong");
-        let r = st.recovered();
-        assert!((r.collect - 14_100.0).abs() < 0.01);
-        assert_eq!(r.per_year, 0.0);
+        let t = crate::ledger::ledger(&r, &leaks, &st);
+        assert!((t.in_progress - 14_100.0).abs() < 0.01);
+        assert_eq!(t.recovered, 0.0);
+        assert_eq!(t.stopped_per_year, 0.0);
         assert_eq!(st.log.len(), 4);
     }
 }

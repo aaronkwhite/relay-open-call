@@ -5,6 +5,7 @@ use crate::actions;
 use crate::data::{Business, Records};
 use crate::detect::{scan, Connected};
 use crate::draft::Draft;
+use crate::ledger::{ledger, Ledger};
 use crate::model::Leak;
 use crate::state::State;
 use ratatui::crossterm::event::KeyCode;
@@ -31,6 +32,8 @@ pub struct App {
     pub business: Business,
     pub leaks: Vec<Leak>,
     pub st: State,
+    /// What the approvals have brought back. Recounted whenever the state changes.
+    pub books: Ledger,
     pub selected: usize,
     pub focus: Focus,
     pub mode: Mode,
@@ -51,6 +54,7 @@ impl App {
         let leaks = scan(records, &Connected { processor: st.is_connected("processor") });
         App {
             business: records.business.clone(),
+            books: ledger(records, &leaks, &st),
             leaks,
             st,
             selected: 0,
@@ -78,6 +82,14 @@ impl App {
 
     /// Handles one key. Returns true when the state changed and must be saved.
     pub fn on_key(&mut self, records: &Records, key: KeyCode) -> bool {
+        let changed = self.handle(records, key);
+        if changed {
+            self.books = ledger(records, &self.leaks, &self.st);
+        }
+        changed
+    }
+
+    fn handle(&mut self, records: &Records, key: KeyCode) -> bool {
         match std::mem::replace(&mut self.mode, Mode::Normal) {
             Mode::Normal => self.normal(records, key),
             Mode::ConfirmApprove => match key {
@@ -226,7 +238,7 @@ mod tests {
     use std::path::Path;
 
     fn records() -> Records {
-        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).unwrap()
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).unwrap()
     }
 
     fn select(app: &mut App, id: &str) {
@@ -245,6 +257,7 @@ mod tests {
         assert!(matches!(app.mode, Mode::Normal));
         assert_eq!(app.st.status("supplier-creep"), Some(&Status::Approved));
         assert_eq!(app.toast.as_ref().unwrap().0, "Approved. Nothing was sent.");
+        assert!((app.books.in_progress - 4_089.08).abs() < 0.005, "the footer recounts: {:?}", app.books);
     }
 
     #[test]

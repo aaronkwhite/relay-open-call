@@ -6,6 +6,10 @@ The data has five leaks planted in it, surrounded by ordinary noise that a
 good detector should leave alone. Output is deterministic (fixed seed).
 
     python3 scripts/generate_data.py            # writes data/ridgeline/
+
+It also writes the week after the as-of date, for `leaks next-week`:
+scheduled.csv (bills received but not yet paid) and week2/transactions.csv.
+Neither changes the week-one files, and neither draws from the random seed.
 """
 
 import csv
@@ -79,7 +83,7 @@ def card_rate(d):
 
 
 def write(name, header, rows):
-    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).parent.mkdir(parents=True, exist_ok=True)
     with open(OUT / name, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(header)
@@ -319,10 +323,57 @@ def main():
     write("fee_history.csv", ["effective_date", "fee_name", "amount"], [["2022-03-01", "service_call", 79.00], ["2024-12-01", "service_call", SERVICE_FEE]])
     write("business.csv", ["name", "owner", "trade", "employees", "as_of"], [["Ridgeline Plumbing", "Dan Ortiz", "plumbing", 6, AS_OF.isoformat()]])
 
+    week_two(jobs, bills)
+
     rev = sum(j[4] for j in jobs)
     print(f"Wrote {OUT}")
     print(f"  jobs {len(jobs)}, invoices {len(invoices)}, bill lines {len(bills)}, transactions {len(txns)}")
     print(f"  revenue ${rev:,.0f} (${rev / 12:,.0f}/mo)")
+
+
+# A December Metro Supply bill, received but not yet paid. Still above quote.
+SCHEDULED_BILL = "B-1802"
+SCHEDULED_QTY = {"CU-ELB-075": 60, "CU-TEE-075": 40, "CU-CPL-075": 80, "CU-PIPE-10": 30}
+
+
+def week_two(jobs, bills):
+    """The week after AS_OF. Fixed rows, no random draws, so week one never moves."""
+    # The pending bill: dated the as-of day, set to pay that Friday.
+    scheduled = []
+    for sku, (desc, qprice) in METRO_ITEMS.items():
+        qty, unit = SCHEDULED_QTY[sku], round(qprice * METRO_CREEP, 2)
+        scheduled.append([SCHEDULED_BILL, "Metro Supply", AS_OF.isoformat(), (AS_OF + timedelta(days=3)).isoformat(),
+                          sku, desc, qty, unit, round(qty * unit, 2)])
+    write("scheduled.csv", ["bill_id", "vendor", "bill_date", "pay_on", "sku", "description", "qty", "unit_price", "line_total"], scheduled)
+
+    # Metro's credit: every line billed above quote Q-2026-031 after it expired.
+    quote_of = {j[0]: j[9] for j in jobs}
+    credit = 0.0
+    for b in bills:
+        if b[1] == "Metro Supply" and quote_of[b[3]] == METRO_QUOTE and date.fromisoformat(b[2]) > METRO_VALID_UNTIL:
+            quoted = METRO_ITEMS[b[4]][1]
+            if b[7] > quoted * 1.01:
+                credit += (b[7] - quoted) * b[6]
+    credit = round(credit, 2)
+
+    d = lambda day: date(2026, 12, day).isoformat()
+    txns = [
+        [d(2), "CARDPOINT SETTLEMENT", 2318.46, "card_deposit", "CardPoint"],
+        [d(3), "TRACKFLEET GPS", -216.00, "subscription:fleet_tracking", "TrackFleet GPS"],
+        [d(3), "HARTWELL COMMERCIAL INSURANCE", -1180.00, "insurance", "Hartwell Insurance"],
+        [d(3), "CARDPOINT SETTLEMENT", 1874.92, "card_deposit", "CardPoint"],
+        [d(4), "ACH DEPOSIT GREENLEAF APARTMENTS", 6200.00, "customer_payment", "Greenleaf Apartments"],
+        [d(4), "PAYROLL RIDGELINE PLUMBING", -15012.40, "payroll", "Payroll"],
+        [d(4), "CARDPOINT SETTLEMENT", 2655.10, "card_deposit", "CardPoint"],
+        [d(5), "GOOGLE ADS", -1850.00, "marketing", "Google Ads"],
+        [d(5), "DISPATCHPRO", -79.00, "subscription:scheduling", "DispatchPro"],
+        [d(7), "SHELL FLEET FUEL", -446.18, "fuel", "Shell Fleet"],
+        [d(7), "METRO SUPPLY CREDIT Q-2026-031", credit, "supplier_credit", "Metro Supply"],
+        [d(8), "GOOGLE WORKSPACE", -84.00, "subscription:productivity", "Google Workspace"],
+        [d(8), "SUMMIT MUTUAL WORKERS COMP", -1420.00, "insurance", "Summit Mutual"],
+        [d(8), "CARDPOINT SETTLEMENT", 2091.37, "card_deposit", "CardPoint"],
+    ]
+    write("week2/transactions.csv", ["date", "description", "amount", "category", "counterparty"], txns)
 
 
 if __name__ == "__main__":

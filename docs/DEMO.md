@@ -23,14 +23,14 @@ Draw it as a rounded card about 64 columns wide, like a phone: an inbox header, 
 
 Rules:
 - Three leaks at most. Confirmed leaks go first, then the rest by dollars.
-- Money owed and yearly amounts never get added together. "To collect" includes credits owed back, like Metro's $4,089.
+- Money owed and yearly amounts never get added together. "To collect" includes credits owed back, like Metro's $4,089. Money owed and credits show to the dollar; yearly estimates round to $10.
 - Each leak gets one sentence, its amount, how sure we are, and one button.
 - Anything past three becomes one line.
 - The footer says what data was read and that nothing goes out without approval.
 
 ```
 From:    Profit check <check@yourbank.com>
-Subject: $18,190 to collect, $6,900 a year to stop
+Subject: $18,189 to collect, $6,900 a year to stop
 
 Hi Dan,
 

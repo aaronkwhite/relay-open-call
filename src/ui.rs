@@ -3,6 +3,7 @@
 
 use crate::data::Records;
 use crate::draft::Draft;
+use crate::ledger::{waiting_on, Ledger};
 use crate::model::*;
 use crate::state::{EventKind, State, Status};
 use comfy_table::{LineStyle, TableStyle, Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
@@ -167,8 +168,8 @@ fn badge(c: Confidence) -> String {
 
 pub(crate) fn impact(l: &Leak) -> String {
     match (l.outstanding, l.credit) {
-        (Some(o), _) => format!("{} owed", money_round(o)),
-        (None, Some(c)) if l.annual > 0.0 => format!("{} + {}/yr", money_round(c), money_round(l.annual)),
+        (Some(o), _) => format!("{} owed", dollars(o)),
+        (None, Some(c)) if l.annual > 0.0 => format!("{} + {}/yr", dollars(c), money_round(l.annual)),
         _ => format!("{}/yr", money_round(l.annual)),
     }
 }
@@ -178,7 +179,7 @@ fn bar(v: f64, max: f64, width: usize) -> String {
     "━".repeat(n.min(width))
 }
 
-pub fn scan_table(leaks: &[Leak], s: &State) {
+pub fn scan_table(leaks: &[Leak], s: &State, books: &Ledger) {
     let live = leaks.iter().filter(|l| s.status(&l.id) != Some(&Status::Dismissed));
     let max = live.map(|l| l.weight()).fold(1.0, f64::max);
     // One line per leak at 100 columns: no wrapping, so the widths are fixed by content.
@@ -204,7 +205,8 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
                 Cell::new(impact(l)).set_alignment(CellAlignment::Right).add_attribute(Attribute::Bold),
                 Cell::new(bar(l.weight(), max, 6)).fg(tone),
                 match status {
-                    Some(_) => Cell::new("approved").fg(Color::Green).add_attribute(Attribute::Bold),
+                    // Who it waits on is spelled out under the table; the full name won't fit at 100 columns.
+                    Some(_) => Cell::new("waiting"),
                     None => Cell::new(match l.confidence {
                         Confidence::Confirmed => "confirmed",
                         Confidence::WorthALook => "worth a look",
@@ -220,20 +222,26 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
         pause(35);
     }
     for (i, l) in leaks.iter().enumerate() {
-        if s.status(&l.id) == Some(&Status::Dismissed) {
-            let why = &s.actions[&l.id].note;
-            let lines = if why.is_empty() {
-                vec![format!("#{} dismissed", i + 1)]
-            } else {
-                wrapped_note(&format!("#{} dismissed: ", i + 1), why)
-            };
-            for line in lines {
-                println!("  {}", line.dimmed());
+        match s.status(&l.id) {
+            Some(Status::Dismissed) => {
+                let why = &s.actions[&l.id].note;
+                let lines = if why.is_empty() {
+                    vec![format!("#{} dismissed", i + 1)]
+                } else {
+                    wrapped_note(&format!("#{} dismissed: ", i + 1), why)
+                };
+                for line in lines {
+                    println!("  {}", line.dimmed());
+                }
             }
+            Some(Status::Approved) => println!("  {}", format!("#{} approved, {}", i + 1, waiting_on(l)).dimmed()),
+            None => {}
         }
     }
     println!();
     println!("  {} {}", "Σ".green().bold(), open_total(leaks, s).bold());
+    println!("  {}", ledger_line(books));
+    println!();
     println!("  {}", "Inspect one:  leaks show 1      Weekly view:  leaks brief".dimmed());
     println!();
 }
@@ -284,22 +292,42 @@ pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
         line(String::new(), 0);
         pause(160);
     }
-    let rec = s.recovered_shown();
-    let mut recovered = Vec::new();
-    if rec.collect > 0.0 {
-        recovered.push(format!("Recovered so far: {}", money_round(rec.collect)));
-    }
-    if rec.per_year > 0.0 {
-        recovered.push(format!("{} a year stopped", money_round(rec.per_year)));
-    }
-    if recovered.is_empty() {
-        recovered.push("Nothing approved yet".into());
-    }
-    for txt in recovered {
-        line(txt.green(), txt.chars().count());
+    let books = crate::ledger::ledger(r, leaks, s);
+    if books.line().chars().count() <= w - 2 {
+        line(ledger_line(&books), books.line().chars().count());
+    } else {
+        // Too long for one line in the box: one figure per line.
+        for (txt, back) in books.parts() {
+            let n = txt.chars().count();
+            line(if back { txt.green() } else { txt }, n);
+        }
     }
     println!("  {}", format!("╰{rule}╯").dimmed());
     println!();
+}
+
+/// "Recovered so far: $10,289 · In progress: $7,900". Money back is green, money
+/// still coming is plain, and a line with nothing in it is dim.
+pub fn ledger_line(books: &Ledger) -> String {
+    let parts = books.parts();
+    if parts.is_empty() {
+        return books.line().dimmed();
+    }
+    let parts: Vec<String> = parts.into_iter().map(|(txt, back)| if back { txt.green() } else { txt }).collect();
+    parts.join(&" · ".dimmed())
+}
+
+/// `leaks next-week`: what came in, then the books.
+pub fn next_week(r: &Records, arrived: &[String], books: &Ledger) {
+    ok(&format!("Moved to the week of {}.", r.business.as_of.format("%b %-d")));
+    if arrived.is_empty() {
+        note("  Nothing new came in.");
+    }
+    for chunk in wrap(&arrived.join(" "), 94) {
+        println!("    {chunk}");
+    }
+    println!();
+    println!("  {}", ledger_line(books));
 }
 
 /// Every open leak, added the way each one's own line shows it. `leaks ui` uses this too.
@@ -335,6 +363,31 @@ fn section(name: &str) {
     println!("  {}", name.to_uppercase().dimmed().bold());
 }
 
+/// What the owner did with a leak, the way `leaks ui` says it in the detail pane.
+fn action_line(l: &Leak, a: &crate::state::Action) -> String {
+    let when = a.at.format("%b %-d %H:%M");
+    match a.status {
+        Status::Approved => {
+            let who = waiting_on(l);
+            let mut c = who.chars();
+            let who: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
+            format!("Fix approved {when}. Nothing was sent. {who}.")
+        }
+        Status::Dismissed if a.note.is_empty() => format!("Dismissed {when}"),
+        Status::Dismissed => format!("Dismissed {when}: {}", a.note),
+    }
+}
+
+/// A log row's amount: owed money to the dollar, yearly estimates to $10.
+fn log_amount(e: &crate::state::Event) -> String {
+    match (e.collect > 0.0, e.per_year > 0.0) {
+        (true, true) => format!("{} + {}/yr", dollars(e.collect), money_round(e.per_year)),
+        (true, false) => dollars(e.collect),
+        (false, true) => format!("{}/yr", money_round(e.per_year)),
+        (false, false) => String::new(),
+    }
+}
+
 pub fn show(n: usize, l: &Leak, s: &State) {
     show_with(n, l, s, false);
 }
@@ -346,11 +399,7 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     println!("  {} {}", format!("#{n}").dimmed(), l.title.bold());
     println!("  {}  {}", badge(l.confidence), impact(l).bold());
     if let Some(a) = s.actions.get(&l.id) {
-        let what = match a.status {
-            Status::Approved => "Fix approved",
-            Status::Dismissed => "Dismissed",
-        };
-        println!("  {}", format!("{what} {} {}", a.at.format("%b %-d %H:%M"), a.note).dimmed());
+        println!("  {}", action_line(l, a).dimmed());
     }
     println!();
     for chunk in wrap(&l.headline, 76) {
@@ -543,6 +592,9 @@ fn log_lines(st: &State) -> Vec<String> {
             EventKind::Approved => "approved",
             EventKind::Dismissed => "dismissed",
             EventKind::Connected => "connected",
+            EventKind::NextWeek => "moved on",
+            EventKind::Held => "held",
+            EventKind::Paid => "paid",
         };
         out.extend(wrapped_note(&format!("{}  {verb}: ", e.at.format("%b %-d %H:%M")), &e.reason));
     }
@@ -563,15 +615,13 @@ pub fn log(st: &State) {
                 EventKind::Approved => ("Approved", Color::Green),
                 EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
                 EventKind::Connected => ("Connected", Color::Cyan),
+                EventKind::NextWeek => ("Next week", Color::DarkGrey),
+                EventKind::Held => ("Held", Color::Yellow),
+                EventKind::Paid => ("Paid", Color::DarkGrey),
             };
             // The log stores the source id ("processor"); show its name.
             let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
-            let amount = match (e.collect > 0.0, e.per_year > 0.0) {
-                (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
-                (true, false) => money_round(e.collect),
-                (false, true) => format!("{}/yr", money_round(e.per_year)),
-                (false, false) => String::new(),
-            };
+            let amount = log_amount(e);
             t.add_row(vec![
                 Cell::new(e.at.format("%b %-d %H:%M")).add_attribute(Attribute::Dim),
                 Cell::new(what).fg(tone),
@@ -640,9 +690,9 @@ mod tests {
     #[test]
     fn impact_shows_credit_and_yearly_together() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let leaks = scan(&Records::load(&dir).unwrap(), &Connected::default());
+        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
         let get = |id: &str| leaks.iter().find(|l| l.id == id).unwrap();
-        assert_eq!(impact(get("supplier-creep")), "$4,090 + $6,470/yr");
+        assert_eq!(impact(get("supplier-creep")), "$4,089 + $6,470/yr");
         assert_eq!(impact(get("overdue")), "$14,100 owed");
         assert_eq!(impact(get("duplicate-scheduling")), "$950/yr");
     }
@@ -679,7 +729,7 @@ mod tests {
     #[test]
     fn connected_note_reads_plainly() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let leaks = scan(&Records::load(&dir).unwrap(), &Connected { processor: true });
+        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected { processor: true });
         let (n, l) = leaks.iter().enumerate().find(|(_, l)| l.id == "card-rate").unwrap();
         assert_eq!(
             connected_note(n + 1, l),
@@ -687,7 +737,7 @@ mod tests {
         );
     }
 
-    /// Reads the figures back off a leak's own line: "$4,090 + $6,470/yr" is $4,090 to
+    /// Reads the figures back off a leak's own line: "$4,089 + $6,470/yr" is $4,089 to
     /// collect and $6,470 a year. Returns (collect, per year).
     fn shown_parts(l: &Leak) -> (f64, f64) {
         let dollars = |s: &str| s.trim_start_matches('$').replace(',', "").parse::<f64>().unwrap();
@@ -710,51 +760,91 @@ mod tests {
     #[test]
     fn brief_headline_adds_up_after_the_demo() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let r = Records::load(&dir).unwrap();
+        for week in [1, 2] {
+            let r = Records::load(&dir, week).unwrap();
+            let mut st = State::default();
+            let before = scan(&r, &Connected::default());
+            crate::actions::approve(&mut st, before.iter().find(|l| l.id == "supplier-creep").unwrap());
+            crate::actions::connect(&mut st, "processor");
+            let leaks = scan(&r, &Connected { processor: true });
+            crate::actions::dismiss(&mut st, leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap(), "On purpose.");
+            let open: Vec<&Leak> = leaks.iter().filter(|l| st.status(&l.id).is_none()).take(3).collect();
+            let title = brief_title(&open);
+            assert_eq!(title, format!("3 leaks this week: {}", sum_line(&open)), "week {week}");
+            // The case the review caught: $3,320/yr and $430/yr under a $3,760 headline.
+            assert!(title.ends_with("$3,750 a year to stop"), "{title}");
+        }
+    }
+
+    #[test]
+    fn brief_headline_counts_owed_money_to_the_dollar() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
+        let open: Vec<&Leak> = leaks.iter().take(3).collect();
+        assert_eq!(brief_title(&open), "3 leaks this week: $18,189 to collect · $6,900 a year to stop");
+    }
+
+    #[test]
+    fn in_progress_equals_the_waiting_rows() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let one = Records::load(&dir, 1).unwrap();
         let mut st = State::default();
-        let before = scan(&r, &Connected::default());
-        crate::actions::approve(&mut st, before.iter().find(|l| l.id == "supplier-creep").unwrap());
-        crate::actions::connect(&mut st, "processor");
-        let leaks = scan(&r, &Connected { processor: true });
-        crate::actions::dismiss(&mut st, leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap(), "On purpose.");
-        let open: Vec<&Leak> = leaks.iter().filter(|l| st.status(&l.id).is_none()).take(3).collect();
-        let title = brief_title(&open);
-        assert_eq!(title, format!("3 leaks this week: {}", sum_line(&open)));
-        // The case the review caught: $3,320/yr and $430/yr under a $3,760 headline.
-        assert!(title.ends_with("$3,750 a year to stop"), "{title}");
+        let first = scan(&one, &Connected::default());
+        for id in ["overdue", "supplier-creep"] {
+            crate::actions::approve(&mut st, first.iter().find(|l| l.id == id).unwrap());
+        }
+        for week in [1, 2] {
+            if week == 2 {
+                crate::actions::next_week(&mut st);
+            }
+            let r = Records::load(&dir, week).unwrap();
+            let leaks = scan(&r, &Connected::default());
+            let waiting: f64 = leaks.iter().filter(|l| st.status(&l.id) == Some(&Status::Approved)).map(|l| shown_parts(l).0).sum();
+            let books = crate::ledger::ledger(&r, &leaks, &st);
+            let in_progress = books.parts().into_iter().find_map(|(t, _)| t.strip_prefix("In progress: ").map(String::from));
+            assert_eq!(in_progress, Some(dollars(waiting)), "week {week}");
+        }
+    }
+
+    #[test]
+    fn approved_show_line_says_who_it_waits_on() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
+        let l = leaks.iter().find(|l| l.id == "supplier-creep").unwrap();
+        let mut st = State::default();
+        crate::actions::approve(&mut st, l);
+        let when = st.actions[&l.id].at.format("%b %-d %H:%M");
+        assert_eq!(action_line(l, &st.actions[&l.id]), format!("Fix approved {when}. Nothing was sent. Waiting on Metro Supply."));
+        crate::actions::dismiss(&mut st, l, "Not ours.");
+        assert_eq!(action_line(l, &st.actions[&l.id]), format!("Dismissed {when}: Not ours."));
+    }
+
+    #[test]
+    fn log_amounts_show_owed_money_to_the_dollar() {
+        let mut e = ev(EventKind::Approved, "Metro");
+        e.collect = 4_089.08;
+        e.per_year = 6_466.4;
+        assert_eq!(log_amount(&e), "$4,089 + $6,470/yr");
     }
 
     #[test]
     fn scan_footer_adds_up() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let r = Records::load(&dir).unwrap();
         let st = State::default();
-        for processor in [false, true] {
-            let leaks = scan(&r, &Connected { processor });
-            let open: Vec<&Leak> = leaks.iter().collect();
-            assert_eq!(open_total(&leaks, &st), sum_line(&open), "processor {processor}");
+        for week in [1, 2] {
+            let r = Records::load(&dir, week).unwrap();
+            for processor in [false, true] {
+                let leaks = scan(&r, &Connected { processor });
+                let open: Vec<&Leak> = leaks.iter().collect();
+                assert_eq!(open_total(&leaks, &st), sum_line(&open), "week {week}, processor {processor}");
+            }
         }
-    }
-
-    #[test]
-    fn recovered_adds_up_the_logged_amounts() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let leaks = scan(&Records::load(&dir).unwrap(), &Connected { processor: true });
-        let mut st = State::default();
-        for l in &leaks {
-            crate::actions::approve(&mut st, l);
-        }
-        let r = st.recovered_shown();
-        let logged_c: f64 = st.log.iter().map(|e| round10(e.collect)).sum();
-        let logged_y: f64 = st.log.iter().map(|e| round10(e.per_year)).sum();
-        assert_eq!((r.collect, r.per_year), (logged_c, logged_y));
-        assert_eq!(money_round(r.per_year), money_round(leaks.iter().map(|l| round10(l.annual)).sum()));
     }
 
     #[test]
     fn chart_colors_follow_the_gate_and_the_confidence() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        let r = Records::load(&dir).unwrap();
+        let r = Records::load(&dir, 1).unwrap();
         let get = |processor: bool, id: &str| {
             let leaks = scan(&r, &Connected { processor });
             let l = leaks.into_iter().find(|l| l.id == id).unwrap();

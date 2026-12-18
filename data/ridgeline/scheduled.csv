@@ -1,0 +1,5 @@
+bill_id,vendor,bill_date,pay_on,sku,description,qty,unit_price,line_total
+B-1802,Metro Supply,2026-12-01,2026-12-04,CU-ELB-075,3/4in copper elbow,60,4.66,279.6
+B-1802,Metro Supply,2026-12-01,2026-12-04,CU-TEE-075,3/4in copper tee,40,5.66,226.4
+B-1802,Metro Supply,2026-12-01,2026-12-04,CU-CPL-075,3/4in copper coupling,80,3.16,252.8
+B-1802,Metro Supply,2026-12-01,2026-12-04,CU-PIPE-10,"3/4in type L copper pipe, 10ft",30,42.74,1282.2
