@@ -18,7 +18,7 @@
 - Never commit secrets. API keys come from the environment only. Never print a key, including in error messages. Tests make no network calls.
 - Green = confirmed, amber/yellow = worth a look, dim = dismissed.
 - Nothing is sent. Copy says "approved", never "sent".
-- One branch per P item (`p0-totals`, `p0-recovered`, `p0-verify-drafts`, `p1-ui`, `p1-demo`, `p1-log`, `p2-polish`), small commits, merge to `main` when tests pass, then push `main` to origin after a secret scan (`git log -p origin/main..main | grep -Ei 'sk-ant-api[0-9]|api[_-]?key *[:=] *["\x27][^"\x27]{8,}|PRIVATE KEY|ghp_|AKIA'` must print nothing).
+- One branch per P item (`p0-totals`, `p0-recovered`, `p0-verify-drafts`, `p1-ui`, `p1-demo`, `p1-log`, `p2-polish`), small commits, merge to `main` when tests pass, then push `main` to origin after a secret scan (`git log -p origin/main..main | grep -Ei 'sk-ant-api[0-9]|api[_-]?key *[:=] *["\x27][^"\x27]{8,}|PRIVATE[ ]KEY|gh[p]_|AKI[A]'` must print nothing).
 - No paid API calls while building or testing. Never set `ANTHROPIC_API_KEY`. Claude drafts in tests are canned strings written in the test file.
 - After each merge, write `scan`, `brief` and the relevant command's output to `runs/latest.txt` (run with `NO_COLOR=1 LEAKS_FAST=1`, after `leaks reset`) and commit it.
 - Commits end with the attribution lines from the session.
