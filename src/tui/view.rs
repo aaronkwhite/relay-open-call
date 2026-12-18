@@ -236,11 +236,11 @@ fn numeric(c: &str) -> bool {
     c.starts_with('$') || c.ends_with('%') || (!c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit() || ch == ','))
 }
 
-fn evidence_table(e: &Evidence, width: u16) -> Part {
+fn evidence_table(e: &Evidence, rows: &[Vec<String>], width: u16) -> Part {
     let n = e.headers.len();
     let mut widths: Vec<u16> = (0..n)
         .map(|i| {
-            let cells = e.rows.iter().filter_map(|r| r.get(i)).map(|c| c.chars().count());
+            let cells = rows.iter().filter_map(|r| r.get(i)).map(|c| c.chars().count());
             cells.chain([e.headers[i].chars().count()]).max().unwrap_or(0) as u16
         })
         .collect();
@@ -250,16 +250,16 @@ fn evidence_table(e: &Evidence, width: u16) -> Part {
         let widest = (0..n).max_by_key(|&i| widths[i]).unwrap();
         widths[widest] -= 1;
     }
-    let right: Vec<bool> = (0..n).map(|i| e.rows.first().and_then(|r| r.get(i)).is_some_and(|c| numeric(c))).collect();
+    let right: Vec<bool> = (0..n).map(|i| rows.first().and_then(|r| r.get(i)).is_some_and(|c| numeric(c))).collect();
     let cell = |txt: &str, i: usize| {
         let line = Line::from(txt.to_string());
         Cell::from(if right[i] { line.right_aligned() } else { line })
     };
     let header = Row::new(e.headers.iter().enumerate().map(|(i, h)| cell(h, i))).style(dim()).bottom_margin(1);
-    let rows = e.rows.iter().map(|r| Row::new(r.iter().enumerate().map(|(i, c)| cell(c, i))));
+    let body = rows.iter().map(|r| Row::new(r.iter().enumerate().map(|(i, c)| cell(c, i))));
     let total = widths.iter().sum::<u16>() + gaps;
-    let table = Table::new(rows, widths.into_iter().map(Constraint::Length)).header(header).column_spacing(spacing);
-    Part::Table(Box::new(table), e.rows.len() as u16, total)
+    let table = Table::new(body, widths.into_iter().map(Constraint::Length)).header(header).column_spacing(spacing);
+    Part::Table(Box::new(table), rows.len() as u16, total)
 }
 
 /// "waiting on customers" as the start of a sentence.
@@ -305,9 +305,10 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     for e in &l.evidence {
         section(&mut out, &e.title);
         parts.push(Part::Lines(std::mem::take(&mut out)));
-        parts.push(evidence_table(e, width));
-        if e.more > 0 {
-            out.push(Line::styled(format!("+ {} more lines, all counted in the math below", e.more), dim()));
+        let (rows, hidden) = e.visible(false);
+        parts.push(evidence_table(e, rows, width));
+        if hidden > 0 {
+            out.push(Line::styled(format!("+ {hidden} more lines, all counted in the math below"), dim()));
         }
     }
 

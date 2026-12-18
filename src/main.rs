@@ -57,6 +57,9 @@ enum Cmd {
     Show {
         /// A number from leaks scan, or a leak id
         leak: String,
+        /// Print every record behind the number, not just the latest
+        #[arg(long)]
+        all: bool,
     },
     /// Draft the fix in the owner's voice
     #[command(after_help = DRAFTING)]
@@ -102,6 +105,11 @@ enum Cmd {
 }
 
 fn main() {
+    // Let `leaks ... | head` end quietly instead of panicking in println!.
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     if let Err(e) = run() {
         eprintln!("  error: {e:#}");
         std::process::exit(1);
@@ -146,10 +154,10 @@ fn run() -> Result<()> {
             ui::header(&records);
             ui::brief(&records, &leaks, &st);
         }
-        Cmd::Show { leak } => {
+        Cmd::Show { leak, all } => {
             let (n, l) = find(&leaks, &leak)?;
             ui::header(&records);
-            ui::show(n, l, &st);
+            ui::show(n, l, &st, all);
         }
         Cmd::Draft { leak } => {
             let (n, l) = find(&leaks, &leak)?;
