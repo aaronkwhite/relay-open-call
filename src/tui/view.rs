@@ -702,9 +702,10 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     }
     // In the story the body types itself out, laid out as it will end so no word moves.
     let reveal = app.show.as_ref().and_then(|s| s.reveal);
-    let (text, typed) = match reveal {
+    let full = text.clone();
+    let text = match reveal {
         Some(r) => typed(&text, r.words),
-        None => (text, usize::MAX),
+        None => text,
     };
     let body: Vec<Line<'static>> = text.into_iter().map(Line::raw).collect();
     let mut foot = vec![rule()];
@@ -733,7 +734,11 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     let max = body.len() - body_h;
     app.overlay_scroll_max.set(max as u16);
     // While it types, the body keeps its newest line in view.
-    let top = if reveal.is_some() { typed.saturating_sub(body_h).min(max) as u16 } else { app.overlay_scroll.min(max as u16) };
+    // In the story the body stays at its top, so the opening lines are there to read.
+    let top = if reveal.is_some() { 0 } else { app.overlay_scroll.min(max as u16) };
+    if let Some(s) = &app.show {
+        s.room.set(full.iter().take(body_h).map(|l| l.split_whitespace().count()).sum());
+    }
     let keys: &[(&str, &str)] = if max > 0 {
         &[("a", "approve"), ("↑↓", "scroll"), ("esc", "close")]
     } else {
@@ -825,20 +830,16 @@ fn brief(f: &mut Frame, app: &App) {
     popup(f, screen(f, app), "This week", width, lines);
 }
 
-/// The first `words` words of the body's lines, each where it will end up, and how many
-/// lines down the last one shown is.
-fn typed(lines: &[String], words: usize) -> (Vec<String>, usize) {
+/// The first `words` words of the body's lines, each where it will end up.
+fn typed(lines: &[String], words: usize) -> Vec<String> {
     let mut left = words;
-    let mut last = 0;
-    let out = lines
+    lines
         .iter()
-        .enumerate()
-        .map(|(i, line)| {
+        .map(|line| {
             let n = line.split_whitespace().count();
             if n == 0 || left == 0 {
                 return String::new();
             }
-            last = i + 1;
             if left >= n {
                 left -= n;
                 return line.clone();
@@ -860,8 +861,7 @@ fn typed(lines: &[String], words: usize) -> (Vec<String>, usize) {
             left = 0;
             line[..end].to_string()
         })
-        .collect();
-    (out, last)
+        .collect()
 }
 
 /// What the story draws over the view: the count-up, a card, the key just pressed, and

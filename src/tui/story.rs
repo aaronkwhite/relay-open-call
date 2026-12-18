@@ -121,6 +121,8 @@ pub const SCRIPT: &[Step] = &[
     Wait(900),
     Key(KeyCode::Enter, "enter", "save"),
     Wait(3500),
+    Select("supplier-creep"),
+    Wait(1500),
     // 5. Midweek alert.
     Chapter(WEDNESDAY),
     Caption(Some("Midweek, the next Metro bill is about to pay too much.")),
@@ -189,6 +191,11 @@ pub struct Show {
     pub reveal: Option<Reveal>,
     /// The recovered figure while it counts up. None when the count-up is closed.
     pub count: Option<f64>,
+    /// The leaks' order when the story began. The list keeps it throughout.
+    pub order: Vec<String>,
+    /// Words of the draft body that fit on screen, set by the view. Typing stops
+    /// there and the rest appears at once, since it is out of sight.
+    pub room: std::cell::Cell<usize>,
 }
 
 /// Words of the draft's body on screen, then checked figures lit.
@@ -380,7 +387,9 @@ impl Player {
                 let Mode::Draft(d) = &app.mode else {
                     return Ok(Some(Anim::Reveal { start }));
                 };
-                let words = d.body.split_whitespace().count();
+                let all = d.body.split_whitespace().count();
+                // Only the words in sight are typed; the rest come with the last of them.
+                let words = all.min(app.show.as_ref().map_or(usize::MAX, |s| s.room.get()));
                 let checks = app.leak().map_or(0, |l| crate::draft::checks(d, l).concat().len());
                 let start = start.unwrap_or(now);
                 let t = now.duration_since(start);
@@ -393,7 +402,8 @@ impl Player {
                     let step = self.dur(CHECK_MS);
                     if step.is_zero() { checks } else { ((after.as_secs_f64() / step.as_secs_f64()) as usize).min(checks) }
                 };
-                self.show(app).reveal = Some(Reveal { words: shown.min(words), lit });
+                let shown = if shown >= words { all } else { shown };
+                self.show(app).reveal = Some(Reveal { words: shown, lit });
                 if shown >= words && lit >= checks { None } else { Some(Anim::Reveal { start: Some(start) }) }
             }
             Anim::Slide => {
@@ -448,7 +458,8 @@ impl Drop for ResetOnPanic<'_> {
 pub fn app(records: &Records, captions: bool) -> App {
     let mut app = App::new(records, State::default());
     app.alert_closed = true;
-    app.show = Some(Show { captions, ..Show::default() });
+    let order = app.leaks.iter().map(|l| l.id.clone()).collect();
+    app.show = Some(Show { captions, order, room: usize::MAX.into(), ..Show::default() });
     app
 }
 
@@ -636,6 +647,66 @@ mod tests {
             assert!(out.contains(want), "{want}:\n{out}");
         }
         std::fs::remove_dir_all(&w.data).unwrap();
+    }
+
+    #[test]
+    fn rows_keep_their_numbers_for_the_whole_story_but_not_in_leaks_ui() {
+        let (mut app, mut w) = world("order", false);
+        let first: Vec<String> = app.leaks.iter().map(|l| l.id.clone()).collect();
+        assert_eq!(first[4], "card-rate");
+        let mut player = Player::new(0.0, Instant::now());
+        player.stop_at(find(0, |s| matches!(s, Key(KeyCode::Char('c'), ..))) + 1);
+        play_through(&mut app, &mut w, &mut player).unwrap();
+        assert!(app.st.is_connected("processor"));
+        let ids: Vec<String> = app.leaks.iter().map(|l| l.id.clone()).collect();
+        assert_eq!(ids, first, "connecting doesn't reorder the list");
+        assert!(render(&app).contains("#5 Your card processing rate went up"));
+        // Into week two, the same order.
+        player.stop_at(SCRIPT.len());
+        play_through(&mut app, &mut w, &mut player).unwrap();
+        let after: Vec<&str> = app.leaks.iter().map(|l| l.id.as_str()).collect();
+        let kept: Vec<&str> = first.iter().map(String::as_str).filter(|id| after.contains(id)).collect();
+        assert_eq!(after, kept);
+        std::fs::remove_dir_all(&w.data).unwrap();
+
+        // `leaks ui` re-ranks: the confirmed card rate moves up.
+        let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).unwrap();
+        let mut ui = App::new(&r, State::default());
+        ui.alert_closed = true;
+        ui.selected = 4;
+        ui.on_key(&r, KeyCode::Char('c'));
+        assert_ne!(ui.leaks.iter().position(|l| l.id == "card-rate"), Some(4));
+        assert_eq!(ui.leak().unwrap().id, "card-rate");
+    }
+
+    #[test]
+    fn metro_is_behind_the_alert_and_the_count_up() {
+        let (mut app, mut w) = world("metro", false);
+        let mut player = Player::new(0.0, Instant::now());
+        for step in [find(0, |s| matches!(s, Alert)) + 1, find(0, |s| matches!(s, CountUp)) + 1] {
+            player.stop_at(step);
+            play_through(&mut app, &mut w, &mut player).unwrap();
+            assert_eq!(app.leak().unwrap().id, "supplier-creep");
+            let out = render(&app);
+            assert!(out.contains("▍ 2 Metro Supply is billing above its quote") && out.contains("quote expired Apr 1"), "{out}");
+        }
+        std::fs::remove_dir_all(&w.data).unwrap();
+    }
+
+    #[test]
+    fn the_draft_types_only_what_is_in_sight_and_stays_at_its_top() {
+        for captions in [false, true] {
+            let (mut app, mut w) = world(&format!("top-{captions}"), captions);
+            let mut player = Player::new(0.0, Instant::now());
+            player.stop_at(find(0, |s| matches!(s, Reveal)) + 1);
+            play_through(&mut app, &mut w, &mut player).unwrap();
+            let out = render(&app);
+            assert!(out.contains("Just a friendly reminder"), "{out}");
+            let Mode::Draft(d) = &app.mode else { panic!("draft open") };
+            let room = app.show.as_ref().unwrap().room.get();
+            assert!(room > 0 && room < d.body.split_whitespace().count(), "the overdue body scrolls: {room}");
+            std::fs::remove_dir_all(&w.data).unwrap();
+        }
     }
 
     #[test]
