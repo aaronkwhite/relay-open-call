@@ -1,6 +1,7 @@
 //! The things an owner can do to a finding. Shared by every surface.
 //! These change the state and the log. They do not print or save.
 
+use crate::cards::Alert;
 use crate::model::Leak;
 use crate::state::{Action, AlertAction, Event, EventKind, State, Status};
 use chrono::Local;
@@ -53,14 +54,15 @@ pub fn next_week(st: &mut State) -> bool {
     true
 }
 
-/// Records what the owner did with the alert about `bill`.
-pub fn alert(st: &mut State, bill: &str, act: AlertAction) {
-    st.alerts.insert(bill.to_string(), act);
+/// Records what the owner did with an alert. The log names the bill, its vendor and
+/// the overcharge: "Metro Supply bill B-1802, $202 over quote".
+pub fn alert(st: &mut State, a: &Alert, act: AlertAction) {
+    st.alerts.insert(a.bill.clone(), act);
     let kind = match act {
         AlertAction::Held => EventKind::Held,
         AlertAction::Paid => EventKind::Paid,
     };
-    event(st, kind, bill);
+    event(st, kind, &a.summary());
 }
 
 /// Returns false if the source was already connected.
