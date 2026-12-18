@@ -5,7 +5,7 @@
 use crate::data::Records;
 use crate::detect::{late_invoices, paid_by};
 use crate::model::{count, dollars, money_round, Kind, Leak};
-use crate::state::{State, Status};
+use crate::state::{Action, State, Status};
 use chrono::{Duration, Months, NaiveDate};
 
 /// Three numbers kept apart everywhere they're shown.
@@ -22,43 +22,86 @@ pub struct Ledger {
 }
 
 pub fn ledger(r: &Records, leaks: &[Leak], st: &State) -> Ledger {
-    let as_of = r.business.as_of;
     let mut books = Ledger::default();
-    let paid_now = paid_by(r, as_of);
     for (id, a) in st.actions.iter().filter(|(_, a)| a.status == Status::Approved) {
         books.approved = true;
-        // The as-of date of the week the owner approved in. Only money after it counts.
-        let approved_on = as_of - Duration::days(7 * i64::from(r.week.saturating_sub(a.week)));
-        let leak = leaks.iter().find(|l| &l.id == id);
-        // An overdue leak drops out of the scan once every invoice is paid. Its money still counts.
-        let kind = leak.map(|l| l.kind).or((id == "overdue").then_some(Kind::Overdue));
-        let back = match kind {
-            Some(Kind::Overdue) => late_invoices(r, approved_on)
-                .into_iter()
-                .filter(|i| paid_now.contains_key(i.invoice_id.as_str()))
-                .map(|i| i.amount)
-                .sum(),
-            Some(Kind::SupplierCreep) => {
-                let vendor = leak.and_then(|l| fact(l, "vendor")).unwrap_or_default();
-                r.transactions
-                    .iter()
-                    .filter(|t| t.category == "supplier_credit" && t.counterparty == vendor)
-                    .filter(|t| t.date > approved_on && t.date <= as_of)
-                    .map(|t| t.amount)
-                    .sum()
-            }
-            _ => 0.0,
-        };
-        let back = f64::min(back, a.collect);
+        let back: f64 = came_back_for(r, leaks, id, a).iter().map(|b| b.amount).sum();
         books.recovered += back;
         books.in_progress += a.collect - back;
+        let leak = leaks.iter().find(|l| &l.id == id);
         if let Some(merchant) = leak.and_then(stops_charge)
-            && charge_stopped(r, merchant, approved_on)
+            && charge_stopped(r, merchant, approved_on(r, a))
         {
             books.stopped_per_year += a.per_year;
         }
     }
     books
+}
+
+/// One payment or credit that counts as recovered: money that arrived for an approved fix.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Back {
+    pub on: NaiveDate,
+    /// The customer who paid or the vendor who credited.
+    pub who: String,
+    pub amount: f64,
+    /// A vendor credit rather than a customer payment.
+    pub credit: bool,
+}
+
+/// Every payment and credit behind `Ledger::recovered`, oldest first. Their amounts add up to it.
+pub fn came_back(r: &Records, leaks: &[Leak], st: &State) -> Vec<Back> {
+    let mut out: Vec<Back> = st
+        .actions
+        .iter()
+        .filter(|(_, a)| a.status == Status::Approved)
+        .flat_map(|(id, a)| came_back_for(r, leaks, id, a))
+        .collect();
+    out.sort_by_key(|b| b.on);
+    out
+}
+
+/// The as-of date of the week the owner approved in. Only money after it counts.
+fn approved_on(r: &Records, a: &Action) -> NaiveDate {
+    r.business.as_of - Duration::days(7 * i64::from(r.week.saturating_sub(a.week)))
+}
+
+/// What arrived for one approved fix, capped at what the owner asked for.
+fn came_back_for(r: &Records, leaks: &[Leak], id: &str, a: &Action) -> Vec<Back> {
+    let as_of = r.business.as_of;
+    let since = approved_on(r, a);
+    let leak = leaks.iter().find(|l| l.id == id);
+    // An overdue leak drops out of the scan once every invoice is paid. Its money still counts.
+    let kind = leak.map(|l| l.kind).or((id == "overdue").then_some(Kind::Overdue));
+    let mut items: Vec<Back> = match kind {
+        Some(Kind::Overdue) => {
+            let paid_now = paid_by(r, as_of);
+            late_invoices(r, since)
+                .into_iter()
+                .filter_map(|i| {
+                    paid_now.get(i.invoice_id.as_str()).map(|d| Back { on: *d, who: i.customer.clone(), amount: i.amount, credit: false })
+                })
+                .collect()
+        }
+        Some(Kind::SupplierCreep) => {
+            let vendor = leak.and_then(|l| fact(l, "vendor")).unwrap_or_default();
+            r.transactions
+                .iter()
+                .filter(|t| t.category == "supplier_credit" && t.counterparty == vendor)
+                .filter(|t| t.date > since && t.date <= as_of)
+                .map(|t| Back { on: t.date, who: t.counterparty.clone(), amount: t.amount, credit: true })
+                .collect()
+        }
+        _ => Vec::new(),
+    };
+    // Never more than was asked for: trim the latest arrivals past the cap.
+    let mut left = a.collect;
+    for b in &mut items {
+        b.amount = b.amount.min(left).max(0.0);
+        left -= b.amount;
+    }
+    items.retain(|b| b.amount > 0.0);
+    items
 }
 
 /// The merchant whose charge should stop, for leaks fixed by cancelling or renegotiating.
@@ -138,7 +181,9 @@ pub fn waiting_on(l: &Leak) -> String {
         Kind::Overdue | Kind::StalePricing => "customers",
         Kind::CardRate => "your processor",
         Kind::SupplierCreep => fact(l, "vendor").unwrap_or("the vendor"),
-        Kind::RecurringCreep | Kind::DuplicateTool => stops_charge(l).unwrap_or("the vendor"),
+        Kind::RecurringCreep => stops_charge(l).unwrap_or("the vendor"),
+        // Picking a tool is the owner's call, so the note goes to their own team.
+        Kind::DuplicateTool => "your team",
     };
     format!("waiting on {who}")
 }
@@ -210,6 +255,20 @@ mod tests {
         assert!(close(l.in_progress, 7_900.0), "{}", l.in_progress);
         assert_eq!(l.stopped_per_year, 0.0);
         assert_eq!(l.line(), "Recovered so far: $10,289 · In progress: $7,900");
+    }
+
+    #[test]
+    fn what_came_back_adds_up_to_recovered() {
+        let (l, now, st) = after_approving(&["overdue", "supplier-creep"], 2);
+        let back = came_back(&records(2), &now, &st);
+        let said: Vec<(&str, i64, bool)> = back.iter().map(|b| (b.who.as_str(), b.amount.round() as i64, b.credit)).collect();
+        assert_eq!(said, [("Greenleaf Apartments", 6_200, false), ("Metro Supply", 4_089, true)]);
+        assert!(close(back.iter().map(|b| b.amount).sum(), l.recovered));
+        // Only approved fixes count: Greenleaf paid, but no reminder was approved.
+        let (_, now, st) = after_approving(&["supplier-creep"], 2);
+        assert_eq!(came_back(&records(2), &now, &st).len(), 1);
+        let (_, now, st) = after_approving(&["overdue", "supplier-creep"], 1);
+        assert!(came_back(&records(1), &now, &st).is_empty());
     }
 
     #[test]
@@ -294,7 +353,7 @@ mod tests {
         assert_eq!(who("supplier-creep"), "waiting on Metro Supply");
         assert_eq!(who("card-rate"), "waiting on your processor");
         assert_eq!(who("price-trackfleet-gps"), "waiting on TrackFleet GPS");
-        assert_eq!(who("duplicate-scheduling"), "waiting on DispatchPro");
+        assert_eq!(who("duplicate-scheduling"), "waiting on your team");
         assert_eq!(who("service-fee"), "waiting on customers");
     }
 }

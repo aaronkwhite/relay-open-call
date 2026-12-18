@@ -135,3 +135,51 @@ fn next_week_counts_what_came_back_and_reset_goes_back() {
     assert!(scan.contains("2 invoices are more than 30 days late"), "{scan}");
     assert!(after_reset.contains("week of Dec 1") && after_reset.contains("Nothing approved yet"), "{after_reset}");
 }
+
+#[test]
+fn alert_answers_and_the_email_counts_what_came_back() {
+    let data = data_copy("cards");
+    let run = |args: &[&str]| {
+        let out = leaks(Some(&data), &data, args);
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        text(&out.stdout)
+    };
+    let first = run(&["email"]);
+    let alert = run(&["alert"]);
+    let why = run(&["alert", "--why"]);
+    let held = run(&["alert", "--hold"]);
+    let after_hold = run(&["alert"]);
+    run(&["reset"]);
+    let paid = run(&["alert", "--pay"]);
+    let after_pay = run(&["alert"]);
+    let scan_after_pay = run(&["scan"]);
+    run(&["reset"]);
+    run(&["approve", "overdue"]);
+    run(&["approve", "supplier-creep"]);
+    run(&["next-week"]);
+    let week_two_alert = run(&["alert"]);
+    let second = run(&["email"]);
+    let log = run(&["log"]);
+    run(&["reset"]);
+    let both = leaks(Some(&data), &data, &["alert", "--hold", "--pay"]);
+    std::fs::remove_dir_all(&data).unwrap();
+
+    assert!(first.contains("Subject: $18,189 to collect, $6,900 a year to stop"), "{first}");
+    assert!(first.contains("Recovered so far: $0. This is your first check."), "{first}");
+    assert!(alert.contains("Metro Supply bill B-1802 is $202 over quote.") && alert.contains("It's set to pay Friday."), "{alert}");
+    assert!(why.contains("Metro Supply is billing above its quote") && why.contains("HOW IT WAS FOUND"), "{why}");
+    assert!(held.contains("Held B-1802. It won't pay Friday. Waiting on Metro Supply."), "{held}");
+    assert!(after_hold.contains("No alerts. Nothing needs you before Monday."), "{after_hold}");
+    assert!(paid.contains("B-1802 pays Friday as planned."), "{paid}");
+    assert!(after_pay.contains("No alerts."), "{after_pay}");
+    assert!(scan_after_pay.contains("Metro Supply is billing above its quote") && !scan_after_pay.contains("#2 approved"), "{scan_after_pay}");
+    assert!(week_two_alert.contains("No alerts."), "{week_two_alert}");
+    assert!(second.contains("Subject: $10,289 back so far. $7,900 still to collect."), "{second}");
+    assert!(second.contains("Recovered so far: $10,289. Greenleaf Apartments paid $6,200"), "{second}");
+    assert!(log.contains("Next week"), "{log}");
+    assert!(!both.status.success(), "--hold and --pay can't both be given");
+    for out in [&first, &second, &alert] {
+        assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
+        assert!(!out.contains('\u{2014}') && !out.contains('\u{2013}'), "{out}");
+    }
+}

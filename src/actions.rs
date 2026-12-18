@@ -54,7 +54,6 @@ pub fn next_week(st: &mut State) -> bool {
 }
 
 /// Records what the owner did with the alert about `bill`.
-#[cfg_attr(not(test), allow(dead_code))] // `leaks alert` is the caller, and it lands after this.
 pub fn alert(st: &mut State, bill: &str, act: AlertAction) {
     st.alerts.insert(bill.to_string(), act);
     let kind = match act {
