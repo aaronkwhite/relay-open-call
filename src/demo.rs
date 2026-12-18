@@ -34,7 +34,7 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
 
     ui::caption(&format!("Scan a year of records for {}.", r.business.name));
     ui::scanning(r, &st);
-    ui::scan_table(&leaks, &st);
+    ui::scan_table(&leaks, &st, &crate::ledger::ledger(r, &leaks, &st));
     ui::hold(6000);
 
     ui::caption("The weekly brief: the top three leaks, in dollars.");
@@ -43,7 +43,7 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
 
     ui::caption("Open one. Every finding shows its work.");
     let (n, l) = crate::find(&leaks, "supplier-creep")?;
-    ui::show_with(n, l, &st, true);
+    ui::show_with(n, l, &st, true, false);
     ui::hold(6000);
 
     ui::caption("Draft the fix. Nothing is sent without approval.");
@@ -73,7 +73,7 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
     println!();
     ui::hold(3500);
 
-    ui::caption("The brief again, with what's been recovered.");
+    ui::caption("The brief again. An approved fix stays in progress until the money arrives.");
     ui::brief_box(r, &leaks, &st);
     ui::hold(5000);
     Ok(())
@@ -101,7 +101,7 @@ mod tests {
     #[test]
     fn demo_resets_state_when_a_step_fails() {
         let tmp = copy_data("demo-fail");
-        let mut records = Records::load(&tmp).unwrap();
+        let mut records = Records::load(&tmp, 1).unwrap();
         // Without DispatchPro there is no duplicate-scheduling leak, so the dismiss step
         // fails after the approve and connect steps have already saved state.
         records.transactions.retain(|t| t.counterparty != "DispatchPro");
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn demo_runs_and_leaves_state_clean() {
         let tmp = copy_data("demo-test");
-        let records = Records::load(&tmp).unwrap();
+        let records = Records::load(&tmp, 1).unwrap();
         // Leave something behind first, so a demo that never resets fails.
         let mut dirty = State::default();
         crate::actions::connect(&mut dirty, "processor");

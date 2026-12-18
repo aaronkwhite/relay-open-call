@@ -36,8 +36,21 @@ pub struct Evidence {
     pub title: String,
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
-    /// Rows left out of the table for length, still counted in the math.
-    pub more: usize,
+    /// How many rows the detail view shows before "+ N more". `None` shows them all.
+    /// Every row stays on the leak; this only limits what is drawn.
+    #[serde(skip)]
+    pub preview: Option<usize>,
+}
+
+impl Evidence {
+    /// The rows to draw, and how many are left out. `all` shows every row.
+    pub fn visible(&self, all: bool) -> (&[Vec<String>], usize) {
+        let n = match self.preview {
+            Some(p) if !all => p.min(self.rows.len()),
+            _ => self.rows.len(),
+        };
+        (&self.rows[..n], self.rows.len() - n)
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -112,6 +125,11 @@ pub fn money_round(v: f64) -> String {
     money(round10(v)).trim_end_matches(".00").to_string()
 }
 
+/// An exact amount owed or paid, to the whole dollar: "$4,089". Estimates use `money_round`.
+pub fn dollars(v: f64) -> String {
+    money(v.round()).trim_end_matches(".00").to_string()
+}
+
 /// A count with thousands commas: 1730 reads "1,730".
 pub fn count(n: usize) -> String {
     money(n as f64).trim_start_matches('$').trim_end_matches(".00").to_string()
@@ -133,11 +151,12 @@ pub fn totals<'a>(leaks: impl IntoIterator<Item = &'a Leak>) -> Totals {
     })
 }
 
-/// Totals for the screen: each leak's figures rounded the way its own line shows them,
-/// then added. A headline always equals the sum of the lines under it.
+/// Totals for the screen: each leak's figures rounded the way its own line shows them
+/// (owed money to the dollar, yearly estimates to $10), then added. A headline always
+/// equals the sum of the lines under it.
 pub fn shown_totals<'a>(leaks: impl IntoIterator<Item = &'a Leak>) -> Totals {
     leaks.into_iter().fold(Totals { collect: 0.0, per_year: 0.0 }, |t, l| Totals {
-        collect: t.collect + round10(l.recoverable()),
+        collect: t.collect + l.recoverable().round(),
         per_year: t.per_year + round10(l.annual),
     })
 }
@@ -146,7 +165,7 @@ impl Totals {
     pub fn line(&self) -> String {
         let mut parts = Vec::new();
         if self.collect > 0.0 {
-            parts.push(format!("{} to collect", money_round(self.collect)));
+            parts.push(format!("{} to collect", dollars(self.collect)));
         }
         if self.per_year > 0.0 {
             parts.push(format!("{} a year to stop", money_round(self.per_year)));
@@ -185,6 +204,9 @@ mod tests {
         assert_eq!(money(89.0), "$89.00");
         assert_eq!(money(-610.5), "-$610.50");
         assert_eq!(money_round(6143.0), "$6,140");
+        assert_eq!(dollars(4089.08), "$4,089");
+        assert_eq!(dollars(202.5), "$203");
+        assert_eq!(dollars(18189.08), "$18,189");
         assert_eq!(count(1730), "1,730");
         assert_eq!(count(12), "12");
     }
@@ -197,6 +219,20 @@ mod tests {
         assert_eq!(spoken_date(d(2024, 12, 1), as_of), "December 1, 2024");
         assert_eq!(spoken_month("2026-06", as_of), "June");
         assert_eq!(spoken_month("2025-12", as_of), "December 2025");
+    }
+
+    #[test]
+    fn evidence_shows_a_preview_or_every_row() {
+        let e = Evidence {
+            title: String::new(),
+            headers: vec![],
+            rows: (0..10).map(|i| vec![i.to_string()]).collect(),
+            preview: Some(6),
+        };
+        assert_eq!((e.visible(false).0.len(), e.visible(false).1), (6, 4));
+        assert_eq!((e.visible(true).0.len(), e.visible(true).1), (10, 0));
+        let all = Evidence { preview: None, ..e };
+        assert_eq!(all.visible(false).1, 0);
     }
 
     fn leak(annual: f64, outstanding: Option<f64>) -> Leak {
@@ -244,6 +280,9 @@ mod tests {
         assert_eq!(totals([&yearly]).line(), "$430 a year to stop");
         let owed = leak(0.0, Some(900.0));
         assert_eq!(totals([&owed]).line(), "$900 to collect");
+        // Money owed is an exact figure: whole dollars, never rounded to $10.
+        let (a, b) = (leak(0.0, Some(14_100.0)), leak(0.0, Some(4_089.08)));
+        assert_eq!(shown_totals([&a, &b]).line(), "$18,189 to collect");
         assert_eq!(totals(std::iter::empty::<&Leak>()).line(), "Nothing open");
     }
 }

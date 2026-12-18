@@ -7,6 +7,7 @@ mod data;
 mod demo;
 mod detect;
 mod draft;
+mod ledger;
 mod model;
 mod state;
 mod tui;
@@ -56,6 +57,9 @@ enum Cmd {
     Show {
         /// A number from leaks scan, or a leak id
         leak: String,
+        /// Print every record behind the number, not just the latest
+        #[arg(long)]
+        all: bool,
     },
     /// Draft the fix in the owner's voice
     #[command(after_help = DRAFTING)]
@@ -84,7 +88,9 @@ enum Cmd {
     },
     /// Everything approved, dismissed and connected
     Log,
-    /// Clear every connection and action
+    /// Move to the next week of records and see what came in
+    NextWeek,
+    /// Clear every connection and action, and go back to the first week
     Reset,
     /// Work through the leaks in a full-screen view
     #[command(after_help = DRAFTING)]
@@ -99,6 +105,11 @@ enum Cmd {
 }
 
 fn main() {
+    // Let `leaks ... | head` end quietly instead of panicking in println!.
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     if let Err(e) = run() {
         eprintln!("  error: {e:#}");
         std::process::exit(1);
@@ -108,18 +119,19 @@ fn main() {
 fn run() -> Result<()> {
     let cli = Cli::parse();
     ui::init_color();
-    let records = load_records(&cli.data)?;
-    // Both start from a clean slate, so a broken state file never blocks them.
+    // Both start from a clean slate in week one, so a broken state file never blocks them.
     match cli.cmd {
         Some(Cmd::Reset) => {
+            load_records(&cli.data, 1)?;
             State::default().save(&cli.data)?;
-            ui::ok("Cleared connections and actions.");
+            ui::ok("Cleared connections and actions. Back to the first week.");
             return Ok(());
         }
-        Some(Cmd::Demo { pace }) => return demo::run(&records, &cli.data, pace),
+        Some(Cmd::Demo { pace }) => return demo::run(&load_records(&cli.data, 1)?, &cli.data, pace),
         _ => {}
     }
     let mut st = State::load(&cli.data)?;
+    let records = load_records(&cli.data, st.week)?;
     let connected = Connected { processor: st.is_connected("processor") };
     let leaks = detect::scan(&records, &connected);
 
@@ -136,16 +148,16 @@ fn run() -> Result<()> {
             }
             ui::header(&records);
             ui::scanning(&records, &st);
-            ui::scan_table(&leaks, &st);
+            ui::scan_table(&leaks, &st, &ledger::ledger(&records, &leaks, &st));
         }
         Cmd::Brief => {
             ui::header(&records);
             ui::brief(&records, &leaks, &st);
         }
-        Cmd::Show { leak } => {
+        Cmd::Show { leak, all } => {
             let (n, l) = find(&leaks, &leak)?;
             ui::header(&records);
-            ui::show(n, l, &st);
+            ui::show(n, l, &st, all);
         }
         Cmd::Draft { leak } => {
             let (n, l) = find(&leaks, &leak)?;
@@ -192,6 +204,22 @@ fn run() -> Result<()> {
             }
             tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
         }
+        Cmd::NextWeek => {
+            if st.week >= 2 {
+                ui::header(&records);
+                ui::note("It's already week two. Run leaks reset to go back to the first week.");
+                println!();
+                return Ok(());
+            }
+            let before = records.business.as_of;
+            let after = load_records(&cli.data, 2)?;
+            actions::next_week(&mut st);
+            st.save(&cli.data)?;
+            let leaks = detect::scan(&after, &connected);
+            ui::header(&after);
+            ui::next_week(&after, &ledger::arrivals(&after, before), &ledger::ledger(&after, &leaks, &st));
+            println!();
+        }
         Cmd::Log => {
             ui::header(&records);
             ui::log(&st);
@@ -201,12 +229,12 @@ fn run() -> Result<()> {
     Ok(())
 }
 
-/// The records, or a plain line saying where it looked and how to point it elsewhere.
-fn load_records(dir: &Path) -> Result<Records> {
+/// The records as of `week`, or a plain line saying where it looked and how to point it elsewhere.
+fn load_records(dir: &Path, week: u8) -> Result<Records> {
     if !dir.join("business.csv").is_file() {
         bail!("Couldn't read records in {}. Pass --data <folder> or set LEAKS_DATA.", dir.display());
     }
-    Records::load(dir)
+    Records::load(dir, week)
 }
 
 /// Accept a rank number from the last scan or a leak id.

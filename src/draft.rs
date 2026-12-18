@@ -119,18 +119,26 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
     let sign = format!("Thanks,\n{}", signature(r));
     let mut goes_to = Vec::new();
     let (to, subject, body) = match leak.fix {
-        Fix::SupplierNote => (
-            fact(leak, "vendor").to_string(),
-            format!("Pricing on quote {}", fact(leak, "quote_id")),
-            format!(
-                "Hi,\n\nWe've been pricing jobs from quote {q}, and since {first} our bills have come in about {inc} higher on the same items. That's {total} across {jobs} jobs so far.\n\nCan you honor the quoted pricing on those lines and credit the difference? If the quote needs to change going forward, please send an updated one so we can price new jobs correctly.\n\n{sign}",
-                q = fact(leak, "quote_id"),
-                first = spoken(r, fact(leak, "first_overcharge")),
-                inc = fact(leak, "average_increase"),
-                total = fact(leak, "overcharge_total"),
-                jobs = fact(leak, "jobs_affected"),
-            ),
-        ),
+        Fix::SupplierNote => {
+            // What to ask for depends on how much they've already credited back.
+            let ask = match (fact(leak, "credited_back"), fact(leak, "still_owed")) {
+                ("", _) => "Can you honor the quoted pricing on those lines and credit the difference?".to_string(),
+                (back, "") => format!("We received your {back} credit. Our bills are still coming in above the quote, so can you honor the quoted pricing from here on?"),
+                (back, left) => format!("We received your {back} credit. Can you credit the remaining {left} and honor the quoted pricing from here on?"),
+            };
+            (
+                fact(leak, "vendor").to_string(),
+                format!("Pricing on quote {}", fact(leak, "quote_id")),
+                format!(
+                    "Hi,\n\nWe've been pricing jobs from quote {q}, and since {first} our bills have come in about {inc} higher on the same items. That's {total} across {jobs} jobs so far.\n\n{ask} If the quote needs to change going forward, please send an updated one so we can price new jobs correctly.\n\n{sign}",
+                    q = fact(leak, "quote_id"),
+                    first = spoken(r, fact(leak, "first_overcharge")),
+                    inc = fact(leak, "average_increase"),
+                    total = fact(leak, "overcharge_total"),
+                    jobs = fact(leak, "jobs_affected"),
+                ),
+            )
+        }
         Fix::ProcessorReview => (
             "Card processor".into(),
             "Question about our processing rate".into(),
@@ -360,7 +368,7 @@ mod tests {
     use std::path::Path;
 
     fn records() -> Records {
-        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).expect("sample data loads")
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).expect("sample data loads")
     }
 
     fn supplier(r: &Records) -> Leak {
@@ -369,13 +377,25 @@ mod tests {
 
     #[test]
     fn every_template_passes_its_own_check() {
-        let r = records();
-        for processor in [false, true] {
-            for leak in scan(&r, &Connected { processor }) {
-                let d = template(&r, &leak);
-                assert_eq!(crate::verify::check(&d.body, &leak.draft_facts), Ok(()), "{} (processor {processor})", leak.id);
+        for week in [1, 2] {
+            let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), week).unwrap();
+            for processor in [false, true] {
+                for leak in scan(&r, &Connected { processor }) {
+                    let d = template(&r, &leak);
+                    assert_eq!(crate::verify::check(&d.body, &leak.draft_facts), Ok(()), "{} (week {week}, processor {processor})", leak.id);
+                }
             }
         }
+    }
+
+    #[test]
+    fn credited_supplier_note_notes_the_credit_and_asks_only_about_the_quote() {
+        let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 2).unwrap();
+        let d = template(&r, &supplier(&r));
+        assert!(d.body.contains("We received your $4,089 credit."), "{}", d.body);
+        assert!(!d.body.contains("credit the difference"), "{}", d.body);
+        let week_one = template(&records(), &supplier(&records()));
+        assert!(week_one.body.contains("credit the difference"), "{}", week_one.body);
     }
 
     #[test]
@@ -689,14 +709,21 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
 
     #[test]
     fn every_template_check_is_green() {
-        let r = records();
-        for processor in [false, true] {
-            for leak in scan(&r, &Connected { processor }) {
-                let d = template(&r, &leak);
-                let c = checks(&d, &leak).concat();
-                assert!(c.iter().all(|c| c.ok), "{}: {c:?}", leak.id);
+        for week in [1, 2] {
+            let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), week).unwrap();
+            for processor in [false, true] {
+                for leak in scan(&r, &Connected { processor }) {
+                    let d = template(&r, &leak);
+                    let c = checks(&d, &leak).concat();
+                    assert!(c.iter().all(|c| c.ok), "{} week {week}: {c:?}", leak.id);
+                }
             }
         }
+        // Week two's supplier note checks the credit it thanks them for.
+        let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 2).unwrap();
+        let s = supplier(&r);
+        let c = checks(&template(&r, &s), &s).concat();
+        assert!(c.iter().any(|c| c.text == "$4,089" && c.ok), "{c:?}");
     }
 
     #[test]
