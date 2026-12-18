@@ -180,7 +180,7 @@ fn run() -> Result<()> {
             };
             let (n, l) = find(&leaks, id)?;
             ui::header(&records);
-            ui::show(n, l, &st, false);
+            ui::show(n, l, &st, false, records.business.as_of);
         }
         Cmd::Alert { hold, pay, .. } => {
             let Some(a) = cards::alert(&records, &leaks, &st) else {
@@ -202,7 +202,7 @@ fn run() -> Result<()> {
         Cmd::Show { leak, all } => {
             let (n, l) = find(&leaks, &leak)?;
             ui::header(&records);
-            ui::show(n, l, &st, all);
+            ui::show(n, l, &st, all, records.business.as_of);
         }
         Cmd::Draft { leak } => {
             let (n, l) = find(&leaks, &leak)?;
@@ -215,10 +215,14 @@ fn run() -> Result<()> {
         }
         Cmd::Approve { leak } => {
             let (n, l) = find(&leaks, &leak)?;
-            actions::approve(&mut st, l);
-            st.save(&cli.data)?;
             println!();
-            ui::approved(n, l, &records);
+            if actions::approve(&mut st, l, &records.business) {
+                st.save(&cli.data)?;
+                ui::approved(n, l, &records);
+            } else {
+                let week = st.actions[&l.id].week;
+                ui::ok(&ui::already_approved(l, st.week_date(records.business.as_of, week)));
+            }
             println!();
         }
         Cmd::Dismiss { leak, reason } => {
@@ -268,7 +272,7 @@ fn run() -> Result<()> {
         }
         Cmd::Log => {
             ui::header(&records);
-            ui::log(&st);
+            ui::log(&st, records.business.as_of);
         }
         Cmd::Reset | Cmd::Demo { .. } => unreachable!("handled before the state is loaded"),
     }

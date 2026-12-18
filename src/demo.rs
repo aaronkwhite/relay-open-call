@@ -35,6 +35,21 @@ fn run_with(records: &Records, data: &Path, pace: f64, draft: ui::Drafter) -> Re
     Ok(())
 }
 
+/// Beat 1's caption, from the records: "Ridgeline Plumbing: six people, about $990K a
+/// year. A year of records, already in the bank." Revenue is the year's invoices,
+/// rounded to $10K.
+fn meet(r: &Records) -> String {
+    let b = &r.business;
+    let billed: f64 = r.invoices.iter().map(|i| i.amount).sum();
+    let thousands = ((billed / 10_000.0).round() * 10.0) as usize;
+    format!(
+        "{}: {} people, about ${}K a year. A year of records, already in the bank.",
+        b.name,
+        cards::number_word(b.employees as usize),
+        crate::model::count(thousands)
+    )
+}
+
 fn beat(n: usize, name: &str, caption: &str) {
     ui::beat(&format!("{n} of {BEATS} · {name}"), caption);
 }
@@ -43,7 +58,7 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
     let mut st = State::default();
     let mut leaks = detect::scan(r, &Connected::default());
 
-    beat(1, "Meet Ridgeline", "A six-person plumbing shop, and a year of its records.");
+    beat(1, "Meet Ridgeline", &meet(r));
     ui::header(r);
     ui::welcome();
     hold(11000);
@@ -75,13 +90,13 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
 
     beat(5, "Fix it", "Approve it, and the overdue reminders too. Nothing goes out without Dan.");
     println!();
-    actions::approve(&mut st, l);
+    actions::approve(&mut st, l, &r.business);
     st.save(data)?;
     ui::approved(n, l, r);
     println!();
     hold(3500);
     let (n, l) = crate::find(&leaks, "overdue")?;
-    actions::approve(&mut st, l);
+    actions::approve(&mut st, l, &r.business);
     st.save(data)?;
     ui::approved(n, l, r);
     println!();
@@ -98,11 +113,12 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
     actions::connect(&mut st, "processor");
     st.save(data)?;
     leaks = detect::scan(r, &Connected { processor: true });
+    // Same number as before connecting, in the note and the redraw: only the badge flips, in place.
+    let (_, l) = crate::find(&leaks, "card-rate")?;
     let mut connected = vec![String::new()];
-    connected.extend(ui::connected_lines("processor", r.processor.len(), &leaks));
+    connected.extend(ui::connected_lines("processor", r.processor.len(), Some((n, l))));
     ui::print_lines(&connected);
     hold(2500);
-    let (n, l) = crate::find(&leaks, "card-rate")?;
     ui::redraw(before.len() + connected.len(), &ui::head_lines(n, l, true), &connected);
     hold(6500);
 
@@ -154,7 +170,7 @@ fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
 
     beat(10, "The record", "Every action on record, with its reason.");
     println!();
-    ui::log(&st);
+    ui::log(&st, r2.business.as_of);
     hold(9000);
     Ok(())
 }
@@ -180,6 +196,12 @@ mod tests {
             }
         }
         tmp
+    }
+
+    #[test]
+    fn the_first_caption_says_what_the_business_takes_in() {
+        let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).unwrap();
+        assert_eq!(meet(&r), "Ridgeline Plumbing: six people, about $990K a year. A year of records, already in the bank.");
     }
 
     #[test]

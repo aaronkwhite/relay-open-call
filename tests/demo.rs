@@ -67,6 +67,15 @@ fn piped_demo_plays_every_beat_in_order() {
     for figure in ["$18,189", "$202", "$10,289", "736 lines in all", "Summit Pipe & Valve", "We use both on purpose."] {
         assert!(out.contains(figure), "{figure} missing:\n{out}");
     }
+    assert!(out.contains("▸ Ridgeline Plumbing: six people, about $990K a year."), "{out}");
+    // Connecting flips the card rate's badge; its number stays the one on screen.
+    let six = &out[out.find("6 of 10").unwrap()..out.find("7 of 10").unwrap()];
+    assert_eq!(six.matches("#5 Your card processing rate went up").count(), 3, "{six}");
+    assert!(!six.contains("#3"), "{six}");
+    assert!(six.contains("CONFIRMED"), "{six}");
+    // Money that came back is said in whole dollars.
+    assert!(out.contains("Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."), "{out}");
+    assert!(out.contains("Held B-1802 (simulated)."), "{out}");
 }
 
 #[test]

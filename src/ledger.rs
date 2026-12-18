@@ -4,7 +4,7 @@
 
 use crate::data::Records;
 use crate::detect::{late_invoices, paid_by};
-use crate::model::{count, dollars, money_round, Kind, Leak};
+use crate::model::{dollars, money_round, Kind, Leak};
 use crate::state::{Action, State, Status};
 use chrono::{Duration, Months, NaiveDate};
 
@@ -153,31 +153,21 @@ impl Ledger {
     }
 }
 
-/// What came in after `since` that a leak was waiting for: late invoices paid and vendor credits.
+/// What came in after `since` that a leak was waiting for: late invoices paid and vendor
+/// credits, in whole dollars like the rest of the money owed: "Metro Supply credited $4,089."
 pub fn arrivals(r: &Records, since: NaiveDate) -> Vec<String> {
-    arrivals_in(r, since, cents)
-}
-
-/// `arrivals` with the amounts written by `money`: `dollars` reads "$6,200", `cents` "$6,200.00".
-pub fn arrivals_in(r: &Records, since: NaiveDate, money: fn(f64) -> String) -> Vec<String> {
     let as_of = r.business.as_of;
     let paid = paid_by(r, as_of);
     let mut out: Vec<(NaiveDate, String)> = late_invoices(r, since)
         .into_iter()
-        .filter_map(|i| paid.get(i.invoice_id.as_str()).map(|d| (*d, format!("{} paid {}.", i.customer, money(i.amount)))))
+        .filter_map(|i| paid.get(i.invoice_id.as_str()).map(|d| (*d, format!("{} paid {}.", i.customer, dollars(i.amount)))))
         .filter(|(d, _)| *d > since)
         .collect();
     for t in r.transactions.iter().filter(|t| t.category == "supplier_credit" && t.date > since && t.date <= as_of) {
-        out.push((t.date, format!("{} credited {}.", t.counterparty, money(t.amount))));
+        out.push((t.date, format!("{} credited {}.", t.counterparty, dollars(t.amount))));
     }
     out.sort_by_key(|(d, _)| *d);
     out.into_iter().map(|(_, s)| s).collect()
-}
-
-/// "$6,200.00": dollars and cents, with commas.
-fn cents(v: f64) -> String {
-    let c = (v.abs() * 100.0).round() as i64;
-    format!("${}.{:02}", count((c / 100) as usize), c % 100)
 }
 
 /// An approved leak's status: who the fix is waiting on.
@@ -205,7 +195,7 @@ mod tests {
     }
 
     fn approve(st: &mut State, leaks: &[Leak], id: &str) {
-        actions::approve(st, leaks.iter().find(|l| l.id == id).unwrap());
+        actions::approve(st, leaks.iter().find(|l| l.id == id).unwrap(), &records(1).business);
     }
 
     fn close(a: f64, b: f64) -> bool {
@@ -226,6 +216,26 @@ mod tests {
         let r = records(week);
         let now = scan(&r, &Connected::default());
         (ledger(&r, &now, &st), now, st)
+    }
+
+    #[test]
+    fn approving_again_keeps_what_came_back() {
+        // Approve both in week one, move on, then approve both again.
+        let one = records(1);
+        let leaks = scan(&one, &Connected::default());
+        let mut st = State::default();
+        approve(&mut st, &leaks, "overdue");
+        approve(&mut st, &leaks, "supplier-creep");
+        actions::next_week(&mut st);
+        let r = records(2);
+        let now = scan(&r, &Connected::default());
+        let events = st.log.len();
+        approve(&mut st, &now, "overdue");
+        approve(&mut st, &now, "supplier-creep");
+        assert_eq!(st.log.len(), events, "a second approval logs nothing");
+        let l = ledger(&r, &now, &st);
+        assert!(close(l.recovered, 10_289.08), "{}", l.recovered);
+        assert!(close(l.in_progress, 7_900.0), "{}", l.in_progress);
     }
 
     #[test]
@@ -336,7 +346,7 @@ mod tests {
         let r = records(2);
         assert_eq!(
             arrivals(&r, records(1).business.as_of),
-            ["Greenleaf Apartments paid $6,200.00.", "Metro Supply credited $4,089.08."]
+            ["Greenleaf Apartments paid $6,200.", "Metro Supply credited $4,089."]
         );
         assert!(arrivals(&records(1), records(1).business.as_of).is_empty());
     }

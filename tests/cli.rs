@@ -115,8 +115,13 @@ fn next_week_counts_what_came_back_and_reset_goes_back() {
     let week_one = run(&["brief"]);
     let moved = run(&["next-week"]);
     let again = run(&["next-week"]);
+    // Approving again in week two changes nothing: the money that came back still counts.
+    let reapproved = run(&["approve", "supplier-creep"]);
+    run(&["approve", "overdue"]);
     let week_two = run(&["brief"]);
     let scan = run(&["scan"]);
+    let show = run(&["show", "supplier-creep"]);
+    let log = run(&["log"]);
     run(&["reset"]);
     let after_reset = run(&["brief"]);
     std::fs::remove_dir_all(&data).unwrap();
@@ -124,9 +129,15 @@ fn next_week_counts_what_came_back_and_reset_goes_back() {
     assert!(week_one.contains("In progress: $18,189"), "{week_one}");
     assert!(!week_one.contains("Recovered so far"), "approved is not recovered: {week_one}");
     assert!(moved.contains("Moved to the week of Dec 8."), "{moved}");
-    assert!(moved.contains("Greenleaf Apartments paid $6,200.00. Metro Supply credited $4,089.08."), "{moved}");
+    assert!(moved.contains("Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."), "{moved}");
     assert!(moved.contains("Recovered so far: $10,289 · In progress: $7,900"), "{moved}");
     assert!(again.contains("It's already week two."), "{again}");
+    assert!(reapproved.contains("Already approved in the week of Dec 1. Waiting on Metro Supply."), "{reapproved}");
+    assert!(!reapproved.contains("simulated"), "nothing is sent again: {reapproved}");
+    assert!(show.contains("Fix approved in the week of Dec 1, sent (simulated). Waiting on Metro Supply."), "{show}");
+    let firsts: Vec<&str> = log.lines().filter(|l| l.contains('●')).map(str::trim).collect();
+    assert_eq!(firsts, ["●  Week of Dec 1  Approved", "●  Week of Dec 1  Approved", "●  Week of Dec 8  Next week"], "{log}");
+    assert!(log.contains("\"Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.\""), "{log}");
     assert!(week_two.contains("Recovered so far: $10,289 · In progress: $7,900"), "{week_two}");
     assert!(week_two.contains("week of Dec 8"), "{week_two}");
     assert!(scan.contains("#1 approved, waiting on customers"), "{scan}");
@@ -169,10 +180,10 @@ fn alert_answers_and_the_email_counts_what_came_back() {
     assert!(first.contains("Recovered so far: $0. This is your first check."), "{first}");
     assert!(alert.contains("Metro Supply bill B-1802 is $202 over quote.") && alert.contains("It's set to pay Friday."), "{alert}");
     assert!(why.contains("Metro Supply is billing above its quote") && why.contains("HOW IT WAS FOUND"), "{why}");
-    assert!(held.contains("Held B-1802. It won't pay Friday. Waiting on Metro Supply."), "{held}");
+    assert!(held.contains("Held B-1802 (simulated). It won't pay Friday. Waiting on Metro Supply."), "{held}");
     assert!(after_hold.contains("No alerts. Nothing needs you before Monday."), "{after_hold}");
     assert!(why_after_hold.contains("Metro Supply is billing above its quote") && why_after_hold.contains("HOW IT WAS FOUND"), "{why_after_hold}");
-    assert!(paid.contains("B-1802 pays Friday as planned."), "{paid}");
+    assert!(paid.contains("B-1802 pays Friday as planned (simulated)."), "{paid}");
     assert!(after_pay.contains("No alerts."), "{after_pay}");
     assert!(scan_after_pay.contains("Metro Supply is billing above its quote") && !scan_after_pay.contains("#2 approved"), "{scan_after_pay}");
     assert!(week_two_alert.contains("No alerts."), "{week_two_alert}");
