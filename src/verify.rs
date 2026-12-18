@@ -247,14 +247,14 @@ mod tests {
     #[test]
     fn realistic_supplier_draft_passes() {
         let f = supplier();
-        let body = "Hi,\n\nOur bills on quote Q-2026-031 have run about 11.0% higher since Apr 14, 2026. It adds up to $4,089 across 184 jobs.\n\nCan you honor the quoted pricing and credit the difference?\n\nThanks,\nRidgeline team";
+        let body = "Hi,\n\nOur bills on quote Q-2026-031 have run about 11.0% higher since Apr 14, 2026. It adds up to $4,089 across 184 jobs.\n\nCan you honor the quoted pricing and credit the difference?\n\nThanks,\nDana\nRidgeline Plumbing";
         assert_eq!(check(body, &f), Ok(()));
     }
 
     #[test]
     fn realistic_card_draft_passes() {
         let f = card();
-        let body = "Hi,\n\nOur rate climbed from 2.4% to 2.9% in June 2026. That is about $6,150 a year in extra fees. Can you explain the change?\n\nThanks,\nRidgeline team";
+        let body = "Hi,\n\nOur rate climbed from 2.4% to 2.9% in June 2026. That is about $6,150 a year in extra fees. Can you explain the change?\n\nThanks,\nDana\nRidgeline Plumbing";
         assert_eq!(check(body, &f), Ok(()));
     }
 

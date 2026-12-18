@@ -15,6 +15,13 @@ pub struct Business {
     pub as_of: NaiveDate,
 }
 
+impl Business {
+    /// What the owner goes by: the first word of `owner`.
+    pub fn first_name(&self) -> &str {
+        self.owner.split_whitespace().next().unwrap_or("")
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Job {
     pub job_id: String,

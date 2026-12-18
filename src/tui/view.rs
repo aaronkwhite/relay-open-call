@@ -479,11 +479,6 @@ fn dismiss(f: &mut Frame, l: &Leak, reason: &str) {
     popup(f, "Dismiss", width, lines);
 }
 
-/// Who wrote the draft, in the owner's words.
-fn drafted_by(d: &Draft) -> &'static str {
-    if d.source.starts_with("Claude") { "Drafted by Claude" } else { "Drafted from a template" }
-}
-
 /// To and Subject stay on top, the approve line stays at the bottom, and the body
 /// between them scrolls when it is longer than the room left.
 fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
@@ -506,7 +501,7 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
             }
         }
     }
-    let mut foot = vec![rule(), Line::styled(drafted_by(d), dim())];
+    let mut foot = vec![rule(), Line::styled(crate::draft::byline(d), dim())];
     if let Some(n) = &d.note {
         plain(&mut foot, n, w, dim());
     }
@@ -553,7 +548,7 @@ fn brief(f: &mut Frame, app: &App) {
     let w = (width - 6) as usize;
     let open: Vec<&Leak> = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none()).take(3).collect();
     let noun = if open.len() == 1 { "leak" } else { "leaks" };
-    let mut lines = Vec::new();
+    let mut lines = vec![Line::raw(format!("Morning, {}.", app.business.first_name())), Line::default()];
     plain(&mut lines, &format!("{} {noun} this week: {}", open.len(), totals(open.iter().copied()).line()), w, Style::new().bold());
     lines.push(Line::styled(
         format!("{} · week of {}", app.business.name, app.business.as_of.format("%b %-d")),
@@ -671,7 +666,7 @@ mod tests {
         crate::draft::Draft {
             to: "Metro Supply".into(),
             subject: "Pricing on quote Q-2026-031".into(),
-            body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nRidgeline Plumbing team", para.repeat(4), para.repeat(3)),
+            body: format!("Hi,\n\n{}\n\n{}\n\nThanks,\nDana\nRidgeline Plumbing", para.repeat(4), para.repeat(3)),
             source: source.into(),
             note: Some("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.".into()),
         }
@@ -692,7 +687,16 @@ mod tests {
         assert!(!out.contains("ANTHROPIC_API_KEY"), "{out}");
         assert!(app.draft_scroll_max.get() > 0, "a long body scrolls");
         app.draft_scroll = app.draft_scroll_max.get();
-        assert!(render(&app, 100, 30).contains("Ridgeline Plumbing team"));
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Dana"), "{out}");
+    }
+
+    #[test]
+    fn brief_greets_the_owner() {
+        let mut app = App::new(&records(), State::default());
+        app.mode = Mode::Brief;
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Morning, Dana."), "{out}");
     }
 
     #[test]
