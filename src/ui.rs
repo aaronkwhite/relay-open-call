@@ -132,8 +132,14 @@ pub fn scan_table(leaks: &[Leak], s: &State) {
     for (i, l) in leaks.iter().enumerate() {
         if s.status(&l.id) == Some(&Status::Dismissed) {
             let why = &s.actions[&l.id].note;
-            let txt = if why.is_empty() { format!("#{} dismissed", i + 1) } else { format!("#{} dismissed: {why}", i + 1) };
-            println!("  {}", txt.dimmed());
+            let lines = if why.is_empty() {
+                vec![format!("#{} dismissed", i + 1)]
+            } else {
+                wrapped_note(&format!("#{} dismissed: ", i + 1), why)
+            };
+            for line in lines {
+                println!("  {}", line.dimmed());
+            }
         }
     }
     println!();
@@ -334,25 +340,33 @@ pub fn log_summary(st: &State) -> String {
     )
 }
 
+/// `prefix` then `text`, wrapped so every printed line (2-space indent included) stays within
+/// 100 columns. Continuation lines align under the start of the text.
+fn wrapped_note(prefix: &str, text: &str) -> Vec<String> {
+    let lead = prefix.chars().count();
+    let pad = " ".repeat(lead);
+    wrap(text, 98usize.saturating_sub(lead).max(20))
+        .into_iter()
+        .enumerate()
+        .map(|(i, chunk)| if i == 0 { format!("{prefix}{chunk}") } else { format!("{pad}{chunk}") })
+        .collect()
+}
+
 /// Plain lines printed under the table (all of them when the log is empty).
 /// Pure so the wording can be tested.
 fn log_lines(st: &State) -> Vec<String> {
     if st.log.is_empty() {
         return vec!["Nothing on record yet.".into()];
     }
-    let mut out: Vec<String> = st
-        .log
-        .iter()
-        .filter(|e| !e.reason.is_empty())
-        .map(|e| {
-            let verb = match e.kind {
-                EventKind::Approved => "approved",
-                EventKind::Dismissed => "dismissed",
-                EventKind::Connected => "connected",
-            };
-            format!("{}  {verb}: {}", e.at.format("%b %-d %H:%M"), e.reason)
-        })
-        .collect();
+    let mut out: Vec<String> = Vec::new();
+    for e in st.log.iter().filter(|e| !e.reason.is_empty()) {
+        let verb = match e.kind {
+            EventKind::Approved => "approved",
+            EventKind::Dismissed => "dismissed",
+            EventKind::Connected => "connected",
+        };
+        out.extend(wrapped_note(&format!("{}  {verb}: ", e.at.format("%b %-d %H:%M")), &e.reason));
+    }
     if !out.is_empty() {
         out.push(String::new());
     }
@@ -371,6 +385,7 @@ pub fn log(st: &State) {
                 EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
                 EventKind::Connected => ("Connected", Color::Cyan),
             };
+            // The log stores the source id ("processor"); show its name.
             let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
             let amount = match (e.collect > 0.0, e.per_year > 0.0) {
                 (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
@@ -434,6 +449,23 @@ mod tests {
         assert_eq!(log_summary(&st), "1 fix approved, 0 dismissed, 1 source connected.");
         let st = State { log: vec![ev(EventKind::Approved, "a"), ev(EventKind::Approved, "b"), ev(EventKind::Dismissed, "c"), ev(EventKind::Connected, "x")], ..Default::default() };
         assert_eq!(log_summary(&st), "2 fixes approved, 1 dismissed, 1 source connected.");
+    }
+
+    #[test]
+    fn long_reason_wraps_within_100_columns_and_survives() {
+        let reason = "We use both scheduling tools on purpose because the field crew lives in one and the office lives in the other, and the owner wants the old calendar kept until the spring season is over for good.";
+        assert!(reason.len() > 190);
+        let mut e = ev(EventKind::Dismissed, "dup");
+        e.reason = reason.into();
+        let lines = log_lines(&State { log: vec![e], ..Default::default() });
+        assert!(lines.iter().all(|l| l.chars().count() + 2 <= 100), "{lines:?}");
+        let joined = lines.iter().take_while(|l| !l.is_empty()).map(|l| l.trim()).collect::<Vec<_>>().join(" ");
+        assert!(joined.contains(reason.split_whitespace().last().unwrap()));
+        let words: Vec<&str> = reason.split_whitespace().collect();
+        assert!(joined.ends_with(&words[words.len() - 6..].join(" ")));
+        for w in words {
+            assert!(joined.contains(w));
+        }
     }
 
     #[test]
