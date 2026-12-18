@@ -7,6 +7,7 @@ mod detect;
 mod draft;
 mod model;
 mod state;
+mod tui;
 mod ui;
 mod verify;
 
