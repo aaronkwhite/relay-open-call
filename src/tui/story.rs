@@ -160,6 +160,8 @@ pub const SCRIPT: &[Step] = &[
     Wait(600),
 ];
 
+/// How long a toast stays up, at pace 1, as in `leaks ui`.
+const TOAST_MS: u64 = 4000;
 /// How long a key's chip stays up.
 const CHIP_MS: u64 = 1200;
 /// Each word of a draft, then each checked figure.
@@ -304,9 +306,14 @@ impl Player {
         if !chip.0.is_empty() {
             self.show(app).chip = Some(chip);
             self.chip_until = now + self.dur(CHIP_MS);
+            // An earlier toast goes, so it never crowds out the key's label.
+            app.toast = None;
         }
         if app.on_key(&w.records, key) {
             app.st.save(&w.data)?;
+        }
+        if !matches!(app.mode, Mode::Draft(_) | Mode::Drafting) {
+            self.show(app).reveal = None;
         }
         if matches!(app.mode, Mode::Drafting) {
             self.drafting_until = now + self.dur(DRAFTING_MS);
@@ -455,11 +462,13 @@ impl Drop for ResetOnPanic<'_> {
 }
 
 /// A new App for the story: week one, nothing done, the alert held back until midweek.
-pub fn app(records: &Records, captions: bool) -> App {
+pub fn app(records: &Records, captions: bool, pace: f64) -> App {
+    let pace = if pace.is_finite() && pace > 0.0 { pace } else { 0.0 };
     let mut app = App::new(records, State::default());
     app.alert_closed = true;
     let order = app.leaks.iter().map(|l| l.id.clone()).collect();
     app.show = Some(Show { captions, order, room: usize::MAX.into(), ..Show::default() });
+    app.toast_life = Duration::from_secs_f64(TOAST_MS as f64 * pace / 1000.0);
     app
 }
 
@@ -474,7 +483,7 @@ pub fn run(data: &Path, pace: f64, captions: bool, write: Drafter) -> Result<()>
 
 fn play(data: &Path, pace: f64, captions: bool, write: Drafter) -> Result<()> {
     let records = Records::load(data, 1)?;
-    let mut app = app(&records, captions);
+    let mut app = app(&records, captions, pace);
     let mut w = World { records, data: data.to_path_buf(), write };
     let mut terminal = ratatui::try_init()?;
     let result = story_loop(&mut terminal, &mut app, &mut w, pace);
@@ -498,7 +507,9 @@ fn story_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut App, w: &mut Wo
             terminal.draw(|f| view::draw(f, app))?;
             return Ok(());
         }
-        if event::poll(FRAME)?
+        // While the alert slides in, frames come at the slide's own pace, as in `leaks ui`.
+        let wait = if app.sliding() { super::app::FRAME } else { FRAME };
+        if event::poll(wait)?
             && let Event::Key(key) = event::read()?
             && key.kind == KeyEventKind::Press
             && (key.code == KeyCode::Char('q') || (key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')))
@@ -553,7 +564,7 @@ mod tests {
     fn world(name: &str, captions: bool) -> (App, World) {
         let data = copy_data(name);
         let records = Records::load(&data, 1).unwrap();
-        let app = app(&records, captions);
+        let app = app(&records, captions, 0.0);
         (app, World { records, data, write: crate::draft::template })
     }
 
@@ -700,6 +711,8 @@ mod tests {
             let mut player = Player::new(0.0, Instant::now());
             player.stop_at(find(0, |s| matches!(s, Reveal)) + 1);
             play_through(&mut app, &mut w, &mut player).unwrap();
+            // Scrolled or not, while the story shows it the draft stays at its top.
+            app.overlay_scroll = 5;
             let out = render(&app);
             assert!(out.contains("Just a friendly reminder"), "{out}");
             let Mode::Draft(d) = &app.mode else { panic!("draft open") };

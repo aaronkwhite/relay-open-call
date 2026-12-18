@@ -71,6 +71,8 @@ pub struct App {
     pub overlay_scroll_max: Cell<u16>,
     /// A short note after an action, with when it was shown.
     pub toast: Option<(String, Instant)>,
+    /// How long a toast stays up. The story scales it with its pace.
+    pub toast_life: Duration,
     /// Only `leaks demo` sets this: what the story draws on top of the view.
     pub show: Option<super::story::Show>,
 }
@@ -98,6 +100,7 @@ impl App {
             overlay_scroll: 0,
             overlay_scroll_max: Cell::new(u16::MAX),
             toast: None,
+            toast_life: Duration::from_secs(4),
             show: None,
         }
     }
@@ -409,7 +412,7 @@ impl App {
     /// Clears the toast once it has been up long enough, and moves the alert's slide on
     /// a frame when one is due.
     pub fn tick(&mut self, now: Instant) {
-        if self.toast.as_ref().is_some_and(|(_, at)| now.duration_since(*at).as_secs() >= 4) {
+        if self.toast.as_ref().is_some_and(|(_, at)| now.duration_since(*at) >= self.toast_life) {
             self.toast = None;
         }
         if self.sliding() && now >= self.next_frame {

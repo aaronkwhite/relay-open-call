@@ -1,5 +1,5 @@
-//! `leaks demo`: the 10 beats of docs/DEMO.md, played on their own with a caption
-//! before each, paced for a voiceover. Each beat starts on a cleared screen and fits
+//! `leaks demo --cli`, and `leaks demo` when it isn't on a terminal: the 10 beats of
+//! docs/DEMO.md, played on their own with a caption before each, paced for a voiceover. Each beat starts on a cleared screen and fits
 //! in 30 rows, so a recording cuts cleanly between them. It works on the real data
 //! folder, and the state is reset before, after, and on error.
 

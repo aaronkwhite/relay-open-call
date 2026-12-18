@@ -89,7 +89,7 @@ A vertical timeline of every approval, dismissal and connection, with the time, 
 
 ### P1. `leaks demo` and the GIF
 
-Runs the 10 beats in DEMO.md in order, with captions, using `--pace` (default 1.0). It resets state first and leaves things clean afterward. Add a `demo.tape` for VHS that records to `assets/demo.gif`, and embed the GIF at the top of the README.
+Runs the 10 beats in DEMO.md in order, with `--captions`, using `--pace` (default 1.0). It resets state first and leaves things clean afterward. Add a `story.tape` for VHS that records to `assets/demo.gif`, and embed the GIF at the top of the README.
 
 ### P2. Polish
 

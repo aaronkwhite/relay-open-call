@@ -23,6 +23,10 @@ use model::Leak;
 use state::{AlertAction, State};
 use std::path::{Path, PathBuf};
 
+/// Shown under `leaks demo --help`: the demo drafts two messages.
+const DEMO_DRAFTING: &str = "The demo drafts two messages. With ANTHROPIC_API_KEY set, each one uses Claude \
+and is a paid API call, so two in all. Without the key, drafts come from a template. Nothing is sent either way.";
+
 /// Shown under `--help` for every command that can draft a message.
 const DRAFTING: &str = "Drafts use Claude when ANTHROPIC_API_KEY is set. That is a paid API call. \
 Without the key, drafts come from a template. Nothing is sent either way.";
@@ -111,7 +115,7 @@ enum Cmd {
     #[command(after_help = DRAFTING)]
     Ui,
     /// Watch the whole story play in the full-screen view. Starts and ends on a clean slate
-    #[command(after_help = DRAFTING)]
+    #[command(after_help = DEMO_DRAFTING)]
     Demo {
         /// Pause length. 1 is normal, 2 is twice as long, 0 means no pauses
         #[arg(long, default_value_t = 1.0)]

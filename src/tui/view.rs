@@ -733,7 +733,6 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     let body_h = body.len().min(room.saturating_sub(head.len() + foot.len() + 1));
     let max = body.len() - body_h;
     app.overlay_scroll_max.set(max as u16);
-    // While it types, the body keeps its newest line in view.
     // In the story the body stays at its top, so the opening lines are there to read.
     let top = if reveal.is_some() { 0 } else { app.overlay_scroll.min(max as u16) };
     if let Some(s) = &app.show {
