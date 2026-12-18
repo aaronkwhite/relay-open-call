@@ -334,42 +334,69 @@ pub fn log_summary(st: &State) -> String {
     )
 }
 
-pub fn log(st: &State) {
+/// Plain lines printed under the table (all of them when the log is empty).
+/// Pure so the wording can be tested.
+fn log_lines(st: &State) -> Vec<String> {
     if st.log.is_empty() {
-        println!("  {}", "Nothing on record yet.".dimmed());
+        return vec!["Nothing on record yet.".into()];
+    }
+    let mut out: Vec<String> = st
+        .log
+        .iter()
+        .filter(|e| !e.reason.is_empty())
+        .map(|e| {
+            let verb = match e.kind {
+                EventKind::Approved => "approved",
+                EventKind::Dismissed => "dismissed",
+                EventKind::Connected => "connected",
+            };
+            format!("{}  {verb}: {}", e.at.format("%b %-d %H:%M"), e.reason)
+        })
+        .collect();
+    if !out.is_empty() {
+        out.push(String::new());
+    }
+    out.push(log_summary(st));
+    out
+}
+
+pub fn log(st: &State) {
+    if !st.log.is_empty() {
+        let mut t = Table::new();
+        t.load_style(STYLE).set_content_arrangement(ContentArrangement::Disabled);
+        t.set_header(["When", "What", "Leak", "Amount"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
+        for e in &st.log {
+            let (what, tone) = match e.kind {
+                EventKind::Approved => ("Approved", Color::Green),
+                EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
+                EventKind::Connected => ("Connected", Color::Cyan),
+            };
+            let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
+            let amount = match (e.collect > 0.0, e.per_year > 0.0) {
+                (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
+                (true, false) => money_round(e.collect),
+                (false, true) => format!("{}/yr", money_round(e.per_year)),
+                (false, false) => String::new(),
+            };
+            t.add_row(vec![
+                Cell::new(e.at.format("%b %-d %H:%M")).add_attribute(Attribute::Dim),
+                Cell::new(what).fg(tone),
+                Cell::new(leak),
+                Cell::new(amount).set_alignment(CellAlignment::Right),
+            ]);
+        }
+        for line in t.to_string().lines() {
+            println!("  {}", line.trim_end());
+        }
         println!();
-        return;
     }
-    let mut t = Table::new();
-    // 98 wide plus the 2-space indent: fits 100 columns, long titles and reasons wrap.
-    t.load_style(STYLE).set_content_arrangement(ContentArrangement::Dynamic).set_width(98);
-    t.set_header(["When", "What", "Leak", "Amount", "Reason"].map(|h| Cell::new(h).add_attribute(Attribute::Dim)));
-    for e in &st.log {
-        let (what, tone) = match e.kind {
-            EventKind::Approved => ("Approved", Color::Green),
-            EventKind::Dismissed => ("Dismissed", Color::DarkGrey),
-            EventKind::Connected => ("Connected", Color::Cyan),
-        };
-        let leak = if e.kind == EventKind::Connected && e.title == "processor" { "Card processor" } else { e.title.as_str() };
-        let amount = match (e.collect > 0.0, e.per_year > 0.0) {
-            (true, true) => format!("{} + {}/yr", money_round(e.collect), money_round(e.per_year)),
-            (true, false) => money_round(e.collect),
-            (false, true) => format!("{}/yr", money_round(e.per_year)),
-            (false, false) => String::new(),
-        };
-        t.add_row(vec![
-            Cell::new(e.at.format("%b %-d %H:%M")).add_attribute(Attribute::Dim),
-            Cell::new(what).fg(tone),
-            Cell::new(leak),
-            Cell::new(amount).set_alignment(CellAlignment::Right),
-            Cell::new(&e.reason),
-        ]);
+    for line in log_lines(st) {
+        if line.is_empty() {
+            println!();
+        } else {
+            println!("  {}", line.dimmed());
+        }
     }
-    for line in t.to_string().lines() {
-        println!("  {}", line.trim_end());
-    }
-    println!();
-    println!("  {}", log_summary(st).dimmed());
     println!();
 }
 
@@ -411,6 +438,16 @@ mod tests {
 
     #[test]
     fn empty_log_says_so() {
-        assert_eq!(log_summary(&State::default()), "0 fixes approved, 0 dismissed, 0 sources connected.");
+        assert_eq!(log_lines(&State::default()), vec!["Nothing on record yet."]);
+    }
+
+    #[test]
+    fn reasons_listed_under_the_table() {
+        let mut e = ev(EventKind::Dismissed, "dup");
+        e.reason = "On purpose.".into();
+        let st = State { log: vec![ev(EventKind::Approved, "a"), e.clone()], ..Default::default() };
+        let lines = log_lines(&st);
+        assert_eq!(lines[0], format!("{}  dismissed: On purpose.", e.at.format("%b %-d %H:%M")));
+        assert_eq!(lines.last().unwrap(), "1 fix approved, 1 dismissed, 0 sources connected.");
     }
 }
