@@ -272,17 +272,20 @@ fn request_body(prompt: &str) -> serde_json::Value {
 enum Sse {
     /// A piece of the draft's text.
     Text(String),
-    /// `message_stop`: the draft is complete.
+    /// `message_delta` with stop_reason `end_turn`: Claude finished the draft.
+    EndTurn,
+    /// `message_stop`: the stream is complete.
     Stop,
 }
 
 /// Reads a server-sent event stream to its end, handing each piece of text to
-/// `on_text` as it arrives. Returns all of the text. Fails unless the stream
-/// says it finished (`message_stop`), so a cut-off draft is never kept.
+/// `on_text` as it arrives. Returns all of the text. Fails unless Claude ended its
+/// turn (`end_turn`) and the stream says it finished (`message_stop`), so a draft
+/// that was cut off or refused is never kept.
 fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> Result<String> {
     let mut pending = Vec::new();
     let mut text = String::new();
-    let mut stopped = false;
+    let (mut ended, mut stopped) = (false, false);
     let mut buf = [0u8; 4096];
     loop {
         let n = body.read(&mut buf)?;
@@ -294,6 +297,7 @@ fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> R
                     on_text(&piece);
                     text.push_str(&piece);
                 }
+                Sse::EndTurn => ended = true,
                 Sse::Stop => stopped = true,
             }
         }
@@ -301,7 +305,7 @@ fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> R
             break;
         }
     }
-    if !stopped {
+    if !(ended && stopped) {
         bail!("the stream ended before the draft finished");
     }
     if text.trim().is_empty() {
@@ -313,8 +317,8 @@ fn read_stream(mut body: impl std::io::Read, on_text: &mut dyn FnMut(&str)) -> R
 /// Adds `chunk` to what is `pending` and returns every event that is now complete:
 /// the text of each `content_block_delta`, and `message_stop`. An event cut off by
 /// the chunk's end (even mid-character) stays in `pending` for the next call.
-/// An `error` event, or a stop for running out of tokens, fails without carrying
-/// any of the server's text.
+/// An `error` event, or any stop reason but `end_turn` (out of tokens, a refusal),
+/// fails without carrying any of the server's text.
 fn parse_sse(pending: &mut Vec<u8>, chunk: &[u8]) -> Result<Vec<Sse>> {
     pending.extend(chunk.iter().filter(|b| **b != b'\r'));
     let mut out = Vec::new();
@@ -332,7 +336,11 @@ fn parse_sse(pending: &mut Vec<u8>, chunk: &[u8]) -> Result<Vec<Sse>> {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(&data.join("\n")) else { continue };
         match v["type"].as_str() {
             Some("error") => bail!("the stream stopped with an error"),
-            Some("message_delta") if v["delta"]["stop_reason"] == "max_tokens" => bail!("the draft ran out of room"),
+            Some("message_delta") => match v["delta"]["stop_reason"].as_str() {
+                Some("end_turn") => out.push(Sse::EndTurn),
+                Some(_) => bail!("Claude stopped before the draft was done"),
+                None => {}
+            },
             Some("message_stop") => out.push(Sse::Stop),
             Some("content_block_delta") if v["delta"]["type"] == "text_delta" => {
                 if let Some(t) = v["delta"]["text"].as_str() {
@@ -523,7 +531,7 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
         let out = parse_sse(&mut pending, SSE.as_bytes()).unwrap();
         assert_eq!(
             out,
-            vec![Sse::Text("Hi,\n\nSince April 14 ".into()), Sse::Text("we\u{2019}re up 11%.".into()), Sse::Stop]
+            vec![Sse::Text("Hi,\n\nSince April 14 ".into()), Sse::Text("we\u{2019}re up 11%.".into()), Sse::EndTurn, Sse::Stop]
         );
         assert!(pending.is_empty());
     }
@@ -546,6 +554,20 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
         let full = SSE.replace("\"stop_reason\":\"end_turn\"", "\"stop_reason\":\"max_tokens\"");
         assert!(full.contains("max_tokens"));
         assert!(read_stream(Trickle(full.as_bytes(), 7), &mut |_| {}).is_err());
+    }
+
+    #[test]
+    fn only_end_turn_counts_as_finished() {
+        for reason in ["refusal", "stop_sequence", "pause_turn", "tool_use"] {
+            let other = SSE.replace("\"stop_reason\":\"end_turn\"", &format!("\"stop_reason\":\"{reason}\""));
+            assert!(other.contains(reason));
+            assert!(read_stream(Trickle(other.as_bytes(), 7), &mut |_| {}).is_err(), "{reason}");
+        }
+        // No stop reason at all is not end_turn either.
+        let none = SSE.replace("event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n", "");
+        assert!(!none.contains("message_delta"));
+        assert!(read_stream(Trickle(none.as_bytes(), 7), &mut |_| {}).is_err());
+        assert!(read_stream(Trickle(SSE.as_bytes(), 7), &mut |_| {}).is_ok());
     }
 
     #[test]
