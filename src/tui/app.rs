@@ -127,11 +127,10 @@ impl App {
         let detail = self.focus == Focus::Detail;
         match key {
             KeyCode::Char('q') => self.quit = true,
-            KeyCode::Esc if detail => self.focus = Focus::List,
+            KeyCode::Esc if detail => self.focus_list(),
             KeyCode::Esc => self.quit = true,
-            KeyCode::Enter | KeyCode::Tab | KeyCode::BackTab => {
-                self.focus = if detail { Focus::List } else { Focus::Detail };
-            }
+            KeyCode::Enter | KeyCode::Tab | KeyCode::BackTab if detail => self.focus_list(),
+            KeyCode::Enter | KeyCode::Tab | KeyCode::BackTab => self.focus = Focus::Detail,
             KeyCode::Up | KeyCode::Char('k') if detail => self.scroll_by(-1),
             KeyCode::Down | KeyCode::Char('j') if detail => self.scroll_by(1),
             KeyCode::PageUp => self.scroll_by(-10),
@@ -158,6 +157,12 @@ impl App {
         self.selected = self.leaks.iter().position(|l| l.id == id).unwrap_or(0);
         self.say("Processor connected. Card rate is now confirmed.");
         true
+    }
+
+    /// Back to the list, with the detail showing its top again.
+    fn focus_list(&mut self) {
+        self.focus = Focus::List;
+        self.scroll = 0;
     }
 
     fn select(&mut self, i: usize) {
@@ -284,7 +289,7 @@ mod tests {
         app.on_key(&r, KeyCode::PageDown);
         assert_eq!((app.selected, app.scroll), (1, 5));
         app.on_key(&r, KeyCode::Esc);
-        assert_eq!(app.focus, Focus::List);
+        assert_eq!((app.focus, app.scroll), (Focus::List, 0));
         assert!(!app.quit);
         app.on_key(&r, KeyCode::Down);
         assert_eq!((app.selected, app.scroll), (2, 0));

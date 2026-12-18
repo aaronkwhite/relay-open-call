@@ -217,7 +217,7 @@ fn plain(out: &mut Vec<Line<'static>>, text: &str, width: usize, style: Style) {
 }
 
 fn numeric(c: &str) -> bool {
-    c.starts_with('$') || c.ends_with('%')
+    c.starts_with('$') || c.ends_with('%') || (!c.is_empty() && c.chars().all(|ch| ch.is_ascii_digit() || ch == ','))
 }
 
 fn evidence_table(e: &Evidence, width: u16) -> Part {
@@ -417,7 +417,7 @@ fn popup(f: &mut Frame, title: &str, width: u16, lines: Vec<Line<'static>>) {
 }
 
 fn confirm(f: &mut Frame, app: &App) {
-    let width = 64;
+    let width = 76;
     let mut lines = Vec::new();
     plain(&mut lines, &format!("Approve the fix for {}?", app.leak().title), width - 6, Style::new().bold());
     lines.push(Line::styled("Nothing is sent.", dim()));
@@ -475,17 +475,14 @@ fn draft(f: &mut Frame, app: &App, d: &Draft) {
     if let Some(n) = &d.note {
         plain(&mut lines, n, w, dim());
     }
-    lines.push(Line::from(vec![
-        Span::styled("Nothing is sent until you approve it.", dim()),
-        Span::raw("   "),
-    ]));
+    lines.push(Line::styled("Nothing is sent until you approve it.", dim()));
     lines.push(Line::default());
     lines.push(hints(&[("a", "approve"), ("esc", "close")]));
     popup(f, &format!("Draft: {}", app.leak().title), width, lines);
 }
 
 fn brief(f: &mut Frame, app: &App) {
-    let width: u16 = 72;
+    let width: u16 = 76;
     let w = (width - 6) as usize;
     let open: Vec<&Leak> = app.leaks.iter().filter(|l| app.st.status(&l.id).is_none()).take(3).collect();
     let noun = if open.len() == 1 { "leak" } else { "leaks" };
