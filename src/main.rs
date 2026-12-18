@@ -170,7 +170,19 @@ fn run() -> Result<()> {
             ui::brief(&records, &leaks, &st);
         }
         Cmd::Email => ui::email(&cards::Email::build(&records, &leaks, &st)),
-        Cmd::Alert { hold, pay, why } => {
+        Cmd::Alert { why: true, .. } => {
+            // Worth a second look after the alert is answered, so this doesn't need a live one.
+            let Some(id) = cards::alert_leak(&leaks, &st) else {
+                println!();
+                ui::note(cards::NO_ALERTS);
+                println!();
+                return Ok(());
+            };
+            let (n, l) = find(&leaks, id)?;
+            ui::header(&records);
+            ui::show(n, l, &st, false);
+        }
+        Cmd::Alert { hold, pay, .. } => {
             let Some(a) = cards::alert(&records, &leaks, &st) else {
                 println!();
                 ui::note(cards::NO_ALERTS);
@@ -183,10 +195,6 @@ fn run() -> Result<()> {
                 println!();
                 ui::ok(&if hold { a.held() } else { a.paid() });
                 println!();
-            } else if why {
-                let (n, l) = find(&leaks, &a.leak_id)?;
-                ui::header(&records);
-                ui::show(n, l, &st, false);
             } else {
                 ui::alert(&a);
             }

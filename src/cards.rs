@@ -322,9 +322,8 @@ impl Widget for &Alert {
 /// and hasn't been held or paid; and that bill is above the quoted prices.
 pub fn alert(r: &Records, leaks: &[Leak], st: &State) -> Option<Alert> {
     let as_of = r.business.as_of;
-    let leak = leaks.iter().find(|l| {
-        l.kind == Kind::SupplierCreep && l.confidence == Confidence::Confirmed && st.status(&l.id) != Some(&Status::Dismissed)
-    })?;
+    let id = alert_leak(leaks, st)?;
+    let leak = leaks.iter().find(|l| l.id == id)?;
     let vendor = fact(leak, "vendor")?;
     let quote = fact(leak, "quote_id")?;
     let mut bills: Vec<(&str, NaiveDate)> = r
@@ -355,6 +354,15 @@ pub fn alert(r: &Records, leaks: &[Leak], st: &State) -> Option<Alert> {
             leak_id: leak.id.clone(),
         })
     })
+}
+
+/// The finding an alert is about: supplier creep, confirmed and not dismissed. `--why`
+/// shows it whether or not a bill is pending.
+pub fn alert_leak<'a>(leaks: &'a [Leak], st: &State) -> Option<&'a str> {
+    leaks
+        .iter()
+        .find(|l| l.kind == Kind::SupplierCreep && l.confidence == Confidence::Confirmed && st.status(&l.id) != Some(&Status::Dismissed))
+        .map(|l| l.id.as_str())
 }
 
 /// A day within the coming week, the way the owner says it.
@@ -750,6 +758,38 @@ mod tests {
         let mut st = State::default();
         actions::next_week(&mut st);
         assert_eq!(alert(&r, &leaks, &st), None);
+    }
+
+    /// Week one's records with B-1802 set to pay `days` after the as-of date.
+    fn alert_paying_in(days: i64) -> Option<Alert> {
+        let mut r = records(1);
+        let day = r.business.as_of + chrono::Duration::days(days);
+        for s in &mut r.scheduled {
+            s.pay_on = day;
+        }
+        let leaks = scan(&r, &Connected::default());
+        alert(&r, &leaks, &State::default())
+    }
+
+    #[test]
+    fn alert_only_within_the_coming_week() {
+        assert!(alert_paying_in(0).is_some(), "today");
+        assert_eq!(alert_paying_in(7).map(|a| a.when), Some("next Tuesday".into()));
+        assert_eq!(alert_paying_in(8), None, "more than 7 days out");
+        assert_eq!(alert_paying_in(30), None, "a month out");
+        assert_eq!(alert_paying_in(-1), None, "already paid yesterday");
+    }
+
+    #[test]
+    fn why_still_points_at_the_finding_once_answered() {
+        let r = records(1);
+        let leaks = scan(&r, &Connected::default());
+        let mut st = State::default();
+        actions::alert(&mut st, "B-1802", AlertAction::Held);
+        assert_eq!(alert(&r, &leaks, &st), None);
+        assert_eq!(alert_leak(&leaks, &st), Some("supplier-creep"));
+        actions::dismiss(&mut st, leaks.iter().find(|l| l.id == "supplier-creep").unwrap(), "Fine.");
+        assert_eq!(alert_leak(&leaks, &st), None);
     }
 
     #[test]

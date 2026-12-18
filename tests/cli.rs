@@ -149,6 +149,7 @@ fn alert_answers_and_the_email_counts_what_came_back() {
     let why = run(&["alert", "--why"]);
     let held = run(&["alert", "--hold"]);
     let after_hold = run(&["alert"]);
+    let why_after_hold = run(&["alert", "--why"]);
     run(&["reset"]);
     let paid = run(&["alert", "--pay"]);
     let after_pay = run(&["alert"]);
@@ -170,6 +171,7 @@ fn alert_answers_and_the_email_counts_what_came_back() {
     assert!(why.contains("Metro Supply is billing above its quote") && why.contains("HOW IT WAS FOUND"), "{why}");
     assert!(held.contains("Held B-1802. It won't pay Friday. Waiting on Metro Supply."), "{held}");
     assert!(after_hold.contains("No alerts. Nothing needs you before Monday."), "{after_hold}");
+    assert!(why_after_hold.contains("Metro Supply is billing above its quote") && why_after_hold.contains("HOW IT WAS FOUND"), "{why_after_hold}");
     assert!(paid.contains("B-1802 pays Friday as planned."), "{paid}");
     assert!(after_pay.contains("No alerts."), "{after_pay}");
     assert!(scan_after_pay.contains("Metro Supply is billing above its quote") && !scan_after_pay.contains("#2 approved"), "{scan_after_pay}");
