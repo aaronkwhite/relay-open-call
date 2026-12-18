@@ -8,6 +8,7 @@ mod draft;
 mod model;
 mod state;
 mod ui;
+mod verify;
 
 use anyhow::{bail, Result};
 use clap::{Parser, Subcommand};
