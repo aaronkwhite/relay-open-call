@@ -155,15 +155,20 @@ impl Ledger {
 
 /// What came in after `since` that a leak was waiting for: late invoices paid and vendor credits.
 pub fn arrivals(r: &Records, since: NaiveDate) -> Vec<String> {
+    arrivals_in(r, since, cents)
+}
+
+/// `arrivals` with the amounts written by `money`: `dollars` reads "$6,200", `cents` "$6,200.00".
+pub fn arrivals_in(r: &Records, since: NaiveDate, money: fn(f64) -> String) -> Vec<String> {
     let as_of = r.business.as_of;
     let paid = paid_by(r, as_of);
     let mut out: Vec<(NaiveDate, String)> = late_invoices(r, since)
         .into_iter()
-        .filter_map(|i| paid.get(i.invoice_id.as_str()).map(|d| (*d, format!("{} paid {}.", i.customer, cents(i.amount)))))
+        .filter_map(|i| paid.get(i.invoice_id.as_str()).map(|d| (*d, format!("{} paid {}.", i.customer, money(i.amount)))))
         .filter(|(d, _)| *d > since)
         .collect();
     for t in r.transactions.iter().filter(|t| t.category == "supplier_credit" && t.date > since && t.date <= as_of) {
-        out.push((t.date, format!("{} credited {}.", t.counterparty, cents(t.amount))));
+        out.push((t.date, format!("{} credited {}.", t.counterparty, money(t.amount))));
     }
     out.sort_by_key(|(d, _)| *d);
     out.into_iter().map(|(_, s)| s).collect()

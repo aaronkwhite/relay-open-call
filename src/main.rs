@@ -247,7 +247,8 @@ fn run() -> Result<()> {
                 eprintln!("leaks ui needs a terminal. Try leaks scan.");
                 std::process::exit(1);
             }
-            tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
+            let app = tui::app::App::new(&records, st);
+            tui::run(records, app, &cli.data)?;
         }
         Cmd::NextWeek => {
             if st.week >= 2 {

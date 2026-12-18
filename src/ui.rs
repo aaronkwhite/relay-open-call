@@ -950,13 +950,17 @@ fn amount_text(e: &crate::state::Event) -> String {
 /// The log as a vertical timeline, oldest first. Pure so the wording and layout can be
 /// tested. Every printed line (2-space indent, rail and gap included) fits in 100 columns.
 pub(crate) fn log_lines(st: &State) -> Vec<TLine> {
+    // 2 indent + rail + 2 gap leaves 95 columns of text.
+    log_lines_at(st, 95)
+}
+
+/// The timeline with reasons wrapped to `text` columns after the rail and gap.
+pub(crate) fn log_lines_at(st: &State, text: usize) -> Vec<TLine> {
     let seg = |t: &str, tone| (t.to_string(), tone);
     let line = |rail, tone, segs| TLine { rail, tone, segs };
     if st.log.is_empty() {
         return vec![line(None, Tone::Dim, vec![seg("Nothing on record yet.", Tone::Dim)])];
     }
-    // 2 indent + rail + 2 gap leaves 95 columns of text.
-    const TEXT: usize = 95;
     let mut out: Vec<TLine> = Vec::new();
     for (i, e) in st.log.iter().enumerate() {
         if i > 0 {
@@ -981,7 +985,7 @@ pub(crate) fn log_lines(st: &State) -> Vec<TLine> {
         }
         out.push(line(Some('│'), Tone::Dim, head));
         if !e.reason.is_empty() {
-            for chunk in wrap(&format!("\"{}\"", e.reason), TEXT) {
+            for chunk in wrap(&format!("\"{}\"", e.reason), text) {
                 out.push(line(Some('│'), Tone::Dim, vec![seg(&chunk, Tone::Dim)]));
             }
         }
@@ -1038,7 +1042,7 @@ fn sender(b: &crate::data::Business) -> String {
 /// What approving did, in one line. Nothing is really sent. Who it waits on comes
 /// from `waiting_on`, the same words as the leak's status. An internal note has no one
 /// outside to wait on, so it says only where it was saved.
-fn sent_line(r: &Records, l: &Leak) -> String {
+pub(crate) fn sent_line(r: &Records, l: &Leak) -> String {
     // A note to the owner's own team, not a message to anyone outside: nobody to wait on.
     if l.kind == Kind::DuplicateTool {
         return "Saved for your team (simulated).".to_string();
