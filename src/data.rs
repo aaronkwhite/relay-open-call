@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Deserialize)]
 pub struct Business {
     pub name: String,
+    pub owner: String,
     pub trade: String,
     pub employees: u32,
     pub as_of: NaiveDate,
@@ -147,4 +148,18 @@ where
     NaiveDate::parse_from_str(&s, "%Y-%m-%d")
         .map(Some)
         .map_err(serde::de::Error::custom)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn records() -> Records {
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).unwrap()
+    }
+
+    #[test]
+    fn business_has_owner() {
+        assert_eq!(records().business.owner, "Dana Ortiz");
+    }
 }
