@@ -4,19 +4,17 @@
 use crate::actions;
 use crate::data::Records;
 use crate::detect::{self, Connected};
-use crate::draft::Draft;
-use crate::model::Leak;
 use crate::state::State;
 use crate::ui;
 use anyhow::Result;
 use std::path::Path;
 
 pub fn run(records: &Records, data: &Path, pace: f64) -> Result<()> {
-    run_with(records, data, pace, crate::draft::draft)
+    run_with(records, data, pace, crate::draft::draft_live)
 }
 
 /// `run`, with the drafter passed in so tests never reach the network.
-fn run_with(records: &Records, data: &Path, pace: f64, draft: fn(&Records, &Leak) -> Draft) -> Result<()> {
+fn run_with(records: &Records, data: &Path, pace: f64, draft: ui::Drafter) -> Result<()> {
     ui::set_pace(pace);
     // A clean slate, the same as `leaks reset`.
     State::default().save(data)?;
@@ -29,7 +27,7 @@ fn run_with(records: &Records, data: &Path, pace: f64, draft: fn(&Records, &Leak
     Ok(())
 }
 
-fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result<()> {
+fn walk(r: &Records, data: &Path, draft: ui::Drafter) -> Result<()> {
     let mut st = State::default();
     let mut leaks = detect::scan(r, &Connected::default());
     ui::header(r);
@@ -49,13 +47,13 @@ fn walk(r: &Records, data: &Path, draft: fn(&Records, &Leak) -> Draft) -> Result
     ui::hold(6000);
 
     ui::caption("Draft the fix. Nothing is sent without approval.");
-    ui::draft(n, l, &draft(r, l));
+    ui::draft(n, l, r, draft);
     ui::hold(7000);
 
     ui::caption("Approve it.");
     actions::approve(&mut st, l);
     st.save(data)?;
-    ui::approved(n, l);
+    ui::approved(n, l, r);
     println!();
     ui::hold(3500);
 
@@ -111,7 +109,7 @@ mod tests {
         crate::actions::connect(&mut dirty, "processor");
         dirty.save(&tmp).unwrap();
 
-        let result = run_with(&records, &tmp, 0.0, crate::draft::template);
+        let result = run_with(&records, &tmp, 0.0, |r, l, _| crate::draft::template(r, l));
 
         let st = State::load(&tmp).unwrap();
         std::fs::remove_dir_all(&tmp).unwrap();
@@ -131,7 +129,7 @@ mod tests {
         crate::actions::connect(&mut dirty, "processor");
         dirty.save(&tmp).unwrap();
 
-        let result = run_with(&records, &tmp, 0.0, crate::draft::template);
+        let result = run_with(&records, &tmp, 0.0, |r, l, _| crate::draft::template(r, l));
 
         let st = State::load(&tmp).unwrap();
         std::fs::remove_dir_all(&tmp).unwrap();

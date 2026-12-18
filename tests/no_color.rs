@@ -80,3 +80,21 @@ fn help_says_when_claude_is_used() {
         assert!(!help.contains('—') && !help.contains('–'), "{cmd}: {help}");
     }
 }
+
+#[test]
+fn draft_lists_its_checks_and_approve_says_where_it_went() {
+    let data = data_copy("draft-checks");
+    let draft = leaks(&data, &["draft", "supplier-creep"], true);
+    let overdue = leaks(&data, &["draft", "overdue"], true);
+    let approve = leaks(&data, &["approve", "supplier-creep"], true);
+    let team = leaks(&data, &["approve", "duplicate-scheduling"], true);
+    std::fs::remove_dir_all(&data).unwrap();
+    let checked = draft.lines().find(|l| l.contains("Checked against the records")).expect(&draft);
+    for figure in ["✓ Q-2026-031", "✓ April 14", "✓ 11.0%", "✓ $4,089"] {
+        assert!(checked.contains(figure), "{checked}");
+    }
+    assert!(draft.find("Checked against").unwrap() < draft.find("Nothing is sent until you approve it.").unwrap(), "{draft}");
+    assert!(overdue.contains("✓ INV-1420") && overdue.contains("✓ $6,200"), "{overdue}");
+    assert!(approve.contains("Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply."), "{approve}");
+    assert!(team.contains("Saved for your team (simulated)."), "{team}");
+}

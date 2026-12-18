@@ -166,15 +166,14 @@ fn run() -> Result<()> {
                 ui::note("This finding isn't confirmed yet. Drafting anyway, but connect the source first if you can.");
                 println!();
             }
-            let d = draft::draft(&records, l);
-            ui::draft(n, l, &d);
+            ui::draft(n, l, &records, draft::draft_live);
         }
         Cmd::Approve { leak } => {
             let (n, l) = find(&leaks, &leak)?;
             actions::approve(&mut st, l);
             st.save(&cli.data)?;
             println!();
-            ui::approved(n, l);
+            ui::approved(n, l, &records);
             println!();
         }
         Cmd::Dismiss { leak, reason } => {

@@ -536,6 +536,7 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
     if let Some(n) = &d.note {
         plain(&mut foot, n, w, dim());
     }
+    checked_lines(&mut foot, &crate::draft::checks(d, l), w);
     foot.push(Line::styled("Nothing is sent until you approve it.", dim()));
     foot.push(Line::default());
 
@@ -571,6 +572,35 @@ fn draft(f: &mut Frame, app: &App, l: &Leak, d: &Draft) {
             .thumb_symbol("┃")
             .thumb_style(Style::new().fg(Color::Gray));
         f.render_stateful_widget(bar, Rect { y: b.y, height: b.height, ..rect }, &mut state);
+    }
+}
+
+/// The same check list `leaks draft` prints: each figure with a green check, or an
+/// amber cross when the records don't back it, wrapped under the label.
+fn checked_lines(out: &mut Vec<Line<'static>>, groups: &[Vec<crate::verify::Checked>], width: usize) {
+    use crate::ui::{check_rows, CHECK_GAP, CHECK_LABEL, CHECK_LEAD};
+    let rows = check_rows(groups, width.saturating_sub(CHECK_LEAD));
+    if rows.is_empty() {
+        out.push(Line::from(vec![
+            Span::styled(format!("{CHECK_LABEL}  "), Style::new().bold()),
+            Span::styled("No figures in it to check.", dim()),
+        ]));
+        return;
+    }
+    for (r, row) in rows.iter().enumerate() {
+        let lead = if r == 0 { format!("{CHECK_LABEL:<CHECK_LEAD$}") } else { " ".repeat(CHECK_LEAD) };
+        let mut spans = vec![Span::styled(lead, Style::new().bold())];
+        for (i, c) in row.iter().enumerate() {
+            if i > 0 {
+                spans.push(Span::raw(" ".repeat(CHECK_GAP)));
+            }
+            spans.push(if c.ok {
+                Span::styled(format!("✓ {}", c.text), Style::new().fg(Color::Green))
+            } else {
+                Span::styled(format!("✗ {}", c.text), Style::new().fg(Color::Yellow))
+            });
+        }
+        out.push(Line::from(spans));
     }
 }
 
@@ -760,6 +790,33 @@ mod tests {
         assert!(out.contains("Drafted from a template") && !out.contains("ANTHROPIC_API_KEY"), "{out}");
         app.show_draft(long_draft("Claude (claude-sonnet-5-5)"));
         assert!(render(&app, 100, 30).contains("Drafted by Claude"));
+    }
+
+    #[test]
+    fn draft_overlay_lists_every_checked_figure_above_a_fixed_footer() {
+        let r = records();
+        for processor in [false, true] {
+            let mut app = App::new(&r, State::default());
+            if processor {
+                app.leaks = crate::detect::scan(&r, &crate::detect::Connected { processor: true });
+            }
+            for i in 0..app.leaks.len() {
+                app.selected = i;
+                let l = app.leak().unwrap().clone();
+                let d = crate::draft::template(&r, &l);
+                let checks = crate::draft::checks(&d, &l).concat();
+                app.show_draft(d);
+                let out = render(&app, 100, 30);
+                for c in &checks {
+                    assert!(out.contains(&format!("✓ {}", c.text)), "{} {}:\n{out}", l.id, c.text);
+                }
+                let label = if checks.is_empty() { "No figures in it to check." } else { "Checked against the records" };
+                assert!(out.contains(label), "{}:\n{out}", l.id);
+                for fixed in ["To:", "Subject:", "Nothing is sent until you approve it.", "a approve"] {
+                    assert!(out.contains(fixed), "{} {fixed}:\n{out}", l.id);
+                }
+            }
+        }
     }
 
     #[test]

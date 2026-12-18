@@ -508,45 +508,320 @@ fn chart_lines(c: &crate::chart::Chart, confidence: Confidence, width: u16) -> V
         .collect()
 }
 
-pub fn draft(n: usize, l: &Leak, d: &Draft) {
-    println!("  {} {}", format!("#{n}").dimmed(), format!("Draft: {}", l.title).bold());
-    println!("  {}", crate::draft::byline(d).dimmed());
-    if let Some(n) = &d.note {
-        println!("  {}", n.dimmed());
+/// Writes a draft, calling back with each piece of text as it streams in.
+/// `crate::draft::draft_live` in the app; tests pass one that never calls the network.
+pub type Drafter = fn(&Records, &Leak, &mut dyn FnMut(&str)) -> Draft;
+
+/// Inside width of the draft box, and the width its body wraps to.
+const BOX_W: usize = 70;
+const BODY_W: usize = BOX_W - 4;
+
+/// One step of laying out text that arrives a piece at a time.
+#[derive(Debug, PartialEq)]
+enum Step {
+    /// A whole word, with the space before it when it isn't first on the line.
+    Word(String),
+    /// The line is done. Carries how many characters it holds.
+    End(usize),
+}
+
+/// Lays out streamed text into lines of `width`, the same way `wrap` does a line at a
+/// time, so the body lands where a printed one would. A word is held until it ends,
+/// newlines until the next word: blank lines at the start and end never show.
+struct Typer {
+    width: usize,
+    col: usize,
+    word: String,
+    newlines: usize,
+    started: bool,
+}
+
+impl Typer {
+    fn new(width: usize) -> Self {
+        Typer { width, col: 0, word: String::new(), newlines: 0, started: false }
     }
-    println!();
-    let w = 70;
-    println!("  {}", format!("┌{}┐", "─".repeat(w)).dimmed());
-    let row = |label: &str, v: &str| {
-        let txt = format!("{label:<9}{v}");
-        let pad = w.saturating_sub(txt.chars().count() + 2);
-        println!("  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed());
-    };
-    row("To:", &d.to);
-    row("Subject:", &d.subject);
-    println!("  {}", format!("├{}┤", "─".repeat(w)).dimmed());
-    for para in d.body.lines() {
-        let lines = if para.trim().is_empty() { vec![String::new()] } else { wrap(para, w - 4) };
-        for chunk in lines {
-            let pad = w.saturating_sub(chunk.chars().count() + 2);
-            println!("  {} {}{} {}", "│".dimmed(), chunk, " ".repeat(pad), "│".dimmed());
-            pause(18);
+
+    fn push(&mut self, text: &str) -> Vec<Step> {
+        let mut out = Vec::new();
+        for c in text.chars() {
+            if c == '\n' {
+                self.end_word(&mut out);
+                self.newlines += 1;
+            } else if c.is_whitespace() {
+                self.end_word(&mut out);
+            } else {
+                self.word.push(c);
+            }
+        }
+        out
+    }
+
+    fn finish(&mut self) -> Vec<Step> {
+        let mut out = Vec::new();
+        self.end_word(&mut out);
+        if self.started {
+            out.push(Step::End(self.col));
+            self.started = false;
+        }
+        out
+    }
+
+    fn end_word(&mut self, out: &mut Vec<Step>) {
+        if self.word.is_empty() {
+            return;
+        }
+        if self.started && self.newlines > 0 {
+            out.push(Step::End(self.col));
+            out.extend((1..self.newlines).map(|_| Step::End(0)));
+            self.col = 0;
+        }
+        self.newlines = 0;
+        let len = self.word.chars().count();
+        if self.col > 0 && self.col + 1 + len > self.width {
+            out.push(Step::End(self.col));
+            self.col = 0;
+        }
+        let word = std::mem::take(&mut self.word);
+        if self.col == 0 {
+            self.col = len;
+            out.push(Step::Word(word));
+        } else {
+            self.col += 1 + len;
+            out.push(Step::Word(format!(" {word}")));
+        }
+        self.started = true;
+    }
+}
+
+/// The draft box's body, printed a step at a time, with its borders.
+struct BodyBox {
+    typer: Typer,
+    line_open: bool,
+    /// Whole rows printed so far, the box top included.
+    rows: usize,
+}
+
+impl BodyBox {
+    /// Prints the top of the box (To and Subject) and returns the body, ready for text.
+    fn open(out: &mut impl Write, d: &Draft) -> std::io::Result<Self> {
+        writeln!(out, "  {}", format!("┌{}┐", "─".repeat(BOX_W)).dimmed())?;
+        for (label, v) in [("To:", &d.to), ("Subject:", &d.subject)] {
+            let txt = format!("{label:<9}{v}");
+            let pad = BOX_W.saturating_sub(txt.chars().count() + 2);
+            writeln!(out, "  {} {}{} {}", "│".dimmed(), txt, " ".repeat(pad), "│".dimmed())?;
+        }
+        writeln!(out, "  {}", format!("├{}┤", "─".repeat(BOX_W)).dimmed())?;
+        Ok(BodyBox { typer: Typer::new(BODY_W), line_open: false, rows: 4 })
+    }
+
+    /// Prints `text`. `word_ms` is a pause after each word, for a body that types itself out.
+    fn push(&mut self, out: &mut impl Write, text: &str, word_ms: u64) -> std::io::Result<()> {
+        let steps = self.typer.push(text);
+        self.print(out, steps, word_ms)?;
+        out.flush()
+    }
+
+    fn close(self, out: &mut impl Write) -> std::io::Result<()> {
+        self.close_with(out, None)
+    }
+
+    /// Ends the box. With a `note`, the note is its bottom border, so a box that
+    /// stopped partway never looks finished.
+    fn close_with(mut self, out: &mut impl Write, note: Option<&str>) -> std::io::Result<()> {
+        let steps = self.typer.finish();
+        self.print(out, steps, 0)?;
+        match note {
+            None => writeln!(out, "  {}", format!("└{}┘", "─".repeat(BOX_W)).dimmed()),
+            Some(n) => {
+                let fill = BOX_W.saturating_sub(n.chars().count() + 3);
+                writeln!(out, "  {} {} {}", "└─".dimmed(), n.yellow(), format!("{}┘", "─".repeat(fill)).dimmed())
+            }
         }
     }
-    println!("  {}", format!("└{}┘", "─".repeat(w)).dimmed());
+
+    /// Takes the box back off the screen: up to its top row, then clear below.
+    /// Only for a terminal.
+    fn erase(self, out: &mut impl Write) -> std::io::Result<()> {
+        write!(out, "\r\x1b[{}A\x1b[J", self.rows)
+    }
+
+    fn print(&mut self, out: &mut impl Write, steps: Vec<Step>, word_ms: u64) -> std::io::Result<()> {
+        for s in steps {
+            if !self.line_open {
+                write!(out, "  {} ", "│".dimmed())?;
+                self.line_open = true;
+            }
+            match s {
+                Step::Word(w) => {
+                    write!(out, "{w}")?;
+                    if word_ms > 0 {
+                        out.flush()?;
+                        pause(word_ms);
+                    }
+                }
+                Step::End(n) => {
+                    writeln!(out, "{} {}", " ".repeat(BOX_W.saturating_sub(n + 2)), "│".dimmed())?;
+                    self.line_open = false;
+                    self.rows += 1;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// "Checked against the records" and its gap, then the gap between figures.
+pub(crate) const CHECK_LABEL: &str = "Checked against the records";
+pub(crate) const CHECK_LEAD: usize = 29;
+pub(crate) const CHECK_GAP: usize = 3;
+
+/// The figures laid out in rows that fit `room` columns after the label: each group
+/// starts a row and wraps when it runs out of room. Each figure is drawn as "✓ "
+/// and its text. `leaks ui` uses this too.
+pub(crate) fn check_rows(groups: &[Vec<crate::verify::Checked>], room: usize) -> Vec<Vec<&crate::verify::Checked>> {
+    let mut rows: Vec<Vec<&crate::verify::Checked>> = Vec::new();
+    for group in groups {
+        let mut used = 0;
+        rows.push(Vec::new());
+        for c in group {
+            let w = c.text.chars().count() + 2;
+            let row = rows.last_mut().unwrap();
+            if !row.is_empty() && used + CHECK_GAP + w > room {
+                rows.push(vec![c]);
+                used = w;
+            } else {
+                used += if row.is_empty() { w } else { CHECK_GAP + w };
+                row.push(c);
+            }
+        }
+    }
+    rows.retain(|r| !r.is_empty());
+    rows
+}
+
+/// Each figure in turn: shown dim, then turned green with a check once it matches.
+/// One that doesn't match turns amber with a cross. The flip only happens on a terminal.
+fn check_line(out: &mut impl Write, tty: bool, groups: &[Vec<crate::verify::Checked>]) -> std::io::Result<()> {
+    let rows = check_rows(groups, 98 - CHECK_LEAD);
+    if rows.is_empty() {
+        return writeln!(out, "  {}  {}", CHECK_LABEL.bold(), "No figures in it to check.".dimmed());
+    }
+    let animate = tty && color();
+    for (r, row) in rows.iter().enumerate() {
+        let lead = if r == 0 { format!("{CHECK_LABEL:<CHECK_LEAD$}").bold() } else { " ".repeat(CHECK_LEAD) };
+        write!(out, "  {lead}")?;
+        for (i, c) in row.iter().enumerate() {
+            if i > 0 {
+                write!(out, "{}", " ".repeat(CHECK_GAP))?;
+            }
+            if animate {
+                write!(out, "{}", format!("· {}", c.text).dimmed())?;
+                out.flush()?;
+                pause(260);
+                write!(out, "\x1b[{}D", c.text.chars().count() + 2)?;
+            }
+            if c.ok {
+                write!(out, "{}", format!("✓ {}", c.text).green())?;
+            } else {
+                write!(out, "{}", format!("✗ {}", c.text).yellow())?;
+            }
+            out.flush()?;
+            pause(140);
+        }
+        writeln!(out)?;
+    }
+    Ok(())
+}
+
+/// Shows the draft as it's written: Claude's text as it streams in, or the template
+/// typing itself out. Then each figure in it is checked against the records, in turn.
+pub fn draft(n: usize, l: &Leak, r: &Records, write: Drafter) {
+    let mut out = std::io::stdout().lock();
+    // Like println!, a closed stdout is fatal, so a pipe that goes away stops the draft.
+    if let Err(e) = draft_to(&mut out, interactive(), n, l, r, write) {
+        panic!("couldn't print the draft: {e}");
+    }
+}
+
+/// `draft`, printed to `out`. `tty` allows cursor moves: the check flip, and taking a
+/// draft that stopped partway back off the screen.
+///
+/// When Claude's text isn't kept: a figure the records don't back shows its checks
+/// with the cross, then the note and the template. A dash or length note shows no
+/// checks on Claude's text. A stream that stopped partway is wiped on a terminal and
+/// closed with the note otherwise, so it never looks like a finished draft.
+fn draft_to(out: &mut impl Write, tty: bool, n: usize, l: &Leak, r: &Records, write: Drafter) -> std::io::Result<()> {
+    writeln!(out, "  {} {}", format!("#{n}").dimmed(), format!("Draft: {}", l.title).bold())?;
+    writeln!(out)?;
+    let head = crate::draft::template(r, l);
+    let mut live: Option<BodyBox> = None;
+    let mut streamed = String::new();
+    let mut failed: Option<std::io::Error> = None;
+    let d = write(r, l, &mut |text| {
+        if failed.is_some() {
+            return;
+        }
+        let shown = match &mut live {
+            Some(b) => b.push(out, text, 0),
+            None => BodyBox::open(out, &head).and_then(|b| live.insert(b).push(out, text, 0)),
+        };
+        if let Err(e) = shown {
+            failed = Some(e);
+        }
+        streamed.push_str(text);
+    });
+    if let Some(e) = failed {
+        return Err(e);
+    }
+    let from_claude = d.source.starts_with("Claude");
+    match live {
+        None => {}
+        Some(b) if from_claude || d.note.is_some() => b.close(out)?,
+        // Claude stopped partway.
+        Some(b) if tty => {
+            b.erase(out)?;
+            writeln!(out, "  {}", STOPPED.yellow())?;
+            writeln!(out)?;
+        }
+        Some(b) => {
+            b.close_with(out, Some(STOPPED))?;
+            writeln!(out)?;
+        }
+    }
+    if !from_claude {
+        if let Some(note) = &d.note {
+            let claude = crate::verify::tokens(&streamed, &l.draft_facts);
+            let about_a_figure = claude.iter().find(|c| !c.ok).is_some_and(|bad| note.contains(&bad.text));
+            if about_a_figure {
+                check_line(out, tty, &[claude])?;
+            }
+            writeln!(out, "  {}", note.yellow())?;
+            writeln!(out)?;
+        }
+        let mut b = BodyBox::open(out, &d)?;
+        b.push(out, &d.body, 40)?;
+        b.close(out)?;
+    }
+    writeln!(out, "  {}", crate::draft::byline(&d).dimmed())?;
     if !d.goes_to.is_empty() {
-        section("Goes to");
-        println!("  {}", "Each customer gets their own email, with only their invoice.".dimmed());
+        writeln!(out)?;
+        writeln!(out, "  {}", "GOES TO".dimmed().bold())?;
+        writeln!(out, "  {}", "Each customer gets their own email, with only their invoice.".dimmed())?;
         let wname = d.goes_to.iter().map(|(who, _)| who.chars().count()).max().unwrap_or(0);
         for (who, what) in &d.goes_to {
-            println!("  {who:<wname$}  {what}");
+            writeln!(out, "  {who:<wname$}  {what}")?;
         }
     }
-    println!();
-    println!("  {}", "Nothing is sent until you approve it.".dimmed());
-    println!("  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan());
-    println!();
+    writeln!(out)?;
+    check_line(out, tty, &crate::draft::checks(&d, l))?;
+    writeln!(out, "  {}", "Nothing is sent until you approve it.".dimmed())?;
+    writeln!(out)?;
+    writeln!(out, "  {}", format!("Approve:  leaks approve {n}      Not right:  leaks dismiss {n} --reason \"...\"").cyan())?;
+    writeln!(out)
 }
+
+/// Shown when Claude's stream stops before the draft is done.
+const STOPPED: &str = "Claude stopped before it finished. Showing the template.";
 
 fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
@@ -682,11 +957,37 @@ pub fn log(st: &State) {
     println!();
 }
 
-pub fn approved(n: usize, l: &Leak) {
+pub fn approved(n: usize, l: &Leak, r: &Records) {
     ok(&format!("Approved fix for #{n}: {}", l.title));
     for step in &l.next_steps {
         note(&format!("  → {step}"));
     }
+    println!("  {}", sent_line(r, l));
+}
+
+/// The owner's address, made from their first name and the business name:
+/// "dan@ridgelineplumbing.com". "office@" when there is no owner on record.
+fn sender(b: &crate::data::Business) -> String {
+    let local = match b.first_name() {
+        "" => "office".to_string(),
+        first => first.to_lowercase(),
+    };
+    let domain: String = b.name.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_lowercase();
+    format!("{local}@{domain}.com")
+}
+
+/// What approving did, in one line. Nothing is really sent. Who it waits on comes
+/// from `waiting_on`, the same words as the leak's status.
+fn sent_line(r: &Records, l: &Leak) -> String {
+    let done = match l.kind {
+        // A note to the owner's own team, not a message to anyone outside.
+        Kind::DuplicateTool => "Saved for your team (simulated).".to_string(),
+        _ => format!("Sent from {} (simulated).", sender(&r.business)),
+    };
+    let who = waiting_on(l);
+    let mut c = who.chars();
+    let who: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
+    format!("{done} {who}.")
 }
 
 pub fn dismissed(n: usize, l: &Leak) {
@@ -946,6 +1247,216 @@ mod tests {
         // Too narrow to draw: no lines at all, not blank ones.
         assert!(chart_lines(&price, price_c, 20).is_empty());
         assert!(chart_lines(&before, before_c, 20).is_empty());
+    }
+
+    /// How the body was laid out before it streamed: each line wrapped on its own.
+    fn static_lines(body: &str, width: usize) -> Vec<String> {
+        body.trim()
+            .lines()
+            .flat_map(|p| if p.trim().is_empty() { vec![String::new()] } else { wrap(p, width) })
+            .collect()
+    }
+
+    fn typed_lines(pieces: &[&str], width: usize) -> Vec<String> {
+        let mut t = Typer::new(width);
+        let mut steps = Vec::new();
+        for p in pieces {
+            steps.extend(t.push(p));
+        }
+        steps.extend(t.finish());
+        let mut lines = vec![String::new()];
+        for s in steps {
+            match s {
+                Step::Word(w) => lines.last_mut().unwrap().push_str(&w),
+                Step::End(n) => {
+                    assert_eq!(lines.last().unwrap().chars().count(), n);
+                    lines.push(String::new());
+                }
+            }
+        }
+        assert_eq!(lines.pop().as_deref(), Some(""), "every line is closed");
+        lines
+    }
+
+    #[test]
+    fn streamed_body_wraps_like_the_printed_one() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        for week in [1, 2] {
+            let r = Records::load(&dir, week).unwrap();
+            for leak in scan(&r, &Connected { processor: true }) {
+                let id = format!("{} week {week}", leak.id);
+                let body = crate::draft::template(&r, &leak).body;
+                let want = static_lines(&body, BODY_W);
+                let chars: Vec<String> = body.chars().map(String::from).collect();
+                let by_char: Vec<&str> = chars.iter().map(String::as_str).collect();
+                assert_eq!(typed_lines(&[&body], BODY_W), want, "{id}");
+                assert_eq!(typed_lines(&by_char, BODY_W), want, "{id} one char at a time");
+                let by_seven: Vec<String> = chars.chunks(7).map(|c| c.concat()).collect();
+                let by_seven: Vec<&str> = by_seven.iter().map(String::as_str).collect();
+                assert_eq!(typed_lines(&by_seven, BODY_W), want, "{id} seven at a time");
+            }
+        }
+    }
+
+    #[test]
+    fn streamed_body_drops_leading_and_trailing_blank_lines() {
+        assert_eq!(typed_lines(&["\n\nHi,\n", "\nThanks\n\n"], 20), vec!["Hi,", "", "Thanks"]);
+    }
+
+    #[test]
+    fn check_line_wraps_under_its_label() {
+        let item = |t: &str| crate::verify::Checked { text: t.into(), ok: true };
+        let text = |rows: Vec<Vec<&crate::verify::Checked>>| -> Vec<Vec<String>> {
+            rows.into_iter().map(|r| r.into_iter().map(|c| c.text.clone()).collect()).collect()
+        };
+        let two = vec![vec![item("Q-2026-031"), item("$4,089")]];
+        assert_eq!(text(check_rows(&two, 98 - CHECK_LEAD)), vec![vec!["Q-2026-031", "$4,089"]]);
+        // Each group starts its own row.
+        let customers = vec![vec![item("INV-1420"), item("$6,200")], vec![item("INV-1421"), item("$4,850")]];
+        assert_eq!(text(check_rows(&customers, 98 - CHECK_LEAD)), vec![vec!["INV-1420", "$6,200"], vec!["INV-1421", "$4,850"]]);
+        let many = vec![(0..12).map(|i| item(&format!("INV-14{i:02}"))).collect::<Vec<_>>()];
+        let rows = check_rows(&many, 98 - CHECK_LEAD);
+        assert!(rows.len() > 1, "{rows:?}");
+        for row in &rows {
+            let w = CHECK_LEAD + row.iter().map(|c| c.text.chars().count() + 2).sum::<usize>() + CHECK_GAP * (row.len() - 1);
+            assert!(w + 2 <= 100, "{w}: {row:?}");
+        }
+        assert_eq!(rows.concat().len(), 12);
+        assert!(check_rows(&[], 40).is_empty());
+    }
+
+    /// `draft_to` with a stand-in for Claude, so nothing reaches the network.
+    /// Returns what it printed, with color codes taken out.
+    fn drafted(write: Drafter, tty: bool) -> String {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected::default());
+        let (n, l) = leaks.iter().enumerate().find(|(_, l)| l.id == "supplier-creep").unwrap();
+        let mut out = Vec::new();
+        draft_to(&mut out, tty, n + 1, l, &r, write).unwrap();
+        let raw = String::from_utf8(out).unwrap();
+        // Drop color (ESC [ ... m) and keep every other escape.
+        let mut plain = String::new();
+        let mut rest = raw.as_str();
+        while let Some(i) = rest.find('\x1b') {
+            plain.push_str(&rest[..i]);
+            let after = &rest[i..];
+            match after.find('m') {
+                Some(j) if after[2..j].chars().all(|c| c.is_ascii_digit() || c == ';') => rest = &after[j + 1..],
+                _ => {
+                    plain.push('\x1b');
+                    rest = &after[1..];
+                }
+            }
+        }
+        plain.push_str(rest);
+        plain
+    }
+
+    const TEMPLATE_START: &str = "We've been pricing jobs";
+
+    /// Claude's text, a word at a time, then the draft the drafter settled on.
+    fn stream(on: &mut dyn FnMut(&str), text: &str) {
+        for piece in text.split_inclusive(' ') {
+            on(piece);
+        }
+    }
+
+    #[test]
+    fn good_claude_draft_is_shown_once_with_its_checks() {
+        let good: Drafter = |r, l, on| {
+            let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nDan\nRidgeline Plumbing";
+            stream(on, text);
+            Draft { body: text.into(), source: "Claude (test)".into(), ..crate::draft::template(r, l) }
+        };
+        let out = drafted(good, false);
+        assert_eq!(out.matches("Since April 14 our bills").count(), 1, "{out}");
+        assert!(!out.contains(TEMPLATE_START) && !out.contains("Showing the template") && !out.contains('✗'), "{out}");
+        assert!(out.contains("Drafted by Claude (test)"), "{out}");
+        assert!(out.contains("✓ Q-2026-031") && out.contains("✓ 11%") && out.contains("✓ $4,089"), "{out}");
+    }
+
+    #[test]
+    fn invented_figure_shows_the_cross_the_note_then_the_template() {
+        let invented: Drafter = |r, l, on| {
+            let text = "Hi,\n\nSince April 14 we've paid 11% over quote Q-2026-031, about $4,200 so far.";
+            stream(on, text);
+            let note = crate::verify::check(text, &l.draft_facts).unwrap_err();
+            Draft { note: Some(note), ..crate::draft::template(r, l) }
+        };
+        let out = drafted(invented, false);
+        let cross = out.find("✗ $4,200").expect(&out);
+        let note = out.find("Claude's draft mentioned $4,200, which isn't in the records. Showing the template.").expect(&out);
+        let template = out.find(TEMPLATE_START).expect(&out);
+        assert!(out.find("about $4,200").unwrap() < cross && cross < note && note < template, "{out}");
+        assert_eq!(out.matches('✗').count(), 1, "{out}");
+        assert!(out[template..].contains("✓ $4,089"), "the template is checked too:\n{out}");
+    }
+
+    #[test]
+    fn dash_rejection_shows_no_checks_on_claudes_text() {
+        let dashed: Drafter = |r, l, on| {
+            let text = "Hi \u{2014} since April 14 we're at $4,089 over quote Q-2026-031.";
+            stream(on, text);
+            let note = crate::verify::check(text, &l.draft_facts).unwrap_err();
+            Draft { note: Some(note), ..crate::draft::template(r, l) }
+        };
+        let out = drafted(dashed, false);
+        let note = out.find("Claude's draft used a dash we don't allow. Showing the template.").expect(&out);
+        assert!(!out[..note].contains('✓') && !out[..note].contains('✗') && !out[..note].contains(CHECK_LABEL), "{out}");
+        assert!(out[note..].contains(TEMPLATE_START), "{out}");
+    }
+
+    fn cut_off(r: &Records, l: &Leak, on: &mut dyn FnMut(&str)) -> Draft {
+        on("Hi,\n\nSince April");
+        Draft { source: "template (Claude unavailable)".into(), ..crate::draft::template(r, l) }
+    }
+
+    #[test]
+    fn cut_off_draft_is_closed_with_the_note_when_piped() {
+        let out = drafted(cut_off, false);
+        let lines: Vec<&str> = out.lines().collect();
+        let i = lines.iter().position(|l| l.contains(STOPPED)).expect(&out);
+        assert!(lines[i].trim_start().starts_with("└─ ") && lines[i].ends_with('┘'), "the note is the partial box's bottom: {}", lines[i]);
+        assert_eq!(lines.iter().filter(|l| l.contains(STOPPED)).count(), 1, "{out}");
+        // The only plain bottom border is the template's.
+        assert_eq!(lines.iter().filter(|l| l.trim_start().starts_with("└──")).count(), 1, "{out}");
+        assert!(out.find(TEMPLATE_START).unwrap() > out.find(STOPPED).unwrap(), "{out}");
+    }
+
+    #[test]
+    fn cut_off_draft_is_wiped_on_a_terminal() {
+        let out = drafted(cut_off, true);
+        // Four rows of box top, "Hi," and a blank line: back up six rows and clear.
+        let wipe = out.find("\r\x1b[6A\x1b[J").unwrap_or_else(|| panic!("{out:?}"));
+        assert!(out.find("Since").unwrap() < wipe, "the partial text was on screen first: {out:?}");
+        let note = out.find(STOPPED).expect(&out);
+        assert!(wipe < note && note < out.find(TEMPLATE_START).unwrap(), "{out:?}");
+        assert!(!out[wipe..note].contains('└'), "{out:?}");
+    }
+
+    #[test]
+    fn approving_says_who_it_went_to() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir, 1).unwrap();
+        let leaks = scan(&r, &Connected { processor: true });
+        let get = |id: &str| sent_line(&r, leaks.iter().find(|l| l.id == id).unwrap());
+        assert_eq!(get("supplier-creep"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.");
+        assert_eq!(get("overdue"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.");
+        assert_eq!(get("duplicate-scheduling"), "Saved for your team (simulated). Waiting on DispatchPro.");
+        assert_eq!(get("price-trackfleet-gps"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on TrackFleet GPS.");
+        assert_eq!(get("card-rate"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on your processor.");
+        assert_eq!(get("service-fee"), "Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.");
+        // The send line and the status come from one mapping, so they can't disagree.
+        for l in &leaks {
+            let status = waiting_on(l);
+            let tail = format!("{}.", &status[1..]);
+            assert!(sent_line(&r, l).ends_with(&format!(" W{tail}")), "{}: {} / {status}", l.id, sent_line(&r, l));
+        }
+        for l in &leaks {
+            let s = sent_line(&r, l);
+            assert!(s.contains("(simulated)") && !s.contains('—') && !s.contains('–'), "{}: {s}", l.id);
+        }
     }
 
     #[test]
