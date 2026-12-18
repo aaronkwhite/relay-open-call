@@ -356,9 +356,10 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     for chunk in wrap(&l.headline, 76) {
         println!("  {chunk}");
     }
-    if let Some(c) = &l.chart {
+    let chart = l.chart.as_ref().map(|c| chart_lines(c, l.confidence, CHART_W)).unwrap_or_default();
+    if !chart.is_empty() {
         println!();
-        for line in chart_lines(c, l.confidence) {
+        for line in chart {
             println!("  {line}");
         }
     }
@@ -419,14 +420,18 @@ pub fn show_with(n: usize, l: &Leak, s: &State, demo: bool) {
     println!();
 }
 
+/// Chart width in `leaks show`, the same as the detail pane in `leaks ui`.
+const CHART_W: u16 = 96;
+
 /// The chart drawn the way `leaks ui` draws it, then printed a row at a time.
-/// Colors go through `Paint`, so NO_COLOR and pipes get plain text.
-fn chart_lines(c: &crate::chart::Chart, confidence: Confidence) -> Vec<String> {
+/// Colors go through `Paint`, so NO_COLOR and pipes get plain text. Empty when
+/// `width` is too narrow to draw it.
+fn chart_lines(c: &crate::chart::Chart, confidence: Confidence, width: u16) -> Vec<String> {
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
     use ratatui::style::{Color as Tui, Modifier};
     let tone = if confidence == Confidence::Confirmed { Tui::Green } else { Tui::Yellow };
-    let area = Rect::new(0, 0, 96, c.height());
+    let area = Rect::new(0, 0, width, c.height(width));
     let mut buf = Buffer::empty(area);
     c.render(area, &mut buf, tone);
     let paint = |run: &str, fg: Tui, m: Modifier| -> String {
@@ -744,6 +749,37 @@ mod tests {
         let logged_y: f64 = st.log.iter().map(|e| round10(e.per_year)).sum();
         assert_eq!((r.collect, r.per_year), (logged_c, logged_y));
         assert_eq!(money_round(r.per_year), money_round(leaks.iter().map(|l| round10(l.annual)).sum()));
+    }
+
+    #[test]
+    fn chart_colors_follow_the_gate_and_the_confidence() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let r = Records::load(&dir).unwrap();
+        let get = |processor: bool, id: &str| {
+            let leaks = scan(&r, &Connected { processor });
+            let l = leaks.into_iter().find(|l| l.id == id).unwrap();
+            (l.chart.clone().unwrap(), l.confidence)
+        };
+        let (price, price_c) = get(false, "supplier-creep");
+        let (before, before_c) = get(false, "card-rate");
+        let (after, after_c) = get(true, "card-rate");
+        let joined = |c, conf| chart_lines(c, conf, CHART_W).join("\n");
+        // Only this test changes the color switch, and it leaves it on, as it starts.
+        COLOR.store(false, Ordering::Relaxed);
+        for (c, conf) in [(&price, price_c), (&before, before_c), (&after, after_c)] {
+            let out = joined(c, conf);
+            assert!(!out.is_empty() && !out.contains('\x1b'), "{out}");
+        }
+        COLOR.store(true, Ordering::Relaxed);
+        let (yellow, green) = ("\x1b[33m", "\x1b[32m");
+        let out = joined(&before, before_c);
+        assert!(out.contains(yellow) && !out.contains(green), "estimated rate is amber: {out:?}");
+        let out = joined(&after, after_c);
+        assert!(out.contains(green) && !out.contains(yellow), "confirmed rate is green: {out:?}");
+        assert!(joined(&price, price_c).contains(green));
+        // Too narrow to draw: no lines at all, not blank ones.
+        assert!(chart_lines(&price, price_c, 20).is_empty());
+        assert!(chart_lines(&before, before_c, 20).is_empty());
     }
 
     #[test]

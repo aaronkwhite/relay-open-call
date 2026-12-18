@@ -196,7 +196,8 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
 enum Part {
     Lines(Vec<Line<'static>>),
     Table(Box<Table<'static>>, u16, u16),
-    Chart(Box<crate::chart::Chart>, Color),
+    /// A chart, its color, and the rows it takes.
+    Chart(Box<crate::chart::Chart>, Color, u16),
 }
 
 impl Part {
@@ -204,7 +205,7 @@ impl Part {
         match self {
             Part::Lines(l) => l.len() as u16,
             Part::Table(_, rows, _) => rows + 3,
-            Part::Chart(c, _) => c.height(),
+            Part::Chart(_, _, h) => *h,
         }
     }
 }
@@ -277,10 +278,13 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     }
     out.push(Line::default());
     plain(&mut out, &l.headline, w, Style::new());
-    if let Some(chart) = &l.chart {
+    // Too narrow to draw, the chart is left out and takes no rows.
+    if let Some(chart) = &l.chart
+        && let h @ 1.. = chart.height(width)
+    {
         out.push(Line::default());
         parts.push(Part::Lines(std::mem::take(&mut out)));
-        parts.push(Part::Chart(Box::new(chart.clone()), tone(l.confidence)));
+        parts.push(Part::Chart(Box::new(chart.clone()), tone(l.confidence), h));
     }
 
     section(&mut out, "How it was found");
@@ -345,7 +349,7 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
                 content.set_string(0, y + 1, &rule, Style::new().fg(DIM));
                 content.set_string(0, y + 2 + rows, &rule, Style::new().fg(DIM));
             }
-            Part::Chart(chart, color) => chart.render(Rect::new(0, y, inner.width, h), &mut content, color),
+            Part::Chart(chart, color, _) => chart.render(Rect::new(0, y, inner.width, h), &mut content, color),
         }
         y += h;
     }
@@ -757,6 +761,23 @@ mod tests {
     }
 
     #[test]
+    fn a_chart_too_wide_for_the_pane_takes_no_rows() {
+        let mut app = App::new(&records(), State::default());
+        for id in ["supplier-creep", "card-rate"] {
+            app.selected = app.leaks.iter().position(|l| l.id == id).unwrap();
+            assert!(detail_parts(&app, 96).iter().any(|p| matches!(p, Part::Chart(..))), "{id}");
+            let narrow = detail_parts(&app, 20);
+            assert!(!narrow.iter().any(|p| matches!(p, Part::Chart(..))), "{id}");
+            // No blank line left where the chart would have gone: the headline runs
+            // straight into the next section's blank line and heading.
+            let Part::Lines(lines) = &narrow[0] else { panic!("lines first") };
+            let text: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            let at = text.iter().position(|t| t == "HOW IT WAS FOUND").unwrap();
+            assert!(text[at - 1].is_empty() && !text[at - 2].is_empty(), "{id}: {text:?}");
+        }
+    }
+
+    #[test]
     fn card_rate_detail_draws_the_step() {
         let mut app = App::new(&records(), State::default());
         app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
@@ -780,11 +801,18 @@ mod tests {
             let rate = leaks.iter().find(|l| l.id == "card-rate").unwrap();
             assert_eq!(rate.evidence[0].headers, ["Month", "Card sales", "Fees", "Rate"]);
         }
-        // Scrolled past the sparkline, the table itself draws no blocks.
+        // Scrolled so the evidence heading is the pane's first line, wherever the
+        // chart above it ends, the table itself draws no blocks.
         let mut app = App::new(&r, State::default());
         app.selected = app.leaks.iter().position(|l| l.id == "card-rate").unwrap();
-        app.scroll = 9;
+        let l = app.leak().unwrap();
+        let (heading, top) = (l.evidence[0].title.to_uppercase(), format!("#{} {}", app.selected + 1, l.title));
+        let tall = render(&app, 100, 120);
+        let row = |needle: &str| tall.lines().position(|l| l.contains(needle)).unwrap_or_else(|| panic!("{needle}:\n{tall}"));
+        app.scroll = (row(&heading) - row(&top)) as u16;
         let out = render(&app, 100, 30);
+        let first = out.lines().position(|l| l.contains("Details")).unwrap() + 1;
+        assert!(out.lines().nth(first).unwrap().contains(&heading), "{out}");
         assert!(out.contains("2025-12") && !out.contains('█'), "{out}");
     }
 }
