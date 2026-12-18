@@ -2,7 +2,7 @@
 //! so every behavior can be tested.
 
 use crate::actions;
-use crate::data::Records;
+use crate::data::{Business, Records};
 use crate::detect::{scan, Connected};
 use crate::draft::{self, Draft};
 use crate::model::Leak;
@@ -26,6 +26,7 @@ pub enum Mode {
 }
 
 pub struct App {
+    pub business: Business,
     pub leaks: Vec<Leak>,
     pub st: State,
     pub selected: usize,
@@ -44,6 +45,7 @@ impl App {
     pub fn new(records: &Records, st: State) -> Self {
         let leaks = scan(records, &Connected { processor: st.is_connected("processor") });
         App {
+            business: records.business.clone(),
             leaks,
             st,
             selected: 0,

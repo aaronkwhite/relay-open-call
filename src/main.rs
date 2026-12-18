@@ -59,6 +59,8 @@ enum Cmd {
     },
     /// Clear connections and actions
     Reset,
+    /// Work through the leaks in an interactive view
+    Ui,
 }
 
 fn main() {
@@ -135,6 +137,14 @@ fn run() -> Result<()> {
                 ui::note(&format!("  #{} {} is now {:?}: {}", n + 1, l.title, l.confidence, l.confidence_reason));
             }
             println!();
+        }
+        Cmd::Ui => {
+            use std::io::IsTerminal;
+            if !std::io::stdout().is_terminal() {
+                eprintln!("leaks ui needs a terminal. Try leaks scan.");
+                std::process::exit(1);
+            }
+            tui::run(&records, tui::app::App::new(&records, st), &cli.data)?;
         }
         Cmd::Reset => {
             actions::reset(&mut st);
