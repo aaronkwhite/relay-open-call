@@ -2,7 +2,8 @@
 
 use super::app::{App, Focus, Mode};
 use crate::draft::Draft;
-use crate::model::{money_round, Confidence, Evidence, Leak};
+use crate::ledger::waiting_on;
+use crate::model::{Confidence, Evidence, Leak};
 use crate::state::Status;
 use crate::ui::{brief_title, impact, open_total, wrap};
 use ratatui::buffer::Buffer;
@@ -153,7 +154,8 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
             }
             status => {
                 let word = match status {
-                    Some(_) => Span::styled("approved", Style::new().fg(Color::Green).bold()),
+                    // The detail pane names who it waits on; the full name won't fit here.
+                    Some(_) => Span::styled("waiting", Style::new().fg(Color::Green)),
                     None => Span::styled(confidence_word(l.confidence), Style::new().fg(tone(l.confidence))),
                 };
                 Row::new([
@@ -260,6 +262,12 @@ fn evidence_table(e: &Evidence, width: u16) -> Part {
     Part::Table(Box::new(table), e.rows.len() as u16, total)
 }
 
+/// "waiting on customers" as the start of a sentence.
+fn capitalized(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
+}
+
 fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     let w = width as usize;
     let Some(l) = app.leak() else { return Vec::new() };
@@ -271,7 +279,10 @@ fn detail_parts(app: &App, width: u16) -> Vec<Part> {
     if let Some(a) = app.st.actions.get(&l.id) {
         let when = a.at.format("%b %-d %H:%M");
         out.push(match a.status {
-            Status::Approved => Line::styled(format!("✓ Fix approved {when}. Nothing was sent."), Style::new().fg(Color::Green)),
+            Status::Approved => Line::styled(
+                format!("✓ Fix approved {when}. Nothing was sent. {}.", capitalized(&waiting_on(l))),
+                Style::new().fg(Color::Green),
+            ),
             Status::Dismissed if a.note.is_empty() => Line::styled(format!("Dismissed {when}"), dim()),
             Status::Dismissed => Line::styled(format!("Dismissed {when}: {}", a.note), dim()),
         });
@@ -378,20 +389,20 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
     }
 }
 
+/// "Recovered so far: $10,289 · In progress: $7,900". Money back is green.
 fn recovered_line(app: &App) -> Line<'static> {
-    let r = app.st.recovered_shown();
-    let mut parts = Vec::new();
-    if r.collect > 0.0 {
-        parts.push(money_round(r.collect));
-    }
-    if r.per_year > 0.0 {
-        parts.push(format!("{} a year stopped", money_round(r.per_year)));
-    }
+    let parts = app.books.parts();
     if parts.is_empty() {
-        Line::styled("Nothing approved yet", dim())
-    } else {
-        Line::styled(format!("Recovered so far: {}", parts.join(" · ")), Style::new().fg(Color::Green))
+        return Line::styled(app.books.line(), dim());
     }
+    let mut spans = Vec::new();
+    for (i, (txt, back)) in parts.into_iter().enumerate() {
+        if i > 0 {
+            spans.push(Span::styled(" · ", dim()));
+        }
+        spans.push(if back { Span::styled(txt, Style::new().fg(Color::Green)) } else { Span::raw(txt) });
+    }
+    Line::from(spans)
 }
 
 fn footer(f: &mut Frame, app: &App, area: Rect) {
@@ -600,7 +611,7 @@ mod tests {
     use std::path::Path;
 
     fn records() -> Records {
-        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).unwrap()
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).unwrap()
     }
 
     pub(crate) fn render(app: &App, w: u16, h: u16) -> String {
@@ -654,6 +665,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn week_two_footer_shows_what_came_back() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let one = records();
+        let mut st = State::default();
+        let leaks = crate::detect::scan(&one, &crate::detect::Connected::default());
+        for id in ["overdue", "supplier-creep"] {
+            crate::actions::approve(&mut st, leaks.iter().find(|l| l.id == id).unwrap());
+        }
+        crate::actions::next_week(&mut st);
+        let two = Records::load(&dir, 2).unwrap();
+        let mut app = App::new(&two, st);
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
+        assert!(out.contains("Nothing was sent. Waiting on customers."), "{out}");
+        assert!(out.contains("waiting"), "{out}");
+        app.mode = Mode::Brief;
+        let out = render(&app, 100, 30);
+        assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
     }
 
     /// `cargo test print_screens -- --ignored --nocapture` prints every screen as text.

@@ -1,10 +1,13 @@
 //! Loads a business's records from a folder of CSV files.
 #![allow(dead_code)] // Structs mirror the full CSV schema; not every column is used yet.
 
-use anyhow::{Context, Result};
-use chrono::NaiveDate;
+use anyhow::{bail, Context, Result};
+use chrono::{Duration, NaiveDate};
 use serde::{de::DeserializeOwned, Deserialize};
 use std::path::{Path, PathBuf};
+
+/// The folder, next to week one's files, that holds the following week's rows.
+const WEEK_TWO: &str = "week2";
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Business {
@@ -72,6 +75,20 @@ pub struct BillLine {
     pub line_total: f64,
 }
 
+/// A bill that has come in but isn't paid yet. Detection reads only paid bills.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ScheduledLine {
+    pub bill_id: String,
+    pub vendor: String,
+    pub bill_date: NaiveDate,
+    pub pay_on: NaiveDate,
+    pub sku: String,
+    pub description: String,
+    pub qty: f64,
+    pub unit_price: f64,
+    pub line_total: f64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct QuoteLine {
     pub quote_id: String,
@@ -121,12 +138,26 @@ pub struct Records {
     pub fee_history: Vec<FeeChange>,
     /// Only available once the owner connects their card processor.
     pub processor: Vec<ProcessorStatement>,
+    /// Bills received and not yet paid. Optional: empty when the folder has none.
+    pub scheduled: Vec<ScheduledLine>,
+    /// 1 for the records as they are, 2 once the following week has come in.
+    pub week: u8,
 }
 
 impl Records {
-    pub fn load(dir: &Path) -> Result<Self> {
+    /// The records as of `week`. Week 2 adds the rows in `week2/` and moves the
+    /// as-of date forward 7 days. Week one's files are never changed.
+    pub fn load(dir: &Path, week: u8) -> Result<Self> {
         let business: Vec<Business> = read(dir, "business.csv")?;
-        let business = business.into_iter().next().context("business.csv is empty")?;
+        let mut business = business.into_iter().next().context("business.csv is empty")?;
+        let mut transactions: Vec<Transaction> = read(dir, "transactions.csv")?;
+        if week >= 2 {
+            if !dir.join(WEEK_TWO).is_dir() {
+                bail!("These records have no second week. Run leaks reset.");
+            }
+            transactions.extend(read::<Transaction>(&dir.join(WEEK_TWO), "transactions.csv")?);
+            business.as_of += Duration::days(7);
+        }
         Ok(Self {
             dir: dir.to_path_buf(),
             business,
@@ -134,9 +165,11 @@ impl Records {
             invoices: read(dir, "invoices.csv")?,
             bills: read(dir, "bills.csv")?,
             quotes: read(dir, "quotes.csv")?,
-            transactions: read(dir, "transactions.csv")?,
+            transactions,
             fee_history: read(dir, "fee_history.csv")?,
             processor: read(dir, "processor_statements.csv")?,
+            scheduled: if dir.join("scheduled.csv").is_file() { read(dir, "scheduled.csv")? } else { Vec::new() },
+            week: week.max(1),
         })
     }
 
@@ -172,7 +205,52 @@ mod tests {
     use super::*;
 
     fn records() -> Records {
-        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).unwrap()
+        Records::load(&dir(), 1).unwrap()
+    }
+
+    fn dir() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")
+    }
+
+    #[test]
+    fn week_two_adds_rows_and_moves_as_of() {
+        let one = records();
+        let two = Records::load(&dir(), 2).unwrap();
+        assert_eq!(one.week, 1);
+        assert_eq!(two.week, 2);
+        assert_eq!(one.business.as_of.to_string(), "2026-12-01");
+        assert_eq!(two.business.as_of.to_string(), "2026-12-08");
+        assert_eq!(two.transactions.len(), one.transactions.len() + 14);
+        let added = &two.transactions[one.transactions.len()..];
+        assert!(added.iter().all(|t| t.date > one.business.as_of && t.date <= two.business.as_of));
+        assert_eq!(two.invoices.len(), one.invoices.len());
+        assert_eq!(two.bills.len(), one.bills.len());
+    }
+
+    #[test]
+    fn scheduled_bill_is_loaded() {
+        let r = records();
+        assert_eq!(r.scheduled.len(), 4);
+        assert!(r.scheduled.iter().all(|s| s.bill_id == "B-1802" && s.vendor == "Metro Supply"));
+        assert_eq!(r.scheduled[0].pay_on.to_string(), "2026-12-04");
+    }
+
+    #[test]
+    fn week_two_without_its_folder_says_so() {
+        let tmp = std::env::temp_dir().join(format!("leaks-data-noweek2-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        for f in std::fs::read_dir(dir()).unwrap() {
+            let p = f.unwrap().path();
+            if p.is_file() && p.extension().is_some_and(|e| e == "csv") && !p.ends_with("scheduled.csv") {
+                std::fs::copy(&p, tmp.join(p.file_name().unwrap())).unwrap();
+            }
+        }
+        let one = Records::load(&tmp, 1).map(|r| r.scheduled.len());
+        let err = Records::load(&tmp, 2).unwrap_err();
+        std::fs::remove_dir_all(&tmp).unwrap();
+        assert_eq!(one.unwrap(), 0, "scheduled.csv is optional");
+        assert_eq!(format!("{err:#}"), "These records have no second week. Run leaks reset.");
     }
 
     #[test]

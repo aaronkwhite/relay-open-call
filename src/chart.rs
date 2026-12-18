@@ -387,7 +387,7 @@ mod tests {
     use std::path::Path;
 
     fn records() -> Records {
-        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).unwrap()
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).unwrap()
     }
 
     fn chart(processor: bool, id: &str) -> Chart {

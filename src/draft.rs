@@ -246,7 +246,7 @@ mod tests {
     use std::path::Path;
 
     fn records() -> Records {
-        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline")).expect("sample data loads")
+        Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 1).expect("sample data loads")
     }
 
     fn supplier(r: &Records) -> Leak {

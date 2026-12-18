@@ -349,22 +349,45 @@ pub fn card_rate(r: &Records, c: &Connected) -> Option<Leak> {
 
 // ---------------------------------------------------------------- overdue
 
-pub fn overdue(r: &Records) -> Option<Leak> {
-    let as_of = r.business.as_of;
+/// When the invoice was paid, if by `day`: the paid date on the invoice, or a deposit
+/// from the same customer for the same amount after it was sent.
+pub fn paid_on(r: &Records, i: &crate::data::Invoice, day: NaiveDate) -> Option<NaiveDate> {
+    i.paid.filter(|p| *p <= day).or_else(|| {
+        r.transactions
+            .iter()
+            .find(|t| {
+                t.category == "customer_payment"
+                    && t.counterparty == i.customer
+                    && (t.amount - i.amount).abs() < 0.005
+                    && t.date >= i.issued
+                    && t.date <= day
+            })
+            .map(|t| t.date)
+    })
+}
+
+/// Invoices unpaid on `day` and 30 or more days past due then, oldest first.
+pub fn late_invoices(r: &Records, day: NaiveDate) -> Vec<&crate::data::Invoice> {
     let mut late: Vec<_> = r
         .invoices
         .iter()
-        .filter(|i| i.paid.is_none() && (as_of - i.due).num_days() >= 30)
+        .filter(|i| (day - i.due).num_days() >= 30 && paid_on(r, i, day).is_none())
         .collect();
+    late.sort_by_key(|i| i.due);
+    late
+}
+
+pub fn overdue(r: &Records) -> Option<Leak> {
+    let as_of = r.business.as_of;
+    let late = late_invoices(r, as_of);
     if late.is_empty() {
         return None;
     }
-    late.sort_by_key(|i| i.due);
     let total: f64 = late.iter().map(|i| i.amount).sum();
     let watching = r
         .invoices
         .iter()
-        .filter(|i| i.paid.is_none() && (as_of - i.due).num_days() < 30)
+        .filter(|i| (as_of - i.due).num_days() < 30 && paid_on(r, i, as_of).is_none())
         .count();
     let rows = late
         .iter()
@@ -631,7 +654,7 @@ mod tests {
 
     fn records() -> Records {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
-        Records::load(&dir).expect("sample data loads")
+        Records::load(&dir, 1).expect("sample data loads")
     }
 
     fn find<'a>(leaks: &'a [Leak], id: &str) -> &'a Leak {
@@ -741,14 +764,38 @@ mod tests {
     }
 
     #[test]
-    fn approving_two_leaks_shows_both_totals() {
-        let leaks = scan(&records(), &Connected { processor: false });
+    fn approving_two_leaks_puts_both_in_progress() {
+        let r = records();
+        let leaks = scan(&r, &Connected { processor: false });
         let mut st = crate::state::State::default();
         crate::actions::approve(&mut st, find(&leaks, "overdue"));
         crate::actions::approve(&mut st, find(&leaks, "supplier-creep"));
-        let r = st.recovered();
-        assert!(close(r.collect, 14_100.0 + 4_089.08, 0.01));
-        assert!(close(r.per_year, 6_466.0, 5.0));
+        let books = crate::ledger::ledger(&r, &leaks, &st);
+        assert!(close(books.in_progress, 14_100.0 + 4_089.08, 0.01));
+        assert_eq!(books.recovered, 0.0, "approved is not recovered");
+        assert_eq!(books.stopped_per_year, 0.0);
+    }
+
+    #[test]
+    fn week_two_overdue_is_two_invoices() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
+        let l = overdue(&Records::load(&dir, 2).unwrap()).unwrap();
+        // Greenleaf Apartments paid its $6,200.00 on December 4.
+        assert_eq!(l.outstanding, Some(7_900.0));
+        let names: Vec<&str> = l.evidence[0].rows.iter().map(|r| r[1].as_str()).collect();
+        assert_eq!(names, ["Sterling Gym", "Delmont Dental"]);
+    }
+
+    #[test]
+    fn scheduled_bill_leaves_supplier_creep_alone() {
+        let mut r = records();
+        assert!(!r.scheduled.is_empty());
+        let with = supplier_creep(&r).unwrap();
+        r.scheduled.clear();
+        let without = supplier_creep(&r).unwrap();
+        assert_eq!(with.credit, without.credit);
+        assert_eq!(with.annual, without.annual);
+        assert_eq!(with.headline, without.headline);
     }
 
     /// True when the text holds a record-style date like 2026-04 or 2026-04-14.
