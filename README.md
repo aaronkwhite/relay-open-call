@@ -2,6 +2,8 @@
 
 # leeks
 
+**[Watch the demo video](https://youtu.be/DMGUj_6Lbuw)** (2:21, narrated).
+
 A tiny weekly profit check for small businesses. It reads the records a business already has and finds where money is quietly leaking out, shows the proof, and drafts the fix. The owner decides what gets sent.
 
 It runs in the terminal on a year of sample records for Ridgeline Plumbing, a made-up six-person shop owned by Dan Ortiz (also made up). The email greets Dan, and the drafts sign off as Dan.
