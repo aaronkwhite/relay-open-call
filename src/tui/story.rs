@@ -76,7 +76,7 @@ pub const SCRIPT: &[Step] = &[
     Key(KeyCode::Esc, "esc", "close"),
     Wait(1500),
     // 2. Why Metro.
-    Caption(Some("Why Metro? Its bills went up the day the quote expired.")),
+    Caption(Some("Why Metro? It bills 11% over a quote that is still good.")),
     Key(KeyCode::Down, "↓", "next"),
     Wait(9000),
     Key(KeyCode::Enter, "enter", "open"),
@@ -597,7 +597,7 @@ mod tests {
         assert!(st.is_connected("processor"));
         assert_eq!(st.alerts.get("B-1802"), Some(&AlertAction::Held));
         assert_eq!(st.week, 2);
-        assert!((app.books.recovered - 10_289.08).abs() < 0.005, "{:?}", app.books);
+        assert!((app.books.recovered - 10_196.44).abs() < 0.005, "{:?}", app.books);
         assert!((app.books.in_progress - 7_900.0).abs() < 0.005, "{:?}", app.books);
         assert!(matches!(app.mode, Mode::Normal));
         let show = app.show.as_ref().unwrap();
@@ -630,13 +630,13 @@ mod tests {
         let email = find(0, |s| matches!(s, Key(KeyCode::Char('e'), ..)));
         let out = look(&mut player, &mut app, &mut w, email + 2);
         assert!(out.lines().next().unwrap().ends_with("Monday 7:02 AM"), "{out}");
-        assert!(out.contains("Subject: $18,189 to collect, $6,900 a year to stop"), "{out}");
+        assert!(out.contains("Subject: $18,096 to collect, $6,780 a year to stop"), "{out}");
         assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");
 
         // Both fixes approved: the footer says what's on its way.
         let hold = find(0, |s| matches!(s, Caption(Some(c)) if c.starts_with("It says what")));
         let out = look(&mut player, &mut app, &mut w, hold);
-        assert!(out.contains("In progress: $18,189"), "{out}");
+        assert!(out.contains("In progress: $18,096"), "{out}");
 
         // Midweek, the alert has slid in.
         let alert = find(0, |s| matches!(s, Alert));
@@ -649,7 +649,7 @@ mod tests {
         let out = look(&mut player, &mut app, &mut w, count + 2);
         assert!(out.lines().next().unwrap().ends_with("Next Monday 7:02 AM"), "{out}");
         assert!(out.contains("RECOVERED SO FAR"), "{out}");
-        assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
+        assert!(out.contains("Recovered so far: $10,196 · In progress: $7,900"), "{out}");
 
         // The end card.
         let end = find(0, |s| matches!(s, Card(c) if *c == END));
@@ -699,7 +699,7 @@ mod tests {
             play_through(&mut app, &mut w, &mut player).unwrap();
             assert_eq!(app.leak().unwrap().id, "supplier-creep");
             let out = render(&app);
-            assert!(out.contains("▍ 2 Metro Supply is billing above its quote") && out.contains("quote expired Apr 1"), "{out}");
+            assert!(out.contains("▍ 2 Metro Supply is billing above its quote") && out.contains("quote good to Dec 31"), "{out}");
         }
         std::fs::remove_dir_all(&w.data).unwrap();
     }
@@ -732,7 +732,7 @@ mod tests {
             let out = render(&app);
             std::fs::remove_dir_all(&w.data).unwrap();
             let last = out.lines().last().unwrap();
-            assert_eq!(last.contains("▸ Why Metro? Its bills went up the day the quote expired."), captions, "{out}");
+            assert_eq!(last.contains("▸ Why Metro? It bills 11% over a quote that is still good."), captions, "{out}");
             // Without the caption bar the view has its usual 30 rows; with it, the footer moves up one.
             assert!(out.lines().nth(if captions { 27 } else { 28 }).unwrap().contains("to collect"), "{out}");
         }
@@ -749,10 +749,10 @@ mod tests {
         show.reveal = Some(super::Reveal { words: 4, lit: 0 });
         let out = render(&app);
         assert!(out.contains("Just a friendly") && !out.contains("reminder that"), "{out}");
-        assert!(out.contains("· INV-1420") && !out.contains("✓ INV-1420"), "{out}");
+        assert!(out.contains("· INV-1414") && !out.contains("✓ INV-1414"), "{out}");
         app.show.as_mut().unwrap().reveal = Some(super::Reveal { words: usize::MAX, lit: 1 });
         let out = render(&app);
-        assert!(out.contains("✓ INV-1420") && out.contains("· $6,200"), "{out}");
+        assert!(out.contains("✓ INV-1414") && out.contains("· $6,200"), "{out}");
         std::fs::remove_dir_all(&w.data).unwrap();
     }
 

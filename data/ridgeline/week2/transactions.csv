@@ -1,15 +1,13 @@
 date,description,amount,category,counterparty
-2026-12-02,CARDPOINT SETTLEMENT,2318.46,card_deposit,CardPoint
+2026-12-01,CARDPOINT SETTLEMENT,2318.46,card_deposit,CardPoint
+2026-12-02,CARDPOINT SETTLEMENT,1874.92,card_deposit,CardPoint
 2026-12-03,TRACKFLEET GPS,-216.0,subscription:fleet_tracking,TrackFleet GPS
 2026-12-03,HARTWELL COMMERCIAL INSURANCE,-1180.0,insurance,Hartwell Insurance
-2026-12-03,CARDPOINT SETTLEMENT,1874.92,card_deposit,CardPoint
+2026-12-03,CARDPOINT SETTLEMENT,2655.1,card_deposit,CardPoint
 2026-12-04,ACH DEPOSIT GREENLEAF APARTMENTS,6200.0,customer_payment,Greenleaf Apartments
 2026-12-04,PAYROLL RIDGELINE PLUMBING,-15012.4,payroll,Payroll
-2026-12-04,CARDPOINT SETTLEMENT,2655.1,card_deposit,CardPoint
+2026-12-04,CARDPOINT SETTLEMENT,2091.37,card_deposit,CardPoint
 2026-12-05,GOOGLE ADS,-1850.0,marketing,Google Ads
 2026-12-05,DISPATCHPRO,-79.0,subscription:scheduling,DispatchPro
 2026-12-07,SHELL FLEET FUEL,-446.18,fuel,Shell Fleet
-2026-12-07,METRO SUPPLY CREDIT Q-2026-031,4089.08,supplier_credit,Metro Supply
-2026-12-08,GOOGLE WORKSPACE,-84.0,subscription:productivity,Google Workspace
-2026-12-08,SUMMIT MUTUAL WORKERS COMP,-1420.0,insurance,Summit Mutual
-2026-12-08,CARDPOINT SETTLEMENT,2091.37,card_deposit,CardPoint
+2026-12-07,METRO SUPPLY CREDIT Q-2026-031,3996.44,supplier_credit,Metro Supply

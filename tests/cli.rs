@@ -126,25 +126,25 @@ fn next_week_counts_what_came_back_and_reset_goes_back() {
     let after_reset = run(&["brief"]);
     std::fs::remove_dir_all(&data).unwrap();
 
-    assert!(week_one.contains("In progress: $18,189"), "{week_one}");
+    assert!(week_one.contains("In progress: $18,096"), "{week_one}");
     assert!(!week_one.contains("Recovered so far"), "approved is not recovered: {week_one}");
-    assert!(moved.contains("Moved to the week of Dec 8."), "{moved}");
-    assert!(moved.contains("Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."), "{moved}");
-    assert!(moved.contains("Recovered so far: $10,289 · In progress: $7,900"), "{moved}");
+    assert!(moved.contains("Moved to the week of Dec 7."), "{moved}");
+    assert!(moved.contains("Greenleaf Apartments paid $6,200. Metro Supply credited $3,996."), "{moved}");
+    assert!(moved.contains("Recovered so far: $10,196 · In progress: $7,900"), "{moved}");
     assert!(again.contains("It's already week two."), "{again}");
-    assert!(reapproved.contains("Already approved in the week of Dec 1. Waiting on Metro Supply."), "{reapproved}");
+    assert!(reapproved.contains("Already approved in the week of Nov 30. Waiting on Metro Supply."), "{reapproved}");
     assert!(!reapproved.contains("simulated"), "nothing is sent again: {reapproved}");
-    assert!(show.contains("Fix approved in the week of Dec 1, sent (simulated). Waiting on Metro Supply."), "{show}");
+    assert!(show.contains("Fix approved in the week of Nov 30, sent (simulated). Waiting on Metro Supply."), "{show}");
     let firsts: Vec<&str> = log.lines().filter(|l| l.contains('●')).map(str::trim).collect();
-    assert_eq!(firsts, ["●  Week of Dec 1  Approved", "●  Week of Dec 1  Approved", "●  Week of Dec 8  Next week"], "{log}");
+    assert_eq!(firsts, ["●  Week of Nov 30  Approved", "●  Week of Nov 30  Approved", "●  Week of Dec 7  Next week"], "{log}");
     assert!(log.contains("\"Sent from dan@ridgelineplumbing.com (simulated). Waiting on customers.\""), "{log}");
-    assert!(week_two.contains("Recovered so far: $10,289 · In progress: $7,900"), "{week_two}");
-    assert!(week_two.contains("week of Dec 8"), "{week_two}");
+    assert!(week_two.contains("Recovered so far: $10,196 · In progress: $7,900"), "{week_two}");
+    assert!(week_two.contains("week of Dec 7"), "{week_two}");
     assert!(scan.contains("#1 approved, waiting on customers"), "{scan}");
     assert!(scan.contains("#2 approved, waiting on Metro Supply"), "{scan}");
     assert!(scan.lines().all(|l| l.chars().count() <= 100), "{scan}");
     assert!(scan.contains("2 invoices are more than 30 days late"), "{scan}");
-    assert!(after_reset.contains("week of Dec 1") && after_reset.contains("Nothing approved yet"), "{after_reset}");
+    assert!(after_reset.contains("week of Nov 30") && after_reset.contains("Nothing approved yet"), "{after_reset}");
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn alert_answers_and_the_email_counts_what_came_back() {
     let both = leaks(Some(&data), &data, &["alert", "--hold", "--pay"]);
     std::fs::remove_dir_all(&data).unwrap();
 
-    assert!(first.contains("Subject: $18,189 to collect, $6,900 a year to stop"), "{first}");
+    assert!(first.contains("Subject: $18,096 to collect, $6,780 a year to stop"), "{first}");
     assert!(first.contains("Recovered so far: $0. This is your first check."), "{first}");
     assert!(alert.contains("Metro Supply bill B-1802 is $202 over quote.") && alert.contains("It's set to pay Friday."), "{alert}");
     assert!(why.contains("Metro Supply is billing above its quote") && why.contains("HOW IT WAS FOUND"), "{why}");
@@ -187,8 +187,8 @@ fn alert_answers_and_the_email_counts_what_came_back() {
     assert!(after_pay.contains("No alerts."), "{after_pay}");
     assert!(scan_after_pay.contains("Metro Supply is billing above its quote") && !scan_after_pay.contains("#2 approved"), "{scan_after_pay}");
     assert!(week_two_alert.contains("No alerts."), "{week_two_alert}");
-    assert!(second.contains("Subject: $10,289 back so far. $7,900 still to collect."), "{second}");
-    assert!(second.contains("Recovered so far: $10,289. Greenleaf Apartments paid $6,200"), "{second}");
+    assert!(second.contains("Subject: $10,196 back so far. $7,900 still to collect."), "{second}");
+    assert!(second.contains("Recovered so far: $10,196. Greenleaf Apartments paid $6,200"), "{second}");
     assert!(log.contains("Next week"), "{log}");
     assert!(!both.status.success(), "--hold and --pay can't both be given");
     for out in [&first, &second, &alert] {
