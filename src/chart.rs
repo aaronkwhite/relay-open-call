@@ -403,8 +403,8 @@ mod tests {
     fn price_chart_is_metro_copper_pipe_over_the_year() {
         let Chart::Price(p) = chart(false, "supplier-creep") else { panic!("price chart") };
         assert!(p.caption.starts_with("3/4in type L copper pipe"), "{}", p.caption);
-        // The 12 months the header names, Nov 30, 2025 up to Nov 30, 2026. The few
-        // November 2025 bills before that are left out.
+        // The 12 months the header names, Nov 30, 2025 up to Nov 30, 2026. November
+        // 2025 bills before Nov 30 are left out.
         let (start, end) = (date(2025, 11, 30), date(2026, 11, 30));
         assert_eq!((p.start, p.end), (start, end));
         let r = records();

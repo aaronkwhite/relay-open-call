@@ -566,7 +566,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
             format!("Found the last service call fee change: {} on {}.", price(last.amount), spoken_date(last.effective_date, r.business.as_of)),
             "Measured labor and materials cost per hour on service calls.".into(),
             format!("Compared the first 3 months of the year ({}/hr) with the last 3 ({}/hr).", price(before), price(after)),
-            format!("Suggested fee covers the cost rise: {}, rounded down to the dollar.", price(suggested)),
+            format!("Suggested fee stays within the cost rise: {}, rounded down to the dollar.", price(suggested)),
         ],
         evidence: vec![Evidence {
             title: "Service call cost per hour".into(),
@@ -852,7 +852,9 @@ mod tests {
     fn service_fee_is_a_judgment_call() {
         let l = stale_pricing(&records()).unwrap();
         assert_eq!(l.confidence, Confidence::WorthALook);
-        assert!(l.annual > 0.0);
+        // $89 x 1.0525 = $93.67, rounded down to $93: $4 more on 1,324 jobs with the fee.
+        assert!(l.math.contains(&("Suggested fee".to_string(), "$93".to_string())), "{:?}", l.math);
+        assert!(close(l.annual, 4.0 * 1_324.0, 0.01), "{}", l.annual);
     }
 
     #[test]

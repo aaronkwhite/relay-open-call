@@ -411,7 +411,7 @@ pub(crate) fn action_line(l: &Leak, a: &crate::state::Action, week: chrono::Naiv
 }
 
 /// What approving an approved leak says. Nothing changes: "Already approved in the week
-/// of Dec 1. Waiting on Metro Supply."
+/// of Nov 30. Waiting on Metro Supply."
 pub(crate) fn already_approved(l: &Leak, week: chrono::NaiveDate) -> String {
     format!("Already approved in {}. {}.", week_of(week), crate::actions::capitalized(&waiting_on(l)))
 }

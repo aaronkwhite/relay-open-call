@@ -763,7 +763,7 @@ mod tests {
 
     #[test]
     fn no_alert_in_week_two() {
-        // B-1802 paid on December 4, before the week of December 8.
+        // B-1802 paid on December 4, before the week of December 7.
         let r = records(2);
         let leaks = scan(&r, &Connected::default());
         let mut st = State::default();

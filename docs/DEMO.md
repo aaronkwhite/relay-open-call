@@ -65,7 +65,7 @@ An alert goes out only when all three are true:
 2. There's a deadline within 7 days, like a bill due or a payment about to go out.
 3. Acting now saves money that waiting would lose.
 
-The demo case is a December Metro Supply bill that's still above the quote and set to pay Friday. The generator has to add it (see data changes). Use whatever the real overcharge on that bill comes out to. The mockup's $212 is only a placeholder.
+The demo case is a Metro Supply bill dated the as-of Monday (Nov 30) that's still above the quote and set to pay Friday. The generator has to add it (see data changes). Use whatever the real overcharge on that bill comes out to. The mockup's $212 is only a placeholder.
 
 ```
 Profit check                                   now
@@ -152,9 +152,9 @@ Crates: `ratatui` and `crossterm` for the ui, the alert and the email card. `tui
 ## Data changes
 
 - Add an `owner` column to `business.csv`. Use "Dan" (already in the code).
-- Extend `scripts/generate_data.py` so a second week can be applied, either as a `next_week/` overlay or as rows dated after Dec 1. It needs:
-  - a December Metro Supply bill (B-1802), still above the quote, with a payment scheduled for Friday of that week, for the alert
+- Extend `scripts/generate_data.py` so a second week can be applied, either as a `next_week/` overlay or as rows dated Dec 1 to Dec 7. It needs:
+  - a Metro Supply bill (B-1802) dated the as-of Monday, still above the quote, with a payment scheduled for Friday of that week, for the alert
   - Greenleaf Apartments paying its $6,200 invoice
-  - a $4,089 credit from Metro Supply on a later bill or as a deposit
+  - a $3,996 credit from Metro Supply on a later bill or as a deposit
 - `leeks next-week` applies the overlay and moves `as_of` forward 7 days. `leeks reset` puts it back.
 - Keep the original 9 tests passing against week one. Add tests for week two.
