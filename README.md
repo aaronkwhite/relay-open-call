@@ -1,4 +1,4 @@
-![leeks demo](assets/demo.gif)
+[![Watch the Profit Leaks demo video (2:21, narrated)](assets/demo-video.jpg)](https://youtu.be/DMGUj_6Lbuw)
 
 # leeks
 
@@ -24,7 +24,7 @@ You need Rust (https://rustup.rs).
 cargo run --release -- demo
 ```
 
-That plays Dan's week in the full-screen view, about 3 minutes, with every key press shown at the bottom left. It's the real app running itself. Every number on screen comes from the records. The data is clean again after. `--pace 0.5` runs it twice as fast, `--pace 2` gives you twice as long on each step, `--captions` adds a line of story at the bottom, and `--cli` plays a plain step-by-step version instead. The GIF above is the demo with captions, sped up.
+That plays Dan's week in the full-screen view, about 3 minutes, with every key press shown at the bottom left. It's the real app running itself. Every number on screen comes from the records. The data is clean again after. `--pace 0.5` runs it twice as fast, `--pace 2` gives you twice as long on each step, `--captions` adds a line of story at the bottom, and `--cli` plays a plain step-by-step version instead. The video above is this demo, edited and narrated.
 
 If `ANTHROPIC_API_KEY` is set, the drafts make paid Claude calls. Without it, they come from templates.
 
