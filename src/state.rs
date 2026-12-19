@@ -128,7 +128,7 @@ impl State {
     }
 
     /// The as-of date of `week`, given `as_of`, the date of the week showing now.
-    /// Actions and the log are dated this way: "the week of Dec 1".
+    /// Actions and the log are dated this way: "the week of Nov 30".
     pub fn week_date(&self, as_of: NaiveDate, week: u8) -> NaiveDate {
         as_of - Duration::days(7 * i64::from(self.week.saturating_sub(week)))
     }

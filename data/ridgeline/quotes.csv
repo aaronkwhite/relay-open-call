@@ -1,8 +1,8 @@
 quote_id,vendor,sku,description,unit_price,quote_date,valid_until
-Q-2026-031,Metro Supply,CU-ELB-075,3/4in copper elbow,4.2,2026-03-02,2026-04-01
-Q-2026-031,Metro Supply,CU-TEE-075,3/4in copper tee,5.1,2026-03-02,2026-04-01
-Q-2026-031,Metro Supply,CU-CPL-075,3/4in copper coupling,2.85,2026-03-02,2026-04-01
-Q-2026-031,Metro Supply,CU-PIPE-10,"3/4in type L copper pipe, 10ft",38.5,2026-03-02,2026-04-01
+Q-2026-031,Metro Supply,CU-ELB-075,3/4in copper elbow,4.2,2026-03-02,2026-12-31
+Q-2026-031,Metro Supply,CU-TEE-075,3/4in copper tee,5.1,2026-03-02,2026-12-31
+Q-2026-031,Metro Supply,CU-CPL-075,3/4in copper coupling,2.85,2026-03-02,2026-12-31
+Q-2026-031,Metro Supply,CU-PIPE-10,"3/4in type L copper pipe, 10ft",38.5,2026-03-02,2026-12-31
 Q-2025-118,Summit Pipe & Valve,PEX-075-100,"3/4in PEX, 100ft coil",62.0,2025-11-20,2026-07-31
 Q-2025-118,Summit Pipe & Valve,PEX-CRIMP-075,"3/4in PEX crimp ring, 50pk",14.5,2025-11-20,2026-07-31
 Q-2026-077,Summit Pipe & Valve,PEX-075-100,"3/4in PEX, 100ft coil",65.72,2026-07-25,2027-01-31

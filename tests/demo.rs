@@ -69,7 +69,7 @@ fn piped_demo_plays_every_beat_in_order() {
     // Each caption line sits right under its beat.
     let captions = out.lines().filter(|l| l.starts_with("  ▸ ")).count();
     assert_eq!(captions, out.matches(" of 10 · ").count(), "{out}");
-    for figure in ["$18,189", "$202", "$10,289", "736 lines in all", "Summit Pipe & Valve", "We use both on purpose."] {
+    for figure in ["$18,096", "$202", "$10,196", "724 lines in all", "Summit Pipe & Valve", "We use both on purpose."] {
         assert!(out.contains(figure), "{figure} missing:\n{out}");
     }
     assert!(out.contains("▸ Ridgeline Plumbing: six people, about $990K a year."), "{out}");
@@ -79,7 +79,7 @@ fn piped_demo_plays_every_beat_in_order() {
     assert!(!six.contains("#3"), "{six}");
     assert!(six.contains("CONFIRMED"), "{six}");
     // Money that came back is said in whole dollars.
-    assert!(out.contains("Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."), "{out}");
+    assert!(out.contains("Greenleaf Apartments paid $6,200. Metro Supply credited $3,996."), "{out}");
     assert!(out.contains("Held B-1802 (simulated)."), "{out}");
 }
 

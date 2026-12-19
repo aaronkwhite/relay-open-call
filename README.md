@@ -29,12 +29,12 @@ If `ANTHROPIC_API_KEY` is set, the drafts make paid Claude calls. Without it, th
 ### Dan's week
 
 1. **The shop.** Ridgeline Plumbing: six people, about $990K a year. Dan knows what he earns, not what he's losing.
-2. **Monday 7:02 AM.** The email: $18,189 to collect, $6,900 a year to stop, and the three things worth his time.
+2. **Monday 7:02 AM.** The email: $18,096 to collect, $6,780 a year to stop, and the three things worth his time.
 3. **Why Metro?** Metro's copper pipe price jumps above the quote in April. Below that sit the bill lines behind the number, and the supplier that was left alone because it re-quoted first.
-4. **Fix it.** The reminders and the note to Metro, each figure checked against the records as it's written, then approved. Sending is simulated. In progress climbs to $18,189.
+4. **Fix it.** The reminders and the note to Metro, each figure checked against the records as it's written, then approved. Sending is simulated. In progress climbs to $18,096.
 5. **Not sure, and that's wrong.** The card rate is a guess from deposits until the processor's statements confirm it, and Dan dismisses the two scheduling tools with a reason.
 6. **Wednesday 2:15 PM.** A Metro bill $202 over quote is set to pay Friday. The alert slides in and Dan holds it.
-7. **Next Monday.** Greenleaf pays, Metro credits $4,089, and recovered counts up to $10,289.
+7. **Next Monday.** Greenleaf pays, Metro credits $3,996, and recovered counts up to $10,196.
 8. **The record.** Every action on a timeline, with Dan's reasons.
 
 ### Install it
@@ -107,7 +107,7 @@ Plain rules, not a model. Every finding comes from comparing two things in the r
 
 | Leak | What it compares | When it says "confirmed" |
 |---|---|---|
-| Supplier price creep | billed unit price against the quoted price, per item, after the quote expired | when a matching quote exists |
+| Supplier price creep | billed unit price against the quoted price, per item, while the quote is still good | when a matching quote exists |
 | Card rate creep | fees against gross card sales, month over month | once the processor is connected; before that, "worth a look" from deposits alone |
 | Overdue invoices | due date against the records' as-of date, per customer | always |
 | Stale pricing | change in the service fee against change in costs over the same stretch | never, it's a judgment call, so it ranks below the confirmed ones |
@@ -126,7 +126,7 @@ Approving a fix doesn't count as money back. Three numbers stay apart:
 - **In progress:** fixes approved and waiting on someone else.
 - **Stopped:** recurring costs cut, once the charge stops showing up.
 
-So in week one, approving the reminders and the Metro note puts $18,189 in progress and nothing in recovered. After `leeks next-week`, Greenleaf has paid $6,200 and Metro has credited $4,089, so recovered is $10,289 and $7,900 is still in progress.
+So in week one, approving the reminders and the Metro note puts $18,096 in progress and nothing in recovered. After `leeks next-week`, Greenleaf has paid $6,200 and Metro has credited $3,996, so recovered is $10,196 and $7,900 is still in progress.
 
 ## Rules it follows
 
@@ -155,23 +155,23 @@ The key is read from the environment only. It's never written to disk or printed
 
 ## The sample business
 
-`data/ridgeline` holds 12 months of records: about $990K in revenue, 1,424 jobs, 1,578 bank transactions and 1,730 supplier bill lines. `scheduled.csv` holds bills waiting to pay, and `week2/` holds the next week's transactions. `scripts/generate_data.py` builds all of it from a fixed seed. Every name in it, suppliers included, is invented.
+`data/ridgeline` holds 12 months of records: about $990K in revenue, 1,418 jobs, 1,585 bank transactions and 1,718 supplier bill lines. `scheduled.csv` holds bills waiting to pay, and `week2/` holds the next week's transactions. `scripts/generate_data.py` builds all of it from a fixed seed. Every name in it, suppliers included, is invented.
 
 Planted leaks, and the figures the tests check against:
 
 | Leak | What happened | Figure |
 |---|---|---|
-| Supplier creep | Metro Supply billed 11% over quote Q-2026-031 after it expired | $4,089.08 over 736 lines, 184 jobs |
-| Card rate | Processor rate went from 2.6% to 3.1% in June | $3,322.88/yr at current volume |
+| Supplier creep | Metro Supply billed 11% over quote Q-2026-031 while the quote was still good | $3,996.44 over 724 lines, 181 jobs |
+| Card rate | Processor rate went from 2.6% to 3.1% in June | $3,288.43/yr at current volume |
 | Overdue | Three commercial invoices more than 30 days late | $14,100 |
 | Stale pricing | $89 service fee unchanged since Dec 2024 while costs rose | judgment call |
 | Price increase | TrackFleet GPS went from $180 to $216 a month | $432/yr |
 | Duplicate tools | Paying for DispatchPro and JobFlow | $948/yr |
 | The alert | Metro bill B-1802, set to pay Friday Dec 4 | $202.00 over quote |
 
-On screen the yearly ones show as $3,320, $430 and $950. "To collect" in week one is $18,189: the $14,100 in late invoices plus the $4,089 supplier credit.
+On screen the yearly ones show as $3,290, $430 and $950. "To collect" in week one is $18,096: the $14,100 in late invoices plus the $3,996 supplier credit.
 
-`week2/` adds Greenleaf Apartments paying its $6,200 invoice and a $4,089.08 credit from Metro Supply.
+`week2/` adds Greenleaf Apartments paying its $6,200 invoice and a $3,996.44 credit from Metro Supply.
 
 Planted noise that must not be flagged: Summit Pipe raised PEX 6% but sent a new quote first, the phone bill moves a little each month, and some invoices are unpaid but not late yet.
 

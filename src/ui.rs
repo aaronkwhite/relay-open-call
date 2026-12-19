@@ -232,7 +232,7 @@ pub fn scan_table(leaks: &[Leak], s: &State, books: &Ledger) {
         };
         t.add_row(row);
     }
-    // Less padding, so "$4,089 owed · $6,470/yr" fits in 100 columns: none around "#"
+    // Less padding, so "$3,996 owed · $6,350/yr" fits in 100 columns: none around "#"
     // (the rows line up with the notes under the table), none before the right-aligned
     // Impact (the longest title never shares a row with the widest amount) or the bar,
     // and none after Status. Columns stay at least two apart.
@@ -330,7 +330,7 @@ pub fn brief_box(r: &Records, leaks: &[Leak], s: &State) {
     println!();
 }
 
-/// "Recovered so far: $10,289 · In progress: $7,900". Money back is green, money
+/// "Recovered so far: $10,196 · In progress: $7,900". Money back is green, money
 /// still coming is plain, and a line with nothing in it is dim.
 pub fn ledger_line(books: &Ledger) -> String {
     let parts = books.parts();
@@ -392,7 +392,7 @@ fn section(name: &str) {
     println!("  {}", name.to_uppercase().dimmed().bold());
 }
 
-/// "the week of Dec 1": when something happened, by the week of records it happened in.
+/// "the week of Nov 30": when something happened, by the week of records it happened in.
 pub(crate) fn week_of(d: chrono::NaiveDate) -> String {
     format!("the week of {}", d.format("%b %-d"))
 }
@@ -1183,7 +1183,7 @@ pub(crate) fn log_lines_at(st: &State, as_of: chrono::NaiveDate, text: usize) ->
             EventKind::Held => ("Held", Tone::Plain),
             EventKind::Paid => ("Paid", Tone::Dim),
         };
-        // Dated by the week of records, never the clock: "Week of Dec 1  Approved".
+        // Dated by the week of records, never the clock: "Week of Nov 30  Approved".
         let week = format!("Week of {}", st.week_date(as_of, e.week).format("%b %-d"));
         out.push(line(Some('●'), tone, vec![seg(&week, Tone::Dim), seg("  ", Tone::Plain), seg(what, tone)]));
         // The log stores the source id ("processor"); show its name.
@@ -1288,7 +1288,7 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
         let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
         let get = |id: &str| leaks.iter().find(|l| l.id == id).unwrap();
-        assert_eq!(impact(get("supplier-creep")), "$4,089 owed · $6,470/yr");
+        assert_eq!(impact(get("supplier-creep")), "$3,996 owed · $6,350/yr");
         assert_eq!(impact(get("overdue")), "$14,100 owed");
         assert_eq!(impact(get("duplicate-scheduling")), "$950/yr");
     }
@@ -1306,7 +1306,9 @@ mod tests {
     }
 
     fn plain(st: &State) -> Vec<String> {
-        log_lines(st, dec(st.week * 7 - 6)).iter().map(TLine::plain).collect()
+        // The demo's as-of date (Monday Nov 30), a week later in week two.
+        let as_of = chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap() + chrono::Duration::days(i64::from(st.week.max(1) - 1) * 7);
+        log_lines(st, as_of).iter().map(TLine::plain).collect()
     }
 
     fn dec(day: u8) -> chrono::NaiveDate {
@@ -1343,8 +1345,8 @@ mod tests {
     #[test]
     fn timeline_has_one_dot_per_event_linked_by_rails() {
         let mut a = ev(EventKind::Approved, "Metro Supply is billing above its quote");
-        a.collect = 4_089.08;
-        a.per_year = 6_470.0;
+        a.collect = 3_996.44;
+        a.per_year = 6_346.52;
         a.reason = "Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.".into();
         let mut c = ev(EventKind::Connected, "processor");
         c.reason = String::new();
@@ -1360,21 +1362,21 @@ mod tests {
         assert_eq!(
             lines,
             vec![
-                "●  Week of Dec 1  Approved",
+                "●  Week of Nov 30  Approved",
                 "│  3 invoices are more than 30 days late  $14,100 owed",
                 "│",
-                "●  Week of Dec 1  Approved",
-                "│  Metro Supply is billing above its quote  $4,089 owed · $6,470/yr",
+                "●  Week of Nov 30  Approved",
+                "│  Metro Supply is billing above its quote  $3,996 owed · $6,350/yr",
                 "│  \"Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply.\"",
                 "│",
-                "●  Week of Dec 1  Connected",
+                "●  Week of Nov 30  Connected",
                 "│  Card processor",
                 "│",
-                "●  Week of Dec 1  Dismissed",
+                "●  Week of Nov 30  Dismissed",
                 "│  Two scheduling tools  $950/yr",
                 "│  \"We use both on purpose.\"",
                 "│",
-                "●  Week of Dec 8  Next week",
+                "●  Week of Dec 7  Next week",
                 "│  Week two",
                 "",
                 "2 fixes approved, 1 dismissed, 1 source connected.",
@@ -1409,8 +1411,8 @@ mod tests {
         );
     }
 
-    /// Reads the figures back off a leak's own line: "$4,089 owed · $6,470/yr" is $4,089 to
-    /// collect and $6,470 a year. Returns (collect, per year).
+    /// Reads the figures back off a leak's own line: "$3,996 owed · $6,350/yr" is $3,996 to
+    /// collect and $6,350 a year. Returns (collect, per year).
     fn shown_parts(l: &Leak) -> (f64, f64) {
         let dollars = |s: &str| s.trim_start_matches('$').replace(',', "").parse::<f64>().unwrap();
         let (mut collect, mut yearly) = (0.0, 0.0);
@@ -1443,8 +1445,8 @@ mod tests {
             let open: Vec<&Leak> = leaks.iter().filter(|l| st.status(&l.id).is_none()).take(3).collect();
             let title = brief_title(&open);
             assert_eq!(title, format!("3 leaks this week: {}", sum_line(&open)), "week {week}");
-            // The case the review caught: $3,320/yr and $430/yr under a $3,760 headline.
-            assert!(title.ends_with("$3,750 a year to stop"), "{title}");
+            // The headline is the sum of the lines shown: $3,290/yr and $430/yr.
+            assert!(title.ends_with("$3,720 a year to stop"), "{title}");
         }
     }
 
@@ -1453,7 +1455,7 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
         let leaks = scan(&Records::load(&dir, 1).unwrap(), &Connected::default());
         let open: Vec<&Leak> = leaks.iter().take(3).collect();
-        assert_eq!(brief_title(&open), "3 leaks this week: $18,189 to collect · $6,900 a year to stop");
+        assert_eq!(brief_title(&open), "3 leaks this week: $18,096 to collect · $6,780 a year to stop");
     }
 
     #[test]
@@ -1486,30 +1488,30 @@ mod tests {
         let l = leaks.iter().find(|l| l.id == "supplier-creep").unwrap();
         let mut st = State::default();
         crate::actions::approve(&mut st, l, &r.business);
-        let week = |st: &State, id: &str| st.week_date(dec(1), st.actions[id].week);
+        let week = |st: &State, id: &str| st.week_date(r.business.as_of, st.actions[id].week);
         let said = action_line(l, &st.actions[&l.id], week(&st, &l.id));
         // The same words as the send line: sent, simulated, waiting on someone. Dated by the week, not the clock.
-        assert_eq!(said, "Fix approved in the week of Dec 1, sent (simulated). Waiting on Metro Supply.");
+        assert_eq!(said, "Fix approved in the week of Nov 30, sent (simulated). Waiting on Metro Supply.");
         assert!(!said.contains("Nothing was sent"));
-        assert_eq!(already_approved(l, week(&st, &l.id)), "Already approved in the week of Dec 1. Waiting on Metro Supply.");
+        assert_eq!(already_approved(l, week(&st, &l.id)), "Already approved in the week of Nov 30. Waiting on Metro Supply.");
         crate::actions::dismiss(&mut st, l, "Not ours.");
-        assert_eq!(action_line(l, &st.actions[&l.id], week(&st, &l.id)), "Dismissed in the week of Dec 1: Not ours.");
+        assert_eq!(action_line(l, &st.actions[&l.id], week(&st, &l.id)), "Dismissed in the week of Nov 30: Not ours.");
         // An internal note is saved for the team, not sent.
         let dup = leaks.iter().find(|l| l.id == "duplicate-scheduling").unwrap();
         crate::actions::approve(&mut st, dup, &r.business);
-        assert_eq!(action_line(dup, &st.actions[&dup.id], week(&st, &dup.id)), "Fix approved in the week of Dec 1, saved for your team (simulated).");
+        assert_eq!(action_line(dup, &st.actions[&dup.id], week(&st, &dup.id)), "Fix approved in the week of Nov 30, saved for your team (simulated).");
         assert_eq!(waiting_on(dup), "waiting on your team");
-        // Approved in week one, looked at in week two: still the week of Dec 1.
+        // Approved in week one, looked at in week two: still the week of Nov 30.
         crate::actions::next_week(&mut st);
-        assert_eq!(st.week_date(dec(8), st.actions[&dup.id].week), dec(1));
+        assert_eq!(st.week_date(r.business.as_of + chrono::Duration::days(7), st.actions[&dup.id].week), r.business.as_of);
     }
 
     #[test]
     fn log_amounts_show_owed_money_to_the_dollar() {
         let mut e = ev(EventKind::Approved, "Metro");
-        e.collect = 4_089.08;
-        e.per_year = 6_466.4;
-        assert_eq!(amount_text(&e), "$4,089 owed · $6,470/yr");
+        e.collect = 3_996.44;
+        e.per_year = 6_346.52;
+        assert_eq!(amount_text(&e), "$3,996 owed · $6,350/yr");
     }
 
     #[test]
@@ -1617,8 +1619,8 @@ mod tests {
         let text = |rows: Vec<Vec<&crate::verify::Checked>>| -> Vec<Vec<String>> {
             rows.into_iter().map(|r| r.into_iter().map(|c| c.text.clone()).collect()).collect()
         };
-        let two = vec![vec![item("Q-2026-031"), item("$4,089")]];
-        assert_eq!(text(check_rows(&two, 98 - CHECK_LEAD)), vec![vec!["Q-2026-031", "$4,089"]]);
+        let two = vec![vec![item("Q-2026-031"), item("$3,996")]];
+        assert_eq!(text(check_rows(&two, 98 - CHECK_LEAD)), vec![vec!["Q-2026-031", "$3,996"]]);
         // Each group starts its own row.
         let customers = vec![vec![item("INV-1420"), item("$6,200")], vec![item("INV-1421"), item("$4,850")]];
         assert_eq!(text(check_rows(&customers, 98 - CHECK_LEAD)), vec![vec!["INV-1420", "$6,200"], vec!["INV-1421", "$4,850"]]);
@@ -1673,7 +1675,7 @@ mod tests {
     #[test]
     fn good_claude_draft_is_shown_once_with_its_checks() {
         let good: Drafter = |r, l, on| {
-            let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nDan\nRidgeline Plumbing";
+            let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $3,996 so far.\n\nThanks,\nDan\nRidgeline Plumbing";
             stream(on, text);
             Draft { body: text.into(), source: "Claude (test)".into(), ..crate::draft::template(r, l) }
         };
@@ -1681,7 +1683,7 @@ mod tests {
         assert_eq!(out.matches("Since April 14 our bills").count(), 1, "{out}");
         assert!(!out.contains(TEMPLATE_START) && !out.contains("Showing the template") && !out.contains('✗'), "{out}");
         assert!(out.contains("Drafted by Claude (test)"), "{out}");
-        assert!(out.contains("✓ Q-2026-031") && out.contains("✓ 11%") && out.contains("✓ $4,089"), "{out}");
+        assert!(out.contains("✓ Q-2026-031") && out.contains("✓ 11%") && out.contains("✓ $3,996"), "{out}");
     }
 
     #[test]
@@ -1698,13 +1700,13 @@ mod tests {
         let template = out.find(TEMPLATE_START).expect(&out);
         assert!(out.find("about $4,200").unwrap() < cross && cross < note && note < template, "{out}");
         assert_eq!(out.matches('✗').count(), 1, "{out}");
-        assert!(out[template..].contains("✓ $4,089"), "the template is checked too:\n{out}");
+        assert!(out[template..].contains("✓ $3,996"), "the template is checked too:\n{out}");
     }
 
     #[test]
     fn dash_rejection_shows_no_checks_on_claudes_text() {
         let dashed: Drafter = |r, l, on| {
-            let text = "Hi \u{2014} since April 14 we're at $4,089 over quote Q-2026-031.";
+            let text = "Hi \u{2014} since April 14 we're at $3,996 over quote Q-2026-031.";
             stream(on, text);
             let note = crate::verify::check(text, &l.draft_facts).unwrap_err();
             Draft { note: Some(note), ..crate::draft::template(r, l) }

@@ -71,7 +71,7 @@ fn requoted_vendor(r: &Records, flagged: &str) -> Option<String> {
 }
 
 /// Billed unit price vs the quoted unit price the job was priced from,
-/// after the quote expired. Fixed-price jobs absorb the difference.
+/// while the quote was still good. Fixed-price jobs absorb the difference.
 pub fn supplier_creep(r: &Records) -> Option<Leak> {
     let quotes: HashMap<(&str, &str, &str), &crate::data::QuoteLine> = r
         .quotes
@@ -97,7 +97,8 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
         let Some(q) = quotes.get(&(b.vendor.as_str(), b.sku.as_str(), job.quote_id.as_str())) else {
             continue;
         };
-        if b.bill_date > q.valid_until && b.unit_price > q.unit_price * 1.01 {
+        let in_force = b.bill_date >= q.quote_date && b.bill_date <= q.valid_until;
+        if in_force && b.unit_price > q.unit_price * 1.01 {
             hits.push(Hit {
                 vendor: &b.vendor,
                 sku: &b.sku,
@@ -207,7 +208,7 @@ pub fn supplier_creep(r: &Records) -> Option<Leak> {
         ),
         logic: vec![
             format!("Matched {} bill lines to the quote each job was priced from.", count(r.bills.len())),
-            format!("Kept lines billed after the quote expired on {}.", spoken_date(q.valid_until, r.business.as_of)),
+            format!("Kept lines billed while the quote was still good, through {}.", spoken_date(q.valid_until, r.business.as_of)),
             "Flagged lines where the billed unit price is more than 1% above the quoted price.".into(),
             "Ignored vendors that sent a new quote before raising prices.".into(),
         ]
@@ -543,14 +544,15 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
         return None;
     }
     let fee_jobs = r.jobs.iter().filter(|j| j.service_fee > 0.0).count() as f64;
-    let suggested = ((last.amount * (1.0 + rise)) / 5.0).round() * 5.0;
+    // Rounded down to the dollar, so the yearly figure never claims more than the cost rise.
+    let suggested = (last.amount * (1.0 + rise)).floor();
     let annual = (suggested - last.amount) * fee_jobs;
     Some(Leak {
         id: "service-fee".into(),
         kind: Kind::StalePricing,
         title: "Your service call fee hasn't kept up with costs".into(),
         headline: format!(
-            "Your {} service call fee hasn't changed in {:.0} months. Cost per service hour is up {}.",
+            "Your {} service call fee hasn't changed in {:.0} months. Cost per service hour is up {} this year.",
             price(last.amount),
             months_since,
             pct(rise)
@@ -564,7 +566,7 @@ pub fn stale_pricing(r: &Records) -> Option<Leak> {
             format!("Found the last service call fee change: {} on {}.", price(last.amount), spoken_date(last.effective_date, r.business.as_of)),
             "Measured labor and materials cost per hour on service calls.".into(),
             format!("Compared the first 3 months of the year ({}/hr) with the last 3 ({}/hr).", price(before), price(after)),
-            format!("Suggested fee keeps the same margin: {} rounded to the nearest $5.", price(suggested)),
+            format!("Suggested fee covers the cost rise: {}, rounded down to the dollar.", price(suggested)),
         ],
         evidence: vec![Evidence {
             title: "Service call cost per hour".into(),
@@ -776,10 +778,10 @@ mod tests {
         let l = supplier_creep(&records()).expect("Metro Supply flagged");
         assert_eq!(l.confidence, Confidence::Confirmed);
         assert!(l.headline.contains("Metro Supply"));
-        // 736 bill lines on 184 jobs, $4,089.08 over quote Q-2026-031.
-        assert!(l.headline.contains("184 jobs"));
+        // 724 bill lines on 181 jobs, $3,996.44 over quote Q-2026-031.
+        assert!(l.headline.contains("181 jobs"));
         let so_far = l.draft_facts.iter().find(|(k, _)| k == "overcharge_total").map(|(_, v)| v.clone());
-        assert_eq!(so_far.as_deref(), Some("$4,089"));
+        assert_eq!(so_far.as_deref(), Some("$3,996"));
     }
 
     #[test]
@@ -803,9 +805,9 @@ mod tests {
     #[test]
     fn supplier_evidence_keeps_every_bill_line() {
         let l = supplier_creep(&records()).unwrap();
-        assert_eq!(l.evidence[1].rows.len(), 736);
+        assert_eq!(l.evidence[1].rows.len(), 724);
         assert_eq!(l.evidence[1].visible(false).0.len(), 6);
-        assert_eq!(l.evidence[1].visible(true).0.len(), 736);
+        assert_eq!(l.evidence[1].visible(true).0.len(), 724);
     }
 
     #[test]
@@ -829,8 +831,8 @@ mod tests {
         let con = card_rate(&r, &Connected { processor: true }).unwrap();
         assert_eq!(con.confidence, Confidence::Confirmed);
         // 0.5 points on the last 3 months of card sales, annualized:
-        // (59,411.42 + 49,055.31 + 57,677.06) x 4 x 0.005 = $3,322.88
-        assert!(close(con.annual, 3_322.88, 5.0), "got {}", con.annual);
+        // (59,411.42 + 49,055.31 + 55,955.01) x 4 x 0.005 = $3,288.43
+        assert!(close(con.annual, 3_288.43, 5.0), "got {}", con.annual);
     }
 
     #[test]
@@ -865,8 +867,8 @@ mod tests {
         let leaks = scan(&records(), &Connected { processor: false });
         let top: Vec<&Leak> = leaks.iter().take(3).collect();
         let t = crate::model::totals(top);
-        assert!(close(t.collect, 14_100.0 + 4_089.08, 0.01));
-        assert!(close(t.per_year, 6_466.0 + 432.0, 5.0));
+        assert!(close(t.collect, 14_100.0 + 3_996.44, 0.01));
+        assert!(close(t.per_year, 6_346.52 + 432.0, 5.0));
     }
 
     #[test]
@@ -877,7 +879,7 @@ mod tests {
         crate::actions::approve(&mut st, find(&leaks, "overdue"), &r.business);
         crate::actions::approve(&mut st, find(&leaks, "supplier-creep"), &r.business);
         let books = crate::ledger::ledger(&r, &leaks, &st);
-        assert!(close(books.in_progress, 14_100.0 + 4_089.08, 0.01));
+        assert!(close(books.in_progress, 14_100.0 + 3_996.44, 0.01));
         assert_eq!(books.recovered, 0.0, "approved is not recovered");
         assert_eq!(books.stopped_per_year, 0.0);
     }
@@ -897,27 +899,27 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline");
         let r = Records::load(&dir, 2).unwrap();
         let l = supplier_creep(&r).unwrap();
-        // Metro credited the whole $4,089.08 on December 7. It's still billing above quote.
+        // Metro credited the whole $3,996.44 on December 7. It's still billing above quote.
         assert_eq!(l.credit, None);
         assert!(l.annual > 6_000.0, "{}", l.annual);
         let math = |k: &str| l.math.iter().find(|(label, _)| label == k).map(|(_, v)| v.clone());
-        assert_eq!(math("Overcharged so far").as_deref(), Some("$4,089"));
-        assert_eq!(math("Credited back").as_deref(), Some("$4,089"));
+        assert_eq!(math("Overcharged so far").as_deref(), Some("$3,996"));
+        assert_eq!(math("Credited back").as_deref(), Some("$3,996"));
         assert_eq!(math("Still owed"), None, "nothing left owed, so no line for it");
         assert!(l.headline.contains("credited back"), "{}", l.headline);
         assert!(l.next_steps.iter().all(|s| !s.contains("Ask for a credit")), "{:?}", l.next_steps);
         // To collect is only the two late invoices now.
         let leaks = scan(&r, &Connected::default());
         assert!(close(crate::model::totals(&leaks).collect, 7_900.0, 0.01));
-        assert_eq!(crate::ui::impact(find(&leaks, "supplier-creep")), "$6,280/yr");
+        assert_eq!(crate::ui::impact(find(&leaks, "supplier-creep")), "$6,160/yr");
     }
 
     #[test]
     fn week_one_supplier_math_has_no_credit_lines() {
         let l = supplier_creep(&records()).unwrap();
-        assert!(close(l.credit.unwrap(), 4_089.08, 0.01));
+        assert!(close(l.credit.unwrap(), 3_996.44, 0.01));
         assert!(l.math.iter().all(|(k, _)| k != "Credited back" && k != "Still owed"));
-        assert!(l.next_steps.iter().any(|s| s == "Ask for a credit of $4,089 for lines already billed."));
+        assert!(l.next_steps.iter().any(|s| s == "Ask for a credit of $3,996 for lines already billed."));
     }
 
     #[test]
@@ -965,7 +967,7 @@ mod tests {
         }
         let open = scan(&records(), &Connected { processor: false });
         assert!(find(&open, "card-rate").headline.ends_with("since June."), "{}", find(&open, "card-rate").headline);
-        assert!(find(&open, "supplier-creep").logic.contains(&"Kept lines billed after the quote expired on April 1.".to_string()));
+        assert!(find(&open, "supplier-creep").logic.contains(&"Kept lines billed while the quote was still good, through December 31.".to_string()));
         assert!(find(&open, "service-fee").logic[0].ends_with("on December 1, 2024."), "{}", find(&open, "service-fee").logic[0]);
         let confirmed = scan(&records(), &Connected { processor: true });
         assert!(find(&confirmed, "card-rate").confidence_reason.contains("New fee lines since June:"));

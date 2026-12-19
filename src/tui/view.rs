@@ -226,7 +226,7 @@ fn leak_list(f: &mut Frame, app: &App, area: Rect) {
         [
             Constraint::Length(2),
             Constraint::Fill(1),
-            // "$4,089 owed · $6,470/yr", with room left for the longest title at 100 columns.
+            // "$3,996 owed · $6,350/yr", with room left for the longest title at 100 columns.
             Constraint::Length(23),
             Constraint::Length(7),
             Constraint::Length(12),
@@ -429,7 +429,7 @@ fn detail_pane(f: &mut Frame, app: &App, area: Rect) {
     }
 }
 
-/// "Recovered so far: $10,289 · In progress: $7,900". Money back is green.
+/// "Recovered so far: $10,196 · In progress: $7,900". Money back is green.
 fn recovered_line(app: &App) -> Line<'static> {
     // While the story counts up, so does this.
     let books = match app.show.as_ref().and_then(|s| s.count) {
@@ -646,7 +646,7 @@ fn confirm(f: &mut Frame, area: Rect, l: &Leak) {
     let width = 76;
     let mut lines = Vec::new();
     plain(&mut lines, &format!("Approve the fix for {}?", l.title), width - 6, Style::new().bold());
-    lines.push(Line::styled("Nothing is sent.", dim()));
+    lines.push(Line::styled("Sending is simulated in this demo.", dim()));
     lines.push(Line::default());
     lines.push(hints(&[("y", "yes"), ("esc", "no")]));
     popup(f, area, "Approve", width as u16, lines);
@@ -1101,7 +1101,7 @@ mod tests {
         app.mode = Mode::Email(Box::new(crate::cards::Email::build(&r, &app.leaks, &app.st)));
         let out = render(&app, 100, 30);
         assert!(out.lines().last().unwrap().trim() == "esc close", "fits, so no scroll key, even on the first frame:\n{out}");
-        for want in ["Subject: $18,189 to collect, $6,900 a year to stop", "Hi Dan,", "Send reminders"] {
+        for want in ["Subject: $18,096 to collect, $6,780 a year to stop", "Hi Dan,", "Send reminders"] {
             assert!(out.contains(want), "{want}:\n{out}");
         }
         assert!(!out.contains("B-1802"), "the alert waits behind it:\n{out}");
@@ -1142,8 +1142,8 @@ mod tests {
         app.next_week(&one, &two);
         app.on_key(&two, ratatui::crossterm::event::KeyCode::Char('e'));
         let out = render(&app, 100, 30);
-        assert!(out.contains("$10,289 back so far. $7,900 still to collect."), "{out}");
-        assert!(out.contains("Recovered so far: $10,289."), "{out}");
+        assert!(out.contains("$10,196 back so far. $7,900 still to collect."), "{out}");
+        assert!(out.contains("Recovered so far: $10,196."), "{out}");
         let (_, bottom) = row_of(&out, "╰");
         assert!(!bottom.is_empty(), "{out}");
     }
@@ -1194,7 +1194,7 @@ mod tests {
         let mut app = App::new(&one, State::default());
         app.next_week(&one, &two);
         let out = render(&app, 100, 30);
-        assert!(out.contains("✓ Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."), "{out}");
+        assert!(out.contains("✓ Greenleaf Apartments paid $6,200. Metro Supply credited $3,996."), "{out}");
         assert!(out.contains(&format!("12 months to {}", two.business.as_of.format("%b %-d, %Y"))), "{out}");
         assert!(out.contains("Nothing approved yet"), "{out}");
     }
@@ -1240,12 +1240,12 @@ mod tests {
         let two = Records::load(&dir, 2).unwrap();
         let mut app = App::new(&two, st);
         let out = render(&app, 100, 30);
-        assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
-        assert!(out.contains("✓ Fix approved in the week of Dec 1, sent (simulated). Waiting on customers."), "{out}");
+        assert!(out.contains("Recovered so far: $10,196 · In progress: $7,900"), "{out}");
+        assert!(out.contains("✓ Fix approved in the week of Nov 30, sent (simulated). Waiting on customers."), "{out}");
         assert!(out.contains("waiting"), "{out}");
         app.mode = Mode::Brief;
         let out = render(&app, 100, 30);
-        assert!(out.contains("Recovered so far: $10,289 · In progress: $7,900"), "{out}");
+        assert!(out.contains("Recovered so far: $10,196 · In progress: $7,900"), "{out}");
     }
 
     #[test]
@@ -1254,7 +1254,7 @@ mod tests {
         let mut app = App::new(&r, State::default());
         app.alert_closed = true;
         let out = render(&app, 100, 30);
-        assert!(out.contains("$4,089 owed · $6,470/yr"), "{out}");
+        assert!(out.contains("$3,996 owed · $6,350/yr"), "{out}");
         assert!(out.contains("Your service call fee hasn't kept up with costs"), "{out}");
     }
 
@@ -1391,7 +1391,7 @@ mod tests {
         let out = render(&app, 100, 30);
         let braille = out.chars().filter(|c| ('\u{2800}'..='\u{28FF}').contains(c)).count();
         assert!(braille > 60, "{out}");
-        for label in ["$42.74", "$38.50", "billed", "quoted", "quote expired Apr 1", "Dec", "Oct"] {
+        for label in ["$42.74", "$38.50", "billed", "quoted", "quote good to Dec 31", "Dec", "Oct"] {
             assert!(out.contains(label), "{label}:\n{out}");
         }
         assert!(out.lines().all(|l| l.chars().count() <= 100), "{out}");

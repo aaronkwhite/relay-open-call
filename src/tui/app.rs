@@ -452,7 +452,7 @@ mod tests {
             app.toast.as_ref().unwrap().0,
             "Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply."
         );
-        assert!((app.books.in_progress - 4_089.08).abs() < 0.005, "the footer recounts: {:?}", app.books);
+        assert!((app.books.in_progress - 3_996.44).abs() < 0.005, "the footer recounts: {:?}", app.books);
     }
 
     #[test]
@@ -474,7 +474,7 @@ mod tests {
         let before = app.st.log.len();
         assert!(!app.on_key(&r, KeyCode::Char('a')));
         assert!(matches!(app.mode, Mode::Normal), "no confirm");
-        assert_eq!(app.toast.as_ref().unwrap().0, "Already approved in the week of Dec 1. Waiting on Metro Supply.");
+        assert_eq!(app.toast.as_ref().unwrap().0, "Already approved in the week of Nov 30. Waiting on Metro Supply.");
         assert_eq!(app.st.log.len(), before);
         // From the draft overlay too.
         app.mode = Mode::Draft(crate::draft::template(&r, app.leak().unwrap()));
@@ -621,7 +621,7 @@ mod tests {
         for close in [KeyCode::Esc, KeyCode::Char('e'), KeyCode::Char('q')] {
             assert!(!app.on_key(&r, KeyCode::Char('e')));
             let Mode::Email(e) = &app.mode else { panic!("e opens the email") };
-            assert_eq!(e.subject, "$18,189 to collect, $6,900 a year to stop");
+            assert_eq!(e.subject, "$18,096 to collect, $6,780 a year to stop");
             app.overlay_scroll_max.set(2);
             for _ in 0..3 {
                 app.on_key(&r, KeyCode::Down);
@@ -664,9 +664,9 @@ mod tests {
         assert_eq!(app.business.as_of, two.business.as_of);
         assert_eq!(
             app.toast.as_ref().unwrap().0,
-            "Greenleaf Apartments paid $6,200. Metro Supply credited $4,089."
+            "Greenleaf Apartments paid $6,200. Metro Supply credited $3,996."
         );
-        assert!((app.books.recovered - 10_289.08).abs() < 0.005, "{:?}", app.books);
+        assert!((app.books.recovered - 10_196.44).abs() < 0.005, "{:?}", app.books);
         assert!((app.books.in_progress - 7_900.0).abs() < 0.005, "{:?}", app.books);
         assert_eq!(app.alert, None, "B-1802 paid before week two");
         app.wants_next_week = false;

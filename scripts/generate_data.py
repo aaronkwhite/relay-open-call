@@ -19,8 +19,8 @@ from pathlib import Path
 
 SEED = 20261218
 START = date(2025, 12, 1)
-END = date(2026, 11, 30)
-AS_OF = date(2026, 12, 1)
+END = date(2026, 11, 29)
+AS_OF = date(2026, 11, 30)  # a Monday, the morning the weekly email goes out
 OUT = Path(__file__).resolve().parent.parent / "data" / "ridgeline"
 
 rng = random.Random(SEED)
@@ -50,9 +50,9 @@ METRO_ITEMS = {
     "CU-PIPE-10": ("3/4in type L copper pipe, 10ft", 38.50),
 }
 METRO_QUOTE_DATE = date(2026, 3, 2)
-METRO_VALID_UNTIL = date(2026, 4, 1)
+METRO_VALID_UNTIL = date(2026, 12, 31)
 METRO_CREEP_FROM = date(2026, 4, 15)
-METRO_CREEP = 1.11  # billed 11% above the quote after it expired
+METRO_CREEP = 1.11  # billed 11% above the quote while it was still good
 
 # Noise: Summit raises PEX prices, but issues a new quote first. Not a leak.
 SUMMIT_ITEMS = {
@@ -338,19 +338,19 @@ SCHEDULED_QTY = {"CU-ELB-075": 60, "CU-TEE-075": 40, "CU-CPL-075": 80, "CU-PIPE-
 
 def week_two(jobs, bills):
     """The week after AS_OF. Fixed rows, no random draws, so week one never moves."""
-    # The pending bill: dated the as-of day, set to pay that Friday.
+    # The pending bill: dated the as-of day (a Monday), set to pay that Friday.
     scheduled = []
     for sku, (desc, qprice) in METRO_ITEMS.items():
         qty, unit = SCHEDULED_QTY[sku], round(qprice * METRO_CREEP, 2)
-        scheduled.append([SCHEDULED_BILL, "Metro Supply", AS_OF.isoformat(), (AS_OF + timedelta(days=3)).isoformat(),
+        scheduled.append([SCHEDULED_BILL, "Metro Supply", AS_OF.isoformat(), (AS_OF + timedelta(days=4)).isoformat(),
                           sku, desc, qty, unit, round(qty * unit, 2)])
     write("scheduled.csv", ["bill_id", "vendor", "bill_date", "pay_on", "sku", "description", "qty", "unit_price", "line_total"], scheduled)
 
-    # Metro's credit: every line billed above quote Q-2026-031 after it expired.
+    # Metro's credit: every line billed above quote Q-2026-031 while it was good.
     quote_of = {j[0]: j[9] for j in jobs}
     credit = 0.0
     for b in bills:
-        if b[1] == "Metro Supply" and quote_of[b[3]] == METRO_QUOTE and date.fromisoformat(b[2]) > METRO_VALID_UNTIL:
+        if b[1] == "Metro Supply" and quote_of[b[3]] == METRO_QUOTE and METRO_QUOTE_DATE <= date.fromisoformat(b[2]) <= METRO_VALID_UNTIL:
             quoted = METRO_ITEMS[b[4]][1]
             if b[7] > quoted * 1.01:
                 credit += (b[7] - quoted) * b[6]
@@ -358,20 +358,18 @@ def week_two(jobs, bills):
 
     d = lambda day: date(2026, 12, day).isoformat()
     txns = [
-        [d(2), "CARDPOINT SETTLEMENT", 2318.46, "card_deposit", "CardPoint"],
+        [d(1), "CARDPOINT SETTLEMENT", 2318.46, "card_deposit", "CardPoint"],
+        [d(2), "CARDPOINT SETTLEMENT", 1874.92, "card_deposit", "CardPoint"],
         [d(3), "TRACKFLEET GPS", -216.00, "subscription:fleet_tracking", "TrackFleet GPS"],
         [d(3), "HARTWELL COMMERCIAL INSURANCE", -1180.00, "insurance", "Hartwell Insurance"],
-        [d(3), "CARDPOINT SETTLEMENT", 1874.92, "card_deposit", "CardPoint"],
+        [d(3), "CARDPOINT SETTLEMENT", 2655.10, "card_deposit", "CardPoint"],
         [d(4), "ACH DEPOSIT GREENLEAF APARTMENTS", 6200.00, "customer_payment", "Greenleaf Apartments"],
         [d(4), "PAYROLL RIDGELINE PLUMBING", -15012.40, "payroll", "Payroll"],
-        [d(4), "CARDPOINT SETTLEMENT", 2655.10, "card_deposit", "CardPoint"],
+        [d(4), "CARDPOINT SETTLEMENT", 2091.37, "card_deposit", "CardPoint"],
         [d(5), "GOOGLE ADS", -1850.00, "marketing", "Google Ads"],
         [d(5), "DISPATCHPRO", -79.00, "subscription:scheduling", "DispatchPro"],
         [d(7), "SHELL FLEET FUEL", -446.18, "fuel", "Shell Fleet"],
         [d(7), "METRO SUPPLY CREDIT Q-2026-031", credit, "supplier_credit", "Metro Supply"],
-        [d(8), "GOOGLE WORKSPACE", -84.00, "subscription:productivity", "Google Workspace"],
-        [d(8), "SUMMIT MUTUAL WORKERS COMP", -1420.00, "insurance", "Summit Mutual"],
-        [d(8), "CARDPOINT SETTLEMENT", 2091.37, "card_deposit", "CardPoint"],
     ]
     write("week2/transactions.csv", ["date", "description", "amount", "category", "counterparty"], txns)
 

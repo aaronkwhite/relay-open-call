@@ -218,9 +218,9 @@ mod tests {
         let two = Records::load(&dir(), 2).unwrap();
         assert_eq!(one.week, 1);
         assert_eq!(two.week, 2);
-        assert_eq!(one.business.as_of.to_string(), "2026-12-01");
-        assert_eq!(two.business.as_of.to_string(), "2026-12-08");
-        assert_eq!(two.transactions.len(), one.transactions.len() + 14);
+        assert_eq!(one.business.as_of.to_string(), "2026-11-30");
+        assert_eq!(two.business.as_of.to_string(), "2026-12-07");
+        assert_eq!(two.transactions.len(), one.transactions.len() + 12);
         let added = &two.transactions[one.transactions.len()..];
         assert!(added.iter().all(|t| t.date > one.business.as_of && t.date <= two.business.as_of));
         assert_eq!(two.invoices.len(), one.invoices.len());

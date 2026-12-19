@@ -28,8 +28,8 @@ pub struct PriceSeries {
     pub quoted: f64,
     /// The latest billed price.
     pub billed: f64,
-    /// The day the quote stopped being valid.
-    pub expired: NaiveDate,
+    /// The last day the quote is good for.
+    pub valid_until: NaiveDate,
     /// The first bill above the quote, where the line jumps.
     pub first_over: NaiveDate,
     /// The report year the chart spans: `start` up to, not including, `end`.
@@ -75,7 +75,7 @@ pub fn price_series(r: &Records, quote: &QuoteLine, items: usize) -> Option<Pric
     }
     let first_over = points
         .iter()
-        .find(|(day, price)| *day > quote.valid_until && *price > quote.unit_price * 1.01)?
+        .find(|(day, price)| (quote.quote_date..=quote.valid_until).contains(day) && *price > quote.unit_price * 1.01)?
         .0;
     let billed = points.last()?.1;
     // "3/4in type L copper pipe, 10ft" reads "3/4in type L copper pipe, price per 10ft length".
@@ -84,7 +84,7 @@ pub fn price_series(r: &Records, quote: &QuoteLine, items: usize) -> Option<Pric
         None => format!("{}, price each", quote.description),
     };
     let caption = if items > 1 { format!("{what} (the largest of {items} items over quote)") } else { what };
-    Some(PriceSeries { caption, points, quoted: quote.unit_price, billed, expired: quote.valid_until, first_over, start, end })
+    Some(PriceSeries { caption, points, quoted: quote.unit_price, billed, valid_until: quote.valid_until, first_over, start, end })
 }
 
 /// `months` pairs a month like "2026-06" with its effective rate.
@@ -302,11 +302,11 @@ fn price(p: &PriceSeries, area: Rect, buf: &mut Buffer, tone: Color) {
     let jump_col = plot.x + (x_of(p.first_over) / 2.0) as u16;
     let change = p.billed / p.quoted - 1.0;
     let note = format!(
-        "quote expired {} · {}{} from {}",
-        short_date(p.expired),
+        "{}{} from {} · quote good to {}",
         if change >= 0.0 { "+" } else { "" },
         pct(change),
-        short_date(p.first_over)
+        short_date(p.first_over),
+        short_date(p.valid_until)
     );
     let w = note.chars().count() as u16;
     let mid = (hi_row + lo_row) / 2;
@@ -403,9 +403,9 @@ mod tests {
     fn price_chart_is_metro_copper_pipe_over_the_year() {
         let Chart::Price(p) = chart(false, "supplier-creep") else { panic!("price chart") };
         assert!(p.caption.starts_with("3/4in type L copper pipe"), "{}", p.caption);
-        // The 12 months the header names, Dec 1, 2025 up to Dec 1, 2026. The few
+        // The 12 months the header names, Nov 30, 2025 up to Nov 30, 2026. The few
         // November 2025 bills before that are left out.
-        let (start, end) = (date(2025, 12, 1), date(2026, 12, 1));
+        let (start, end) = (date(2025, 11, 30), date(2026, 11, 30));
         assert_eq!((p.start, p.end), (start, end));
         let r = records();
         let mut billed_months: Vec<String> = r
@@ -420,8 +420,9 @@ mod tests {
         let mut months: Vec<String> = p.points.iter().map(|(d, _)| d.format("%Y-%m").to_string()).collect();
         months.dedup();
         assert_eq!(months, billed_months);
-        assert_eq!(months.len(), 12);
-        assert_eq!(months.first().map(String::as_str), Some("2025-12"));
+        // Nov 30, 2025 is inside the window, so its bills start the chart.
+        assert_eq!(months.len(), 13);
+        assert_eq!(months.first().map(String::as_str), Some("2025-11"));
         assert!(p.points.windows(2).all(|w| w[0].0 < w[1].0), "one point per day, in order");
     }
 
@@ -431,10 +432,10 @@ mod tests {
         let d = |m, day| NaiveDate::from_ymd_opt(2026, m, day).unwrap();
         assert!(close(p.quoted, 38.50));
         assert!(close(p.billed, 42.74));
-        assert_eq!(p.expired, d(4, 1));
+        assert_eq!(p.valid_until, d(12, 31));
         assert_eq!(p.first_over, d(4, 14));
         for (day, price) in &p.points {
-            if *day <= p.expired {
+            if *day < p.first_over {
                 assert!(close(*price, 38.50), "{day} {price}");
             }
             if *day >= p.first_over {
@@ -488,7 +489,7 @@ mod tests {
             points: points.to_vec(),
             quoted,
             billed,
-            expired: date(2026, 4, 1),
+            valid_until: date(2026, 12, 31),
             first_over: date(2026, 4, 14),
             start: date(2025, 12, 1),
             end: date(2026, 12, 1),
@@ -546,7 +547,7 @@ mod tests {
         let p = price_series(&r, &metro_pipe(&r), 1).unwrap();
         let mut months: Vec<String> = p.points.iter().map(|(d, _)| d.format("%Y-%m").to_string()).collect();
         months.dedup();
-        assert_eq!(months.len(), 11);
+        assert_eq!(months.len(), 12);
         assert!(!months.contains(&"2026-08".to_string()));
         let area = Rect::new(2, 1, 96, Chart::Price(p.clone()).height(96));
         let buf = draw(&Chart::Price(p), area);

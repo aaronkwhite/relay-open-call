@@ -23,14 +23,14 @@ Draw it as a rounded card about 64 columns wide, like a phone: an inbox header, 
 
 Rules:
 - Three leaks at most. Confirmed leaks go first, then the rest by dollars.
-- Money owed and yearly amounts never get added together. "To collect" includes credits owed back, like Metro's $4,089. Money owed and credits show to the dollar; yearly estimates round to $10.
+- Money owed and yearly amounts never get added together. "To collect" includes credits owed back, like Metro's $3,996. Money owed and credits show to the dollar; yearly estimates round to $10.
 - Each leak gets one sentence, its amount, how sure we are, and one button.
 - Anything past three becomes one line.
 - The footer says what data was read and that nothing goes out without approval.
 
 ```
 From:    Profit check <check@yourbank.com>
-Subject: $18,189 to collect, $6,900 a year to stop
+Subject: $18,096 to collect, $6,780 a year to stop
 
 Hi Dan,
 
@@ -41,7 +41,7 @@ Three things this week.
    Confirmed                                     [ Send reminders ]
 
 2. Metro Supply is billing above its quote
-   11% over quote Q-2026-031 since April, on 184 jobs. $4,089 so far.
+   11% over quote Q-2026-031 since April, on 181 jobs. $3,996 so far.
    Confirmed                                     [ Ask for a credit ]
 
 3. TrackFleet GPS went up $36 a month
@@ -118,12 +118,12 @@ About 3 minutes. `leeks demo` plays the story by itself in the full-screen view,
 | 1. Meet Ridgeline | 0:00 | Context | Six-person plumbing shop, $990K a year | `leeks` |
 | 2. Monday email | 0:15 | 1 | The email card | `leeks email` |
 | 3. Why Metro? | 0:35 | 3 | Leak detail with the price chart | `leeks show 2` |
-| 4. Show me | 1:05 | 3 | All 736 lines, and Summit skipped because it re-quoted | `leeks show 2 --all` |
+| 4. Show me | 1:05 | 3 | All 724 lines, and Summit skipped because it re-quoted | `leeks show 2 --all` |
 | 5. Fix it | 1:15 | 4 | Claude's draft streams in, the numbers get checked, approve | `leeks draft 2`, `leeks approve 2` |
 | 6. Not sure | 1:40 | 6 | Card rate flips from Worth a look to Confirmed | `leeks connect processor` |
 | 7. That's wrong | 1:55 | 5 | Dismiss the duplicate tools: "we use both on purpose" | `leeks dismiss 6 --reason` |
 | 8. Midweek alert | 2:05 | 2 | The Metro bill alert, then hold | `leeks alert` |
-| 9. Next Monday | 2:20 | 7 | Greenleaf paid $6,200, Metro credited $4,089. Recovered so far counts up to $10,289 | `leeks next-week`, `leeks email` |
+| 9. Next Monday | 2:20 | 7 | Greenleaf paid $6,200, Metro credited $3,996. Recovered so far counts up to $10,196 | `leeks next-week`, `leeks email` |
 | 10. The record | 2:45 | 8 | Timeline of every action with its reason | `leeks log` |
 
 ## Visual system
@@ -144,7 +144,7 @@ Signature moments:
 | Draft | Claude's draft streams in live. Then each number turns green with a check mark once it matches the records |
 | Connect | Badge flips from Worth a look to Confirmed in place |
 | Alert | Notification card slides in from the top right |
-| Next Monday | "Recovered so far" counts up from $0 to $10,289 in large block digits |
+| Next Monday | "Recovered so far" counts up from $0 to $10,196 in large block digits |
 | Log | Vertical timeline, a reason under each action |
 
 Crates: `ratatui` and `crossterm` for the ui, the alert and the email card. `tui-big-text` for the recovered total. ratatui's `Chart` and `Sparkline` for the charts. Drafts stream through the Messages API. Without a key, the template types itself out so the beat still works.

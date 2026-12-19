@@ -96,11 +96,11 @@ fn draft_lists_its_checks_and_approve_says_where_it_went() {
     let team = leaks(&data, &["approve", "duplicate-scheduling"], true);
     std::fs::remove_dir_all(&data).unwrap();
     let checked = draft.lines().find(|l| l.contains("Checked against the records")).expect(&draft);
-    for figure in ["✓ Q-2026-031", "✓ April 14", "✓ 11.0%", "✓ $4,089"] {
+    for figure in ["✓ Q-2026-031", "✓ April 14", "✓ 11.0%", "✓ $3,996"] {
         assert!(checked.contains(figure), "{checked}");
     }
     assert!(draft.find("Checked against").unwrap() < draft.find("Nothing is sent until you approve it.").unwrap(), "{draft}");
-    assert!(overdue.contains("✓ INV-1420") && overdue.contains("✓ $6,200"), "{overdue}");
+    assert!(overdue.contains("✓ INV-1414") && overdue.contains("✓ $6,200"), "{overdue}");
     assert!(approve.contains("Sent from dan@ridgelineplumbing.com (simulated). Waiting on Metro Supply."), "{approve}");
     assert!(team.contains("Saved for your team (simulated)."), "{team}");
     assert!(!team.contains("Waiting on"), "an internal note waits on no one: {team}");

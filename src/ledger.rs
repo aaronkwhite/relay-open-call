@@ -142,7 +142,7 @@ impl Ledger {
         parts
     }
 
-    /// "Recovered so far: $10,289 · In progress: $7,900"
+    /// "Recovered so far: $10,196 · In progress: $7,900"
     pub fn line(&self) -> String {
         let parts: Vec<String> = self.parts().into_iter().map(|(t, _)| t).collect();
         match (parts.is_empty(), self.approved) {
@@ -154,7 +154,7 @@ impl Ledger {
 }
 
 /// What came in after `since` that a leak was waiting for: late invoices paid and vendor
-/// credits, in whole dollars like the rest of the money owed: "Metro Supply credited $4,089."
+/// credits, in whole dollars like the rest of the money owed: "Metro Supply credited $3,996."
 pub fn arrivals(r: &Records, since: NaiveDate) -> Vec<String> {
     let as_of = r.business.as_of;
     let paid = paid_by(r, as_of);
@@ -234,7 +234,7 @@ mod tests {
         approve(&mut st, &now, "supplier-creep");
         assert_eq!(st.log.len(), events, "a second approval logs nothing");
         let l = ledger(&r, &now, &st);
-        assert!(close(l.recovered, 10_289.08), "{}", l.recovered);
+        assert!(close(l.recovered, 10_196.44), "{}", l.recovered);
         assert!(close(l.in_progress, 7_900.0), "{}", l.in_progress);
     }
 
@@ -253,9 +253,9 @@ mod tests {
     fn approving_is_in_progress_not_recovered() {
         let (l, _, _) = after_approving(&["overdue", "supplier-creep"], 1);
         assert_eq!(l.recovered, 0.0);
-        assert!(close(l.in_progress, 14_100.0 + 4_089.08), "{}", l.in_progress);
+        assert!(close(l.in_progress, 14_100.0 + 3_996.44), "{}", l.in_progress);
         assert_eq!(l.stopped_per_year, 0.0);
-        assert_eq!(l.line(), "In progress: $18,189");
+        assert_eq!(l.line(), "In progress: $18,096");
     }
 
     #[test]
@@ -263,13 +263,13 @@ mod tests {
         let (l, now, st) = after_approving(&["overdue", "supplier-creep"], 2);
         // The credit is settled, so the leak asks for nothing more; the approval still counts it as back.
         assert_eq!(now.iter().find(|l| l.id == "supplier-creep").unwrap().credit, None);
-        assert!(close(st.actions["supplier-creep"].collect, 4_089.08));
-        // Greenleaf paid $6,200.00 and Metro credited $4,089.08.
-        assert!(close(l.recovered, 10_289.08), "{}", l.recovered);
+        assert!(close(st.actions["supplier-creep"].collect, 3_996.44));
+        // Greenleaf paid $6,200.00 and Metro credited $3,996.44.
+        assert!(close(l.recovered, 10_196.44), "{}", l.recovered);
         // Sterling Gym $4,850 and Delmont Dental $3,050 are still out.
         assert!(close(l.in_progress, 7_900.0), "{}", l.in_progress);
         assert_eq!(l.stopped_per_year, 0.0);
-        assert_eq!(l.line(), "Recovered so far: $10,289 · In progress: $7,900");
+        assert_eq!(l.line(), "Recovered so far: $10,196 · In progress: $7,900");
     }
 
     #[test]
@@ -277,7 +277,7 @@ mod tests {
         let (l, now, st) = after_approving(&["overdue", "supplier-creep"], 2);
         let back = came_back(&records(2), &now, &st);
         let said: Vec<(&str, i64, bool)> = back.iter().map(|b| (b.who.as_str(), b.amount.round() as i64, b.credit)).collect();
-        assert_eq!(said, [("Greenleaf Apartments", 6_200, false), ("Metro Supply", 4_089, true)]);
+        assert_eq!(said, [("Greenleaf Apartments", 6_200, false), ("Metro Supply", 3_996, true)]);
         assert!(close(back.iter().map(|b| b.amount).sum(), l.recovered));
         // Only approved fixes count: Greenleaf paid, but no reminder was approved.
         let (_, now, st) = after_approving(&["supplier-creep"], 2);
@@ -289,9 +289,9 @@ mod tests {
     #[test]
     fn money_with_no_approved_fix_is_not_claimed() {
         let (l, _, _) = after_approving(&["supplier-creep"], 2);
-        assert!(close(l.recovered, 4_089.08), "Greenleaf's payment must not count: {}", l.recovered);
+        assert!(close(l.recovered, 3_996.44), "Greenleaf's payment must not count: {}", l.recovered);
         assert_eq!(l.in_progress, 0.0);
-        assert_eq!(l.line(), "Recovered so far: $4,089");
+        assert_eq!(l.line(), "Recovered so far: $3,996");
     }
 
     #[test]
@@ -346,7 +346,7 @@ mod tests {
         let r = records(2);
         assert_eq!(
             arrivals(&r, records(1).business.as_of),
-            ["Greenleaf Apartments paid $6,200.", "Metro Supply credited $4,089."]
+            ["Greenleaf Apartments paid $6,200.", "Metro Supply credited $3,996."]
         );
         assert!(arrivals(&records(1), records(1).business.as_of).is_empty());
     }

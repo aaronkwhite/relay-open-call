@@ -45,7 +45,7 @@ pub struct Item {
 }
 
 impl Item {
-    /// "$14,100 owed", "$4,089 owed · $6,470/yr" or "$430/yr". Never added together.
+    /// "$14,100 owed", "$3,996 owed · $6,350/yr" or "$430/yr". Never added together.
     pub fn amount(&self) -> String {
         let mut parts = Vec::new();
         if self.collect > 0.0 {
@@ -63,7 +63,7 @@ impl Item {
 pub struct Recap {
     /// The sum of the payments and credits as the sentence shows them, to the dollar.
     pub recovered: f64,
-    /// "Greenleaf Apartments paid $6,200 and Metro Supply credited $4,089."
+    /// "Greenleaf Apartments paid $6,200 and Metro Supply credited $3,996."
     pub sentence: String,
     /// Approved money still to arrive, to the dollar.
     pub in_progress: f64,
@@ -80,7 +80,7 @@ pub struct Email {
     pub recap: Option<Recap>,
     pub intro: String,
     pub items: Vec<Item>,
-    /// "3 more worth a look, about $12,240 a year."
+    /// "3 more worth a look, about $9,540 a year."
     pub more: Option<String>,
     /// The ledger line at the bottom, when nothing has come back yet.
     pub ledger: Option<String>,
@@ -526,7 +526,7 @@ fn sentence(r: &Records, l: &Leak) -> Option<String> {
         ),
         Kind::RecurringCreep => format!("{} to {} a month since {}.", tidy(f("old_price")?), tidy(f("new_price")?), month(f("since")?, as_of)),
         Kind::StalePricing => format!(
-            "Still {} after {} months, while costs are up {}.",
+            "Still {} after {} months, costs up {} this year.",
             tidy(f("current_fee")?),
             f("months_unchanged")?,
             f("cost_increase")?
@@ -555,7 +555,7 @@ fn button(l: &Leak) -> &'static str {
     }
 }
 
-/// "Greenleaf Apartments paid $6,200 and Metro Supply credited $4,089."
+/// "Greenleaf Apartments paid $6,200 and Metro Supply credited $3,996."
 fn back_sentence(back: &[crate::ledger::Back]) -> String {
     let parts: Vec<String> = back
         .iter()
@@ -564,7 +564,7 @@ fn back_sentence(back: &[crate::ledger::Back]) -> String {
     if parts.is_empty() { String::new() } else { format!("{}.", and_list(&parts)) }
 }
 
-/// Everything past the first three, in one line: "3 more worth a look, about $12,240 a year."
+/// Everything past the first three, in one line: "3 more worth a look, about $9,540 a year."
 fn more_line(rest: &[&Leak]) -> Option<String> {
     if rest.is_empty() {
         return None;
@@ -617,7 +617,7 @@ mod tests {
     #[test]
     fn week_one_email_reads_like_the_spec() {
         let e = email_after(&[], 1);
-        assert_eq!(e.subject, "$18,189 to collect, $6,900 a year to stop");
+        assert_eq!(e.subject, "$18,096 to collect, $6,780 a year to stop");
         assert_eq!(e.greeting, "Hi Dan,");
         assert_eq!(e.intro, "Three things this week.");
         let ids: Vec<&str> = e.items.iter().map(|i| i.id.as_str()).collect();
@@ -626,12 +626,12 @@ mod tests {
         assert_eq!(buttons, ["Send reminders", "Ask for a credit", "Review"]);
         assert_eq!(e.items[0].title, "Three customers are up to 75 days late");
         assert_eq!(e.items[0].sentence, "Greenleaf Apartments, Sterling Gym and Delmont Dental.");
-        assert_eq!(e.items[1].sentence, "11% over quote Q-2026-031 since April, on 184 jobs.");
+        assert_eq!(e.items[1].sentence, "11% over quote Q-2026-031 since April, on 181 jobs.");
         assert_eq!(e.items[2].sentence, "$180 to $216 a month since July.");
         let amounts: Vec<String> = e.items.iter().map(Item::amount).collect();
-        assert_eq!(amounts, ["$14,100 owed", "$4,089 owed · $6,470/yr", "$430/yr"]);
-        // $7,970 + $3,320 + $950, each as its own line in the scan shows it.
-        assert_eq!(e.more.as_deref(), Some("3 more worth a look, about $12,240 a year."));
+        assert_eq!(amounts, ["$14,100 owed", "$3,996 owed · $6,350/yr", "$430/yr"]);
+        // $5,300 + $3,290 + $950, each as its own line in the scan shows it.
+        assert_eq!(e.more.as_deref(), Some("3 more worth a look, about $9,540 a year."));
         assert_eq!(e.ledger.as_deref(), Some("Recovered so far: $0. This is your first check."));
         assert_eq!(e.recap, None);
     }
@@ -641,23 +641,23 @@ mod tests {
         let e = email_after(&[], 1);
         let collect: f64 = e.items.iter().map(|i| i.collect).sum();
         let yearly: f64 = e.items.iter().map(|i| i.per_year).sum();
-        assert_eq!((collect, yearly), (18_189.0, 6_900.0));
+        assert_eq!((collect, yearly), (18_096.0, 6_780.0));
         assert_eq!(e.subject, Totals { collect, per_year: yearly }.line().replace(" · ", ", "));
     }
 
     #[test]
     fn week_two_leads_with_what_came_back() {
         let e = email_after(&["overdue", "supplier-creep"], 2);
-        assert_eq!(e.subject, "$10,289 back so far. $7,900 still to collect.");
+        assert_eq!(e.subject, "$10,196 back so far. $7,900 still to collect.");
         let rc = e.recap.clone().expect("money came back");
-        assert_eq!(rc.recovered, 10_289.0);
-        assert_eq!(rc.sentence, "Greenleaf Apartments paid $6,200 and Metro Supply credited $4,089.");
+        assert_eq!(rc.recovered, 10_196.0);
+        assert_eq!(rc.sentence, "Greenleaf Apartments paid $6,200 and Metro Supply credited $3,996.");
         assert_eq!(rc.in_progress, 7_900.0);
         assert_eq!(e.ledger, None);
         // The ledger comes right after the greeting, before the leaks.
         let rows = drawn(&e, EMAIL_W, e.height(EMAIL_W));
         let hi = rows.iter().position(|r| r.contains("Hi Dan,")).unwrap();
-        assert!(rows[hi + 2].contains("Recovered so far: $10,289. Greenleaf Apartments paid $6,200"), "{rows:#?}");
+        assert!(rows[hi + 2].contains("Recovered so far: $10,196. Greenleaf Apartments paid $6,200"), "{rows:#?}");
         assert!(rows.iter().position(|r| r.contains("In progress: $7,900.")).unwrap() < rows.iter().position(|r| r.contains("things this week")).unwrap());
         // Even with a fourth leak to mention, the whole card fits a 30-row screen.
         assert!(e.more.is_some() && e.height(EMAIL_W) <= 28, "{}", e.height(EMAIL_W));
@@ -682,7 +682,7 @@ mod tests {
     fn approving_in_week_one_shows_in_progress_not_recovered() {
         let e = email_after(&["overdue", "supplier-creep"], 1);
         assert_eq!(e.recap, None);
-        assert_eq!(e.ledger.as_deref(), Some("Recovered so far: $0. In progress: $18,189."));
+        assert_eq!(e.ledger.as_deref(), Some("Recovered so far: $0. In progress: $18,096."));
         assert!(!e.subject.contains("back so far"), "{}", e.subject);
     }
 
@@ -690,7 +690,7 @@ mod tests {
     fn cards_draw_at_100_by_30_and_smaller_without_panic() {
         let e = email_after(&[], 1);
         let rows = drawn(&e, 100, 30);
-        assert!(rows[0].starts_with('╭') && rows.iter().any(|r| r.contains("$18,189 to collect")), "{rows:#?}");
+        assert!(rows[0].starts_with('╭') && rows.iter().any(|r| r.contains("$18,096 to collect")), "{rows:#?}");
         for (w, h) in [(EMAIL_W, e.height(EMAIL_W)), (100, 30), (30, 8), (4, 2), (1, 1)] {
             drawn(&e, w, h);
         }
@@ -785,7 +785,7 @@ mod tests {
     #[test]
     fn alert_only_within_the_coming_week() {
         assert!(alert_paying_in(0).is_some(), "today");
-        assert_eq!(alert_paying_in(7).map(|a| a.when), Some("next Tuesday".into()));
+        assert_eq!(alert_paying_in(7).map(|a| a.when), Some("next Monday".into()));
         assert_eq!(alert_paying_in(8), None, "more than 7 days out");
         assert_eq!(alert_paying_in(30), None, "a month out");
         assert_eq!(alert_paying_in(-1), None, "already paid yesterday");
