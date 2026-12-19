@@ -152,7 +152,7 @@ pub(crate) fn template(r: &Records, leak: &Leak) -> Draft {
         ),
         Fix::PaymentReminders => {
             // Each customer gets the same short message and only their own invoice.
-            // Each fact reads "INV-1420 $6,200 due 2026-09-17"; the date is said the owner's way.
+            // Each fact reads "INV-1414 $6,200 due 2026-09-17"; the date is said the owner's way.
             goes_to = leak
                 .draft_facts
                 .iter()
@@ -270,6 +270,8 @@ fn request_body(prompt: &str) -> serde_json::Value {
     json!({
         "model": model(),
         "max_tokens": 400,
+        // Sonnet 5.5 thinks first unless told not to, and thinking counts toward max_tokens.
+        "thinking": {"type": "between_tools"},
         "stream": true,
         "messages": [{"role": "user", "content": prompt}],
     })
@@ -392,7 +394,7 @@ mod tests {
     fn credited_supplier_note_notes_the_credit_and_asks_only_about_the_quote() {
         let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 2).unwrap();
         let d = template(&r, &supplier(&r));
-        assert!(d.body.contains("We received your $4,089 credit."), "{}", d.body);
+        assert!(d.body.contains("We received your $3,996 credit."), "{}", d.body);
         assert!(!d.body.contains("credit the difference"), "{}", d.body);
         let week_one = template(&records(), &supplier(&records()));
         assert!(week_one.body.contains("credit the difference"), "{}", week_one.body);
@@ -402,7 +404,7 @@ mod tests {
     fn good_claude_text_is_used() {
         let r = records();
         let leak = supplier(&r);
-        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $4,089 so far.\n\nThanks,\nDan\nRidgeline Plumbing";
+        let text = "Hi,\n\nSince April 14 our bills on quote Q-2026-031 are about 11% higher. That's $3,996 so far.\n\nThanks,\nDan\nRidgeline Plumbing";
         let d = finish(template(&r, &leak), Ok(text.into()), &leak);
         assert_eq!(d.body, text);
         assert!(d.source.starts_with("Claude ("), "{}", d.source);
@@ -478,7 +480,7 @@ mod tests {
         assert!(get("card-rate").contains("since June."), "{}", get("card-rate"));
         assert!(get("price-trackfleet-gps").contains("a month in July."), "{}", get("price-trackfleet-gps"));
         let overdue = template(&r, leaks.iter().find(|l| l.id == "overdue").unwrap());
-        assert!(overdue.goes_to.iter().any(|(_, d)| d == "INV-1420  $6,200  due September 17"), "{:?}", overdue.goes_to);
+        assert!(overdue.goes_to.iter().any(|(_, d)| d == "INV-1414  $6,200  due September 16"), "{:?}", overdue.goes_to);
         for (_, d) in &overdue.goes_to {
             assert!(!d.contains("2026-"), "{d}");
         }
@@ -611,6 +613,7 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
         assert_eq!(v["model"], model());
         assert_eq!(v["stream"], true);
         assert_eq!(v["max_tokens"], 400);
+        assert_eq!(v["thinking"]["type"], "between_tools");
         assert_eq!(v["messages"][0]["role"], "user");
         assert_eq!(v["messages"][0]["content"], "Write it.");
     }
@@ -693,16 +696,16 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
         let get = |id: &str| leaks.iter().find(|l| l.id == id).unwrap();
         let s = get("supplier-creep");
         let shown: Vec<Vec<String>> = checks(&template(&r, s), s).into_iter().map(|g| g.into_iter().map(|c| c.text).collect()).collect();
-        assert_eq!(shown, vec![vec!["Q-2026-031", "April 14", "11.0%", "$4,089"]]);
+        assert_eq!(shown, vec![vec!["Q-2026-031", "April 14", "11.0%", "$3,996"]]);
         let o = get("overdue");
         let d = template(&r, o);
         let groups = checks(&d, o);
         assert_eq!(groups.len(), 3, "one row per customer: {groups:?}");
         let texts: Vec<&str> = groups[0].iter().map(|c| c.text.as_str()).collect();
-        assert_eq!(texts, vec!["INV-1420", "$6,200", "September 17"]);
+        assert_eq!(texts, vec!["INV-1414", "$6,200", "September 16"]);
         let c = groups.concat();
         assert!(c.iter().all(|c| c.ok), "{c:?}");
-        assert!(c.iter().any(|c| c.text == "INV-1420") && c.iter().any(|c| c.text == "September 17"), "{c:?}");
+        assert!(c.iter().any(|c| c.text == "INV-1414") && c.iter().any(|c| c.text == "September 16"), "{c:?}");
         let unique: std::collections::HashSet<&str> = c.iter().map(|c| c.text.as_str()).collect();
         assert_eq!(unique.len(), c.len(), "no repeats: {c:?}");
     }
@@ -723,7 +726,7 @@ event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
         let r = Records::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("data/ridgeline"), 2).unwrap();
         let s = supplier(&r);
         let c = checks(&template(&r, &s), &s).concat();
-        assert!(c.iter().any(|c| c.text == "$4,089" && c.ok), "{c:?}");
+        assert!(c.iter().any(|c| c.text == "$3,996" && c.ok), "{c:?}");
     }
 
     #[test]
